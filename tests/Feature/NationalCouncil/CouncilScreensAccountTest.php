@@ -109,10 +109,19 @@ class CouncilScreensAccountTest extends CouncilTestCase
         }
     }
 
-    public function test_the_usual_back_buttons_stay_for_an_account_with_the_usual_pages(): void
+    public function test_a_full_admin_also_goes_back_to_screens(): void
     {
-        $this->actingAs($this->adminUser(), 'admin');
-        $html = $this->get(route('admin.national-council-poll.board', $this->poll, false))->assertOk()->getContent();
-        $this->assertStringContainsString('href="' . route('admin.national-council-poll.progress', $this->poll) . '"', $html);
+        $admin = $this->adminUser();
+        $pageId = DB::table('pages')->where('url', 'admin.council-screens.index')->value('id');
+        DB::table('profile_permissions')->updateOrInsert(['profile_id' => $admin->profile_id, 'page_id' => $pageId], ['level' => 'full', 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($admin, 'admin');
+
+        foreach ([
+            route('admin.council-meetings.board', $this->meeting, false),
+            route('admin.national-council-poll.board', $this->poll, false),
+            route('admin.national-council-poll.results-overview', [], false),
+        ] as $url) {
+            $this->assertStringContainsString('<a class="btn" href="' . route('admin.council-screens.index') . '">Back</a>', $this->get($url)->assertOk()->getContent(), $url);
+        }
     }
 }

@@ -59,7 +59,16 @@ class CouncilScreensController extends Controller
         ]);
     }
 
-    // Where a screen's Back button goes: its usual page when the account may open it, otherwise the Screens page.
+    // Back on the attendance, voting and results screens: the Screens page (owner 2026-11-28); an account that may not
+    // open it goes to the screen's usual page.
+    public static function backToScreens(string $usualUrl): string
+    {
+        $pageId = DB::table('pages')->where('url', 'admin.council-screens.index')->value('id');
+
+        return $pageId !== null && auth('admin')->user()?->hasPage($pageId) ? route('admin.council-screens.index') : $usualUrl;
+    }
+
+    // Where the candidates screen's Back button goes when opened from the CMS: its usual page when the account may open it, otherwise the Screens page.
     public static function backUrl(string $usualPage, string $usualUrl): string
     {
         $pageId = DB::table('pages')->where('url', $usualPage)->value('id');

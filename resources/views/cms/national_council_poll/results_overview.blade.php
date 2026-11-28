@@ -167,6 +167,8 @@
     .wait { text-align: center; color: var(--muted); padding: 22px 0 6px; font-size: 15px; }
     .empty { text-align: center; color: var(--muted); padding: 90px 0; font-size: 16px; }
     .empty b { display: block; font-size: 24px; color: var(--text); margin-bottom: 8px; }
+    /* no poll is ticked "Show on results page" (owner 2026-11-28): one big line, centred under the cards */
+    .notyet { margin-top: clamp(40px, 8vh, 110px); text-align: center; direction: rtl; font: 800 clamp(32px, 3.4vw, 56px) 'Tajawal', 'Inter', sans-serif; color: #ffc88a; }
 
     /* ---------- "choose a poll" cards ---------- */
     .pcards { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(16px, 1.6vw, 28px); }
@@ -378,9 +380,6 @@
     </section>
 
     <div id="chooser">
-        @if($polls->where('show_in_results', 1)->isEmpty())
-            <div class="sub">لا يوجد استطلاع معروض هنا بعد. في قائمة الاستطلاعات، فعّل خيار "Show on results page" للاستطلاع الذي تريد عرضه.</div>
-        @endif
         <div class="pcards">
             @foreach($polls as $p)
                 @php $closed = $p->closes_at && \Carbon\Carbon::parse($p->closes_at)->isPast(); @endphp
@@ -398,6 +397,9 @@
                 </button>
             @endforeach
         </div>
+        @if($polls->where('show_in_results', 1)->isEmpty())
+            <div class="notyet">النتائج غير مفعّلة</div>
+        @endif
     </div>
 
     <div id="stages"></div>

@@ -6,6 +6,10 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Screens: Back button (2026-11-28, staging; production package prepared):** Back on the live attendance board, the live voting screen and the results board goes to the Screens page; an account that may not open Screens goes to the usual page. `CouncilScreensController::backToScreens`. Staging backup `/root/backscreens_before_20261128.tar.gz`.
+
+- **Results page (2026-11-28, staging; production package prepared):** when no poll is ticked "Show on results page", the long hint is replaced by one large centred line "النتائج غير مفعّلة" under the poll cards (staging backup `/root/notyetmsg_before_20261128.tar.gz`).
+
 - **Fix (2026-11-28, on production and staging):** editing a National Council poll question now saves the question's text (before, only its options were saved).
 
 - **National Council session screens (2026-11-28; on staging and production, production backup `/root/councilscreens_before_20261128.tar.gz`):**

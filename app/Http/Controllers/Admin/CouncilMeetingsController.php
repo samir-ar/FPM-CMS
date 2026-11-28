@@ -138,7 +138,7 @@ class CouncilMeetingsController extends Controller
             'candidatesUrl' => $candidatesPoll ? route('admin.national-council-poll.candidates-screen', ['id' => $candidatesPoll->id, 'meeting' => $meeting->id]) : null,
             'payload' => $this->boardPayload($meeting),
             'dataUrl' => route('admin.council-meetings.board-data', $meeting->id),
-            'backUrl' => CouncilScreensController::backUrl('admin.council-meetings.index', route('admin.council-meetings.show', $meeting->id)),
+            'backUrl' => CouncilScreensController::backToScreens(route('admin.council-meetings.show', $meeting->id)),
         ]);
     }
 
