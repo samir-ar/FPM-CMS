@@ -25,8 +25,13 @@ class ResultsBoardTickTest extends CouncilTestCase
         $page = route('admin.national-council-poll.results-overview', [], false);
         $data = route('admin.national-council-poll.results-overview.data', [], false);
 
-        $html = $this->get($page)->assertOk()->assertSee('ZQ published ticked')->assertSee('ZQ unpublished ticked')->assertSee('Not published')
-            ->assertDontSee('ZQ published not ticked')->getContent();
+        $html = $this->get($page)->assertOk()->assertSee('ZQ published ticked')->assertSee('ZQ unpublished ticked')
+            ->assertSee('ZQ published not ticked')->getContent();
+        // a poll that is not ticked is listed but cannot be clicked
+        $card = fn(int $id) => preg_match('#<button type="button" class="pcard" data-id="' . $id . '"([^>]*)>#', $html, $m) ? trim($m[1]) : null;
+        $this->assertSame('disabled', $card($pubNot));
+        $this->assertSame('', $card($pubTicked));
+        $this->assertSame('', $card($unpTicked));
         $this->assertStringNotContainsString('Also show unpublished', $html, 'the board page itself has no tick');
         $this->assertStringNotContainsString('showUnpublished', $html);
 
@@ -125,5 +130,17 @@ class ResultsBoardTickTest extends CouncilTestCase
         $this->assertStringNotContainsString('cdn.example.test', $html, 'no file of this page may be taken from the asset (S3) address');
         $this->assertFileExists(public_path('cms/css/report.css'));
         $this->assertFileExists(public_path('landing/img/fpm-logo.svg'));
+    }
+
+    // the reveal the user asked for (2026-11-26): each of the first six winners as a big blurry photo that sharpens
+    // and shrinks back into its place (the animation itself was checked in a browser)
+    public function test_the_board_gives_the_first_six_winners_a_big_picture(): void
+    {
+        $this->actingAs($this->adminUser(), 'admin');
+        $html = $this->get(route('admin.national-council-poll.results-overview', [], false))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<div id="bigWin"></div>', $html);
+        $this->assertStringContainsString('var BIG = 6,', $html);
+        $this->assertStringContainsString('showBig(s.pod,', $html);
     }
 }

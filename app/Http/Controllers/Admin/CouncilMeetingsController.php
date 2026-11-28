@@ -26,6 +26,7 @@ class CouncilMeetingsController extends Controller
         return view('cms.council_meetings.index')->with([
             'layout' => 'layouts.cms',
             'meetings' => $meetings->map(fn($m) => ['meeting' => $m, 'stats' => $m->stats()]),
+            'canManage' => $this->canManage(),
         ]);
     }
 
@@ -48,11 +49,13 @@ class CouncilMeetingsController extends Controller
         $request->validate([
             'title' => 'required|string|max:191',
             'meeting_date' => 'nullable|date',
+            'quorum_type' => 'nullable|in:' . CouncilMeeting::QUORUM_MAJORITY . ',' . CouncilMeeting::QUORUM_TWO_THIRDS,
         ]);
 
         $meeting = new CouncilMeeting([
             'title' => $request->title,
             'meeting_date' => $request->meeting_date,
+            'quorum_type' => $request->input('quorum_type') ?: CouncilMeeting::QUORUM_MAJORITY,
             'is_active' => true,
             'created_by_admin_id' => auth('admin')->id(),
         ]);
@@ -61,6 +64,28 @@ class CouncilMeetingsController extends Controller
 
         return redirect()->route('admin.council-meetings.show', $meeting->id)
             ->with('message', 'Meeting created. The quorum is frozen on the current council roster.');
+    }
+
+    public function edit($id)
+    {
+        return view('cms.council_meetings.edit')->with([
+            'layout' => 'layouts.cms',
+            'meeting' => CouncilMeeting::findOrFail($id),
+        ]);
+    }
+
+    // Title, date and the quorum needed. The frozen roster figures and the attendance are not touched.
+    public function update(Request $request, $id)
+    {
+        $meeting = CouncilMeeting::findOrFail($id);
+        $request->validate([
+            'title' => 'required|string|max:191',
+            'meeting_date' => 'nullable|date',
+            'quorum_type' => 'required|in:' . CouncilMeeting::QUORUM_MAJORITY . ',' . CouncilMeeting::QUORUM_TWO_THIRDS,
+        ]);
+        $meeting->fill($request->only('title', 'meeting_date', 'quorum_type'))->save();
+
+        return redirect()->route('admin.council-meetings.index')->with('message', 'Meeting updated.');
     }
 
     public function show($id)
@@ -106,8 +131,11 @@ class CouncilMeetingsController extends Controller
     {
         $meeting = CouncilMeeting::findOrFail($id);
 
+        $candidatesPoll = CouncilCandidateScreenController::pollForMeeting((int) $meeting->id);
+
         return view('cms.council_meetings.board')->with([
             'meeting' => $meeting,
+            'candidatesUrl' => $candidatesPoll ? route('admin.national-council-poll.candidates-screen', ['id' => $candidatesPoll->id, 'meeting' => $meeting->id]) : null,
             'payload' => $this->boardPayload($meeting),
             'dataUrl' => route('admin.council-meetings.board-data', $meeting->id),
             'backUrl' => CouncilScreensController::backUrl('admin.council-meetings.index', route('admin.council-meetings.show', $meeting->id)),

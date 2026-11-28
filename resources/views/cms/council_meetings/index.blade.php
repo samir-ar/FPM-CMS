@@ -35,7 +35,11 @@
                     <td><span class="{{ $s['majority_reached'] ? 'text-success' : 'text-danger' }}">{{ $s['majority_reached'] ? '✔' : '✖' }} {{ $s['quorum_majority'] }}</span></td>
                     <td><span class="{{ $s['two_thirds_reached'] ? 'text-success' : 'text-danger' }}">{{ $s['two_thirds_reached'] ? '✔' : '✖' }} {{ $s['quorum_two_thirds'] }}</span></td>
                     <td>{!! $m->is_active ? '<span class="text-success">Open</span>' : '<span class="text-warning">Closed</span>' !!}</td>
-                    <td><a class="btn btn-xs btn-primary" href="{{ route('admin.council-meetings.show', $m->id) }}">Attendance</a></td>
+                    <td style="white-space:nowrap;"><a class="btn btn-xs btn-primary" href="{{ route('admin.council-meetings.show', $m->id) }}">Attendance</a>
+                        @if($canManage ?? false)
+                            <a class="btn btn-xs btn-default" href="{{ route('admin.council-meetings.edit', $m->id) }}">Edit</a>
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="9" class="text-center">No meetings yet.</td></tr>

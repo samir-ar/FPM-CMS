@@ -66,6 +66,21 @@ class CouncilScreensAccountTest extends CouncilTestCase
         $this->get(route('admin.national-council-poll.results-overview.data', [], false) . '?polls[]=' . $this->poll)->assertOk();
     }
 
+    public function test_the_candidates_screen_is_listed_and_comes_back_to_screens(): void
+    {
+        $question = \App\V2\CouncilNationalPoll::find($this->poll)->questions()->create(['question' => 'T screens question']);
+        $question->answers()->create(['answer' => 'T screens candidate', 'member_id' => '900000001']);
+        \App\V2\CouncilCandidatePage::create(['poll_id' => $this->poll, 'member_id' => '900000001']);
+        $this->actingAs($this->account(), 'admin');
+        $url = route('admin.national-council-poll.candidates-screen', ['id' => $this->poll, 'from' => 'screens'], false);
+
+        $html = $this->get(route('admin.council-screens.index', [], false))->assertOk()->assertSee('Candidates')->getContent();
+        $this->assertStringContainsString($url, $html);
+        $screen = $this->get($url)->assertOk()->assertSee('T screens candidate')->getContent();
+        $this->assertStringContainsString(json_encode(route('admin.council-screens.index'), JSON_HEX_TAG), $screen);
+        $this->get(route('admin.national-council-poll.candidate-pages', $this->poll, false))->assertStatus(403);
+    }
+
     public function test_everything_else_is_closed(): void
     {
         $this->actingAs($this->account(), 'admin');

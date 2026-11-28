@@ -124,6 +124,36 @@ class CouncilSessionTest extends CouncilTestCase
         $this->assertSame(7, $m->quorum_two_thirds);
     }
 
+    public function test_the_quorum_type_chosen_at_creation_is_kept_and_defaults_to_half_plus_one()
+    {
+        $this->rosterOf3();
+        $this->assertSame('majority', $this->newMeeting('T default')->stats()['quorum_type']);
+
+        app(CouncilMeetingsController::class)->store(Request::create('/x', 'POST', ['title' => 'T two thirds', 'quorum_type' => 'two_thirds']));
+        $this->assertSame('two_thirds', CouncilMeeting::where('title', 'T two thirds')->firstOrFail()->stats()['quorum_type']);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(CouncilMeetingsController::class)->store(Request::create('/x', 'POST', ['title' => 'T bad', 'quorum_type' => 'all']));
+    }
+
+    public function test_editing_a_meeting_changes_title_and_quorum_type_but_not_its_frozen_figures()
+    {
+        $this->rosterOf3();
+        $m = $this->newMeeting('T edit me');
+        CouncilRosterMember::whereNotNull('id')->delete();
+
+        app(CouncilMeetingsController::class)->update(Request::create('/x', 'PUT', [
+            'title' => 'T edited', 'meeting_date' => '2026-12-01', 'quorum_type' => 'two_thirds', 'total_weight' => 999,
+        ]), $m->id);
+
+        $m->refresh();
+        $this->assertSame('T edited', $m->title);
+        $this->assertSame('2026-12-01', $m->meeting_date->format('Y-m-d'));
+        $this->assertSame('two_thirds', $m->stats()['quorum_type']);
+        $this->assertSame(10, $m->total_weight);
+        $this->assertSame(3, $m->member_count);
+    }
+
     public function test_the_quorum_follows_whatever_the_roster_adds_up_to()
     {
         // 754 = the 104 named members of the council sheet, 755 once the women's representative (weight 1) joins

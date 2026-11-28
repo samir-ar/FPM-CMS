@@ -7,11 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 class CouncilMeeting extends Model
 {
     protected $fillable = [
-        'title', 'meeting_date', 'member_count', 'total_weight',
+        'title', 'meeting_date', 'member_count', 'total_weight', 'quorum_type',
         'quorum_majority', 'quorum_two_thirds', 'is_active', 'created_by_admin_id',
     ];
 
     protected $casts = ['is_active' => 'boolean', 'meeting_date' => 'date'];
+
+    // which quorum this meeting needs (chosen when it is created)
+    public const QUORUM_MAJORITY = 'majority';
+    public const QUORUM_TWO_THIRDS = 'two_thirds';
+
+    public function quorumType(): string
+    {
+        return $this->quorum_type === self::QUORUM_TWO_THIRDS ? self::QUORUM_TWO_THIRDS : self::QUORUM_MAJORITY;
+    }
 
     public function attendance()
     {
@@ -67,6 +76,7 @@ class CouncilMeeting extends Model
             'present_weight' => $present,
             'member_count' => (int) $this->member_count,
             'total_weight' => (int) $this->total_weight,
+            'quorum_type' => $this->quorumType(),
             'quorum_majority' => (int) $this->quorum_majority,
             'quorum_two_thirds' => (int) $this->quorum_two_thirds,
             'majority_reached' => $present >= $this->quorum_majority,

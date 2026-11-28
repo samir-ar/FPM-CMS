@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Live voting - {{ $poll->title }}</title>
+    <title>التصويت المباشر - {{ $poll->title }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 @verbatim
@@ -236,6 +236,105 @@
     .who .n { font-size: 19px; } .row .role { font-size: 14px; } .row .t { font-size: 15px; color: var(--green); font-weight: 700; }
     .legend { font-size: 14px; } .sg-head { font-size: 18px; } .gh { font-size: 13px; }
 
+    /* owner 2026-11-28 (like the results page): texts in Arabic, no small top line, the status pill only shows when
+       the screen has lost the connection; Arabic labels without letter spacing (it breaks the joined letters) */
+    .live:not(.lost) { display: none; }
+    .live, .card h2, .kpi .label, .legend, .gh, .big-sub, .ms-name, .kpi .hint, .sub { letter-spacing: 0; text-transform: none; font-family: 'Tajawal', 'Inter', sans-serif; }
+    .sub, .kpi .hint, .kpi .label, .big-sub, .big-of { unicode-bidi: plaintext; }
+
+    /* owner 2026-11-28: the seat-map photos 1.5x bigger (52 -> 78 px, the president 72 -> 108 px; the 72 members wrap
+       into 4 rows of 18), the photos in the "latest" list on the right twice as big (54 -> 108 px) */
+    .seat { width: 78px; height: 78px; font-size: 26px; }
+    .tier.t0 .seat { width: 108px; height: 108px; }
+    .tier.t3 .sgroup { max-width: 1545px; }
+    .row .av, .av { width: 108px; height: 108px; font-size: 40px; }
+    .row { gap: 16px; padding: 6px 0; }
+
+    /* owner 2026-11-28 "bigger text": the page shrinks itself to the screen height, so (1) the latest list no longer
+       makes the page taller: it shows as many people as fit beside the seat map; (2) every label is bigger
+       (the Arabic font also looks smaller than the English one at the same size) */
+    @media (min-width: 1251px) {
+        .ticker { position: relative; }
+        .ticker #recent { position: absolute; left: 14px; right: 14px; top: 76px; bottom: 14px; overflow: hidden; }
+    }
+    /* second step (owner: "enlarge the text"): about 1.4x the first step */
+    .sub { font-size: 26px; }
+    .card h2 { font-size: 28px; }
+    .kpi .label { font-size: 28px; } .kpi .hint { font-size: 24px; }
+    .big-sub { font-size: 24px; } .big-of { font-size: 30px; }
+    .ms-name { font-size: 28px; } .ms-name b { font-size: 30px; } .ms-state { font-size: 30px; }
+    .gh { font-size: 22px; } .legend { font-size: 24px; }
+    .grp-name { font-size: 30px; } .grp-count, .grp-num { font-size: 28px; }
+    .sg-head { font-size: 28px; }
+    .who .n { font-size: 30px; } .row .role { font-size: 22px; } .row .t { font-size: 22px; } .row .w { font-size: 20px; }
+    .grp, .grp-head { grid-template-columns: 130px 330px 1fr 170px; }   /* room for the bigger names and numbers */
+
+    /* owner 2026-11-28 "enlarge": the four top tiles keep their size but use their empty space - the number about
+       twice as big on the left, filling the height; the title about twice as big on the right, the caption under it */
+    .kpi { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "value label" "value hint"; align-items: center; column-gap: 14px; padding: 10px 20px; height: 130px; direction: ltr; }
+    .kpi .value { grid-area: value; margin: 0; font-size: 96px; letter-spacing: -.03em; white-space: nowrap; }
+    .kpi .value small { font-size: .42em; }
+    .kpi .label { grid-area: label; align-self: end; font-size: 52px; line-height: 1.05; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi .hint { grid-area: hint; align-self: start; display: block; margin: 2px 0 0 !important; font-size: 26px; line-height: 1.15; text-align: right; }
+
+    /* owner 2026-11-28: clock and the two buttons with bigger text, the header stays the same height */
+    #clock { font-size: 44px; min-width: 190px; }
+    .btn { font-size: 22px; padding: 8px 16px; }
+
+    /* owner 2026-11-28: the circle fills its card (as on the attendance board) - it takes all the free height, starting in the empty middle
+       of the title row, and the numbers inside grow with it */
+    @media (min-width: 1251px) {
+        .hero h2 { margin-bottom: 0; position: relative; z-index: 1; }
+        .hero .gauge { flex: 1 1 0; width: 100%; max-width: none; min-height: 330px; aspect-ratio: auto; margin: -66px 0 6px; container-type: size; }
+        .hero .gauge .big { font-size: 29cqmin; }
+        .hero .gauge .big-sub { margin-top: 0; font-size: 7.5cqmin; }
+        .hero .gauge .big-of { margin-top: 0; font-size: 9cqmin; }
+        .hero .milestones { flex: none; }
+    }
+
+    /* owner 2026-11-28: "latest arrivals" zigzag - photos alternate left / right, so each one can be taller than its
+       row (it reaches into the free side of the rows above and below): about 170 px instead of 131 */
+    @media (min-width: 1251px) {
+        .ticker #recent { top: 62px; bottom: 4px; padding: 20px 0; display: flex; flex-direction: column; }
+        .ticker #recent .row { flex: 0 0 10%; min-height: 0; padding: 0; gap: 12px; border: 0; }
+        .ticker #recent .row:nth-child(even) { flex-direction: row-reverse; }
+        .ticker #recent .row .av { height: 128%; max-height: 172px; width: auto; aspect-ratio: 1; }
+        .ticker #recent .row:nth-child(even) .who .n, .ticker #recent .row:nth-child(even) .who .role { text-align: right; }
+        .ticker #recent .row:nth-child(even) .who .r:not(.role) { justify-content: flex-end; }
+        .ticker #recent .row .who .n { font-size: 28px; line-height: 1.25; }
+        .ticker #recent .row .who .role { font-size: 20px; line-height: 1.2; margin-top: 0; }
+        .ticker #recent .row .who .r:not(.role) { margin-top: 1px; }
+    }
+
+    .ticker h2 { justify-content: flex-end; }   /* owner 2026-11-28: the "latest arrivals" title on the right */
+
+    /* owner 2026-11-28: bigger seat photos (128 px) - president, vice presidents and MPs share one row (read from the
+       right), the 72 district members fill 3 rows of 24, and every name with its count sits below its photos */
+    @media (min-width: 1251px) {
+        .seat, .tier.t0 .seat { width: 128px; height: 128px; font-size: 42px; }
+        .tier.t3 .sgroup { max-width: 3258px; }
+        #seatMap { gap: 18px; }
+        .tier { gap: 12px 30px; align-items: flex-start; }
+        .tier.t0 { direction: rtl; gap: 12px 60px; }
+        .tier.t0 .sg-head > * { direction: ltr; }
+        .tier + .tier::before { display: none; }
+        .sgroup { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; }
+        .sgroup .sg-head { margin: 6px 0 0; justify-content: center; align-items: baseline; text-align: center; gap: 8px; line-height: 1.2; flex-wrap: wrap; }
+        .sgroup:has(.sg-grid > :only-child) { width: 300px; }
+        .sg-grid { gap: 8px; }
+    }
+
+    /* owner 2026-11-28: a face in the seat map opens large with the name */
+    #seatMap .seat:not(.empty) { cursor: pointer; }
+    .zoom { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: rgba(0,18,32,.9); cursor: pointer; }
+    .zoom.show { display: flex; animation: zoomin .35s ease both; }
+    @keyframes zoomin { from { opacity: 0; } }
+    .zoom-photo { width: min(64vh, 80vw); height: min(64vh, 80vw); border-radius: 50%; border: 6px solid var(--orange); background-color: #003a5e; background-size: cover; background-position: center top; background-repeat: no-repeat; display: grid; place-items: center; font: 800 24vh 'Tajawal', sans-serif; color: var(--orange); box-shadow: 0 0 80px 10px rgba(244,141,36,.35); }
+    .zoom-name { direction: rtl; text-align: center; padding: 0 24px; font: 800 clamp(30px, 6.5vh, 80px) 'Tajawal', sans-serif; color: #f7f5f0; }
+
+    /* the closing tile holds a word ("open" / "closed") or a countdown: smaller than the plain numbers so it fits */
+    .kpi #kNext { font-size: 72px; line-height: 1.25; }
+
     @media (max-width: 1250px) {
         .hero, .kpis, .groups, .seats, .ticker { grid-column: span 12; grid-row: auto; }
         .kpis { grid-template-columns: repeat(2, 1fr); }
@@ -253,13 +352,12 @@
             <img src="{{ url('council-board/fpm-logo.png') }}" alt="">
         </div>
         <div style="min-width:0">
-            <div class="kicker">National Council &middot; Live voting</div>
             <h1 class="auto" id="title">{{ $poll->title }}</h1>
             <div class="sub" id="subtitle"></div>
         </div>
     </div>
     <div class="tools">
-        <div class="live" id="live"><i></i><span id="liveText">LIVE</span></div>
+        <div class="live" id="live"><i></i><span id="liveText">مباشر</span></div>
         <div id="clock" class="num">--:--:--</div>
         <button class="btn" id="fs" type="button">Full screen</button>
         <a class="btn" href="{{ $backUrl }}">Back</a>
@@ -268,7 +366,7 @@
 
 <main>
     <section class="card hero">
-        <h2 style="align-self:stretch">Turnout <span id="pctTop" class="num"></span></h2>
+        <h2 style="align-self:stretch">نسبة المشاركة <span id="pctTop" class="num"></span></h2>
         <div class="gauge">
             <svg viewBox="0 0 520 520" aria-hidden="true">
                 <defs>
@@ -284,42 +382,42 @@
             </svg>
             <div class="gauge-center">
                 <div class="big num" id="bigNum">0</div>
-                <div class="big-sub">have voted</div>
-                <div class="big-of">of <b class="num" id="bigTotal">0</b></div>
+                <div class="big-sub">صوّتوا</div>
+                <div class="big-of">من أصل <b class="num" id="bigTotal">0</b></div>
             </div>
         </div>
         <div class="milestones">
             <div class="ms" id="msMaj">
-                <div class="ms-top"><span class="ms-name">Voters <b class="num" id="majNum">0</b></span><span class="ms-state" id="majState"></span></div>
+                <div class="ms-top"><span class="ms-name">الناخبون <b class="num" id="majNum">0</b></span><span class="ms-state" id="majState"></span></div>
                 <div class="ms-bar"><i id="majBar"></i></div>
             </div>
             <div class="ms" id="msTwo">
-                <div class="ms-top"><span class="ms-name">Weight <b class="num" id="twoNum">0</b></span><span class="ms-state" id="twoState"></span></div>
+                <div class="ms-top"><span class="ms-name">الأوزان <b class="num" id="twoNum">0</b></span><span class="ms-state" id="twoState"></span></div>
                 <div class="ms-bar"><i id="twoBar"></i></div>
             </div>
         </div>
     </section>
 
     <section class="kpis">
-        <div class="kpi" style="--accent: var(--green)"><div class="label">Voted</div><div class="value num"><span id="kPresent">0</span><small>/ <span id="kMembers">0</span></small></div><div class="hint">voters</div></div>
-        <div class="kpi" style="--accent: var(--red)"><div class="label">Still to vote</div><div class="value num"><span id="kAbsent">0</span></div><div class="hint">not voted yet</div></div>
-        <div class="kpi" style="--accent: var(--blue)"><div class="label">Weight turnout</div><div class="value num"><span id="kPct">0</span><small>%</small></div><div class="hint">of total weight</div></div>
-        <div class="kpi" style="--accent: var(--orange)"><div class="label" id="kNextLabel">Closes in</div><div class="value num" id="kNext">-</div><div class="hint" id="kNextHint"></div></div>
+        <div class="kpi" style="--accent: var(--green)"><div class="label">صوّتوا</div><div class="value num"><span id="kPresent">0</span><small>/ <span id="kMembers">0</span></small></div><div class="hint">ناخبين</div></div>
+        <div class="kpi" style="--accent: var(--red)"><div class="label">لم يصوّتوا</div><div class="value num"><span id="kAbsent">0</span></div><div class="hint">لم يصوّتوا بعد</div></div>
+        <div class="kpi" style="--accent: var(--blue)"><div class="label">نسبة الأوزان</div><div class="value num"><span id="kPct">0</span><small>%</small></div><div class="hint">من مجموع الأوزان</div></div>
+        <div class="kpi" style="--accent: var(--orange)"><div class="label" id="kNextLabel">يُغلق بعد</div><div class="value num" id="kNext">-</div><div class="hint" id="kNextHint"></div></div>
     </section>
 
     <section class="card groups">
-        <h2>Voting by role<span id="grpCount" class="num"></span></h2>
-        <div class="grp grp-head"><div class="gh">Members</div><div></div><div></div><div class="gh gh-w">Weight</div></div>
+        <h2>التصويت حسب الصفة<span id="grpCount" class="num"></span></h2>
+        <div class="grp grp-head"><div class="gh">الأعضاء</div><div></div><div></div><div class="gh gh-w">الأوزان</div></div>
         <div id="groupBars"></div>
     </section>
 
     <section class="card seats">
-        <h2>Seat map <span class="legend"><span><i class="on"></i>VOTED</span><span><i class="off"></i>NOT YET</span></span></h2>
+        <h2>خريطة المقاعد <span class="legend"><span><i class="on"></i>صوّت</span><span><i class="off"></i>لم يصوّت</span></span></h2>
         <div id="seatMap"></div>
     </section>
 
     <section class="card ticker">
-        <h2>Latest voters</h2>
+        <h2>آخر المصوّتين</h2>
         <div id="recent"></div>
     </section>
 </main>
@@ -333,6 +431,8 @@
     window.BOARD_URL = {!! json_encode($dataUrl) !!};
 </script>
 @verbatim
+<div class="zoom" id="zoom" role="dialog" aria-modal="true"></div>
+
 <script>
 (function () {
     var R = 212, C = 2 * Math.PI * R, CX = 260, CY = 260;
@@ -393,9 +493,9 @@
         countdown();
         var live = $('live');
         live.className = 'live' + (d.meeting.is_active ? '' : ' closed');
-        $('liveText').textContent = d.meeting.is_active ? 'LIVE' : d.meeting.state;
+        $('liveText').textContent = d.meeting.is_active ? 'مباشر' : ({ CLOSED: 'مغلق', 'NOT OPEN': 'لم يُفتح' }[d.meeting.state] || d.meeting.state);
         $('title').textContent = d.meeting.title;
-        $('subtitle').textContent = fmt(s.member_count) + ' voters · weight ' + fmt(s.total_weight);
+        $('subtitle').textContent = 'الناخبون: ' + fmt(s.member_count) + ' · الأوزان: ' + fmt(s.total_weight);
     }
 
     // counted from the server's "seconds left", so a TV with a wrong clock still shows the right time
@@ -404,12 +504,12 @@
         if (!closing) { return; }
         var left = closing.left === null ? null : Math.max(0, closing.left - Math.round((Date.now() - closing.read) / 1000));
         var two = function (n) { return ('0' + n).slice(-2); };
-        if (!closing.open) { $('kNextLabel').textContent = 'Voting'; $('kNext').textContent = 'Closed'; $('kNextHint').textContent = closing.at ? 'closing time ' + closing.at : ''; return; }
-        if (left === null) { $('kNextLabel').textContent = 'Voting'; $('kNext').textContent = 'Open'; $('kNextHint').textContent = 'no closing time'; return; }
+        if (!closing.open) { $('kNextLabel').textContent = 'التصويت'; $('kNext').textContent = 'مغلق'; $('kNextHint').textContent = closing.at ? 'وقت الإغلاق ' + closing.at : ''; return; }
+        if (left === null) { $('kNextLabel').textContent = 'التصويت'; $('kNext').textContent = 'مفتوح'; $('kNextHint').textContent = 'بلا وقت إغلاق'; return; }
         var h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
-        $('kNextLabel').textContent = 'Closes in';
+        $('kNextLabel').textContent = 'يُغلق بعد';
         $('kNext').textContent = (h ? h + ':' : '') + two(m) + ':' + two(sec);
-        $('kNextHint').textContent = 'at ' + closing.at;
+        $('kNextHint').textContent = 'عند ' + closing.at;
     }
     setInterval(countdown, 1000);
 
@@ -438,28 +538,44 @@
     function drawGroups(d) {
         // one bar per level of the tree: all the انتشار regions are a single bar, all the other offices another
         var levels = [
-            { name: 'الرئيس', weight: 0, weight_present: 0 },
-            { name: 'نائب', weight: 0, weight_present: 0 },
-            { name: 'نائب الرئيس', weight: 0, weight_present: 0 },
+            { name: 'الرئاسة والنواب', weight: 0, weight_present: 0 },   // الرئيس + نائب + نائب الرئيس (owner 2026-11-28)
             { name: 'مجلس قضاء', weight: 0, weight_present: 0 },   // the عضو role is shown as "مجلس قضاء"
             { name: 'انتشار', weight: 0, weight_present: 0 },
             { name: 'القطاعات والمكاتب', weight: 0, weight_present: 0 }
         ];
         d.groups.forEach(function (g) {
-            var t = Math.min(tierOf(g.name), 5);   // sector representatives and offices share the last bar
+            var t = Math.max(0, Math.min(tierOf(g.name), 5) - 2);   // tiers 0-2 share the first bar; sector representatives and offices the last
             levels[t].weight += g.weight; levels[t].weight_present += g.weight_present;
             levels[t].members = (levels[t].members || 0) + g.members; levels[t].present = (levels[t].present || 0) + g.present;
         });
         levels = levels.filter(function (l) { return l.weight > 0; });
-        $('grpCount').textContent = levels.length + ' levels';
+        $('grpCount').textContent = levels.length + ' مستويات';
         $('groupBars').innerHTML = levels.map(function (g) {
             var p = g.weight ? Math.round(g.weight_present * 100 / g.weight) : 0;
             return '<div class="grp"><div class="grp-count num"><b>' + g.present + '</b> / ' + g.members + '</div>' +
                 '<div class="grp-name auto" title="' + esc(g.name) + '">' + esc(g.name) + '</div>' +
                 '<div class="grp-bar"><i class="' + (p >= 100 ? 'full' : '') + '" style="width:' + p + '%"></i></div>' +
                 '<div class="grp-num num"><b>' + g.weight_present + '</b> / ' + g.weight + '</div></div>';
-        }).join('') || '<div class="empty">No members yet</div>';
+        }).join('') || '<div class="empty">لا يوجد أعضاء بعد</div>';
     }
+
+    // click a face in the seat map: the photo opens large with the name; click anywhere (or Esc) to close
+    var memberById = {};
+    function showMember(m) {
+        var z = $('zoom'), p = document.createElement('div'), n = document.createElement('div');
+        z.textContent = '';
+        p.className = 'zoom-photo';
+        if (m.photo) { p.style.backgroundImage = 'url("' + m.photo + '")'; closerFace(p, m.photo); }
+        else { p.textContent = (m.name || '?').trim().charAt(0); }
+        n.className = 'zoom-name'; n.textContent = m.name;
+        z.appendChild(p); z.appendChild(n); z.classList.add('show');
+    }
+    $('seatMap').addEventListener('click', function (e) {
+        var s = e.target.closest('.seat');
+        if (s && s.id && memberById[s.id.slice(1)]) { showMember(memberById[s.id.slice(1)]); }
+    });
+    $('zoom').addEventListener('click', function () { this.classList.remove('show'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('zoom').classList.remove('show'); } });
 
     function drawSeats(d) {
         var map = $('seatMap');
@@ -483,6 +599,8 @@
                 return found;
             }).filter(Boolean);
             tiers[6] = others.concat(offices);
+            // one top row: the president first (on the right, Arabic order), then the vice presidents, then the MPs
+            tiers[0] = tiers[0].concat(tiers[2], tiers[1]); tiers[1] = []; tiers[2] = [];
             map.innerHTML = tiers.map(function (names, t) {
                 if (!names.length) { return ''; }
                 return '<div class="tier t' + t + '">' + names.map(function (name) {
@@ -494,6 +612,7 @@
             map.setAttribute('data-built', sig);
         }
         d.members.forEach(function (m) {
+            memberById[m.id] = m;
             var el = document.getElementById('s' + m.id);
             if (!el) { return; }
             el.title = m.name + (m.role ? ' — ' + m.role : '') + (m.at ? ' · ' + m.at : '');
@@ -502,7 +621,7 @@
                 if (!el.getAttribute('data-ph')) {
                     el.setAttribute('data-ph', '1');
                     var probe = new Image();
-                    probe.onload = function () { el.style.backgroundImage = 'url("' + m.photo + '")'; el.classList.add('ph'); el.textContent = ''; };
+                    probe.onload = function () { el.style.backgroundImage = 'url("' + m.photo + '")'; el.classList.add('ph'); el.textContent = ''; closerFace(el, m.photo); };
                     probe.onerror = function () { el.textContent = (m.name || '?').trim().charAt(0); };
                     probe.src = m.photo;
                 }
@@ -523,14 +642,34 @@
         });
     }
 
+    // The large wide pictures uploaded under Representatives (1250x1125 posters, 1600x1066 studio shots) show the
+    // person small and off-centre: zoom those so the face fills the circle. Member-list photos (small) are untouched.
+    var photoSize = {};
+    function closerFace(el, url) {
+        if (!url) { return; }
+        photoSize[url] = photoSize[url] || new Promise(function (done) {
+            var im = new Image();
+            im.onload = function () { done([im.naturalWidth, im.naturalHeight]); };
+            im.onerror = function () { delete photoSize[url]; done(null); };
+            im.src = url;
+        });
+        photoSize[url].then(function (s) {
+            if (!s || s[0] < 1200 || s[0] / s[1] <= 1.05) { return; }
+            var poster = s[0] / s[1] < 1.3;
+            el.style.backgroundSize = poster ? '179% auto' : '300% auto';
+            el.style.backgroundPosition = poster ? '81% 5%' : '57% 18%';
+        });
+    }
+
     function drawRecent(d) {
-        if (!d.recent.length) { $('recent').innerHTML = '<div class="empty">Waiting for the first vote&hellip;</div>'; return; }
+        if (!d.recent.length) { $('recent').innerHTML = '<div class="empty">بانتظار أول صوت&hellip;</div>'; return; }
         $('recent').innerHTML = d.recent.slice(0, 10).map(function (r) {
             var fresh = !state.first && !state.seen[r.id];
             return '<div class="row' + (fresh ? ' fresh' : '') + '"><div class="av' + (r.photo ? ' ph' : '') + '"' + (r.photo ? ' style="background-image:url(&quot;' + esc(r.photo) + '&quot;)"' : '') + '>' + (r.photo ? '' : esc((r.name || '?').trim().charAt(0))) + '</div>' +
                 '<div class="who"><div class="n auto">' + esc(r.name) + '</div><div class="role auto">' + esc(r.role === 'عضو' ? 'مجلس قضاء' : r.role) + '</div>' +
                 '<div class="r"><span class="t num">&#10004; ' + esc(r.at) + '</span></div></div></div>';
         }).join('');
+        Array.prototype.forEach.call($('recent').querySelectorAll('.row'), function (row, n) { closerFace(row.querySelector('.av'), d.recent[n].photo); });
         d.recent.forEach(function (r) { state.seen[r.id] = true; });
     }
 
@@ -596,7 +735,7 @@
         drawRecent(d);
         var s = d.stats;
         var everyone = s.member_count > 0 && s.present_count >= s.member_count;
-        if (!state.first && everyone && !state.everyone) { celebrate('✔  Everyone has voted'); }
+        if (!state.first && everyone && !state.everyone) { celebrate('✔  صوّت الجميع'); }
         state.everyone = everyone;
         state.first = false;
         setTimeout(fit, 50);
@@ -624,7 +763,7 @@
         fetch(window.BOARD_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
             .then(function (d) { render(d); })
-            .catch(function () { var l = $('live'); l.className = 'live lost'; $('liveText').textContent = 'RECONNECTING'; });
+            .catch(function () { var l = $('live'); l.className = 'live lost'; $('liveText').textContent = 'جارٍ إعادة الاتصال…'; });
     }
     setInterval(refresh, 4000);
 })();

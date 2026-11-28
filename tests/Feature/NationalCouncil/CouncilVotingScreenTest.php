@@ -51,8 +51,8 @@ class CouncilVotingScreenTest extends CouncilTestCase
     public function test_the_screen_page_opens_and_is_linked_from_the_voters_page(): void
     {
         $html = $this->get(route('admin.national-council-poll.board', $this->poll, false))->assertOk()->getContent();
-        $this->assertStringContainsString('Live voting', $html);
-        $this->assertStringContainsString('Latest voters', $html);
+        $this->assertStringContainsString('التصويت المباشر', $html);
+        $this->assertStringContainsString('آخر المصوّتين', $html);
         $this->assertStringContainsString('screen-data', $html);
         $this->assertStringNotContainsString('مرشحة سرية', $html);
 

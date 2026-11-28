@@ -6,6 +6,14 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **National Council session screens (2026-11-28; on staging, production package prepared the same evening):**
+  - Results board: six winners in one row (1st on the right), card-by-card reveal then the other places, all texts Arabic, trimmed headings; polls not ticked "Show on results page" listed dimmed.
+  - Attendance and live voting screens: Arabic texts, larger photos and text, new seat map (president, vice presidents and MPs on one row; district members 3 rows of 24; names below), one bar "الرئاسة والنواب", bigger circle, zigzag latest list, closer faces, click a face for the large photo and name.
+  - Meetings: quorum (half + 1 or two-thirds) chosen per meeting, and an Edit button. Migration `2026_11_28_100000`.
+  - New candidates screen (list, page per candidate with five-minute countdown and text), CMS form per poll, button on the attendance board and column on Screens. Migration `2026_11_28_110000`.
+
+- **Results board: listed candidates flash in bigger, then go down into place (2026-11-28, on STAGING only with the big winner pictures, waiting for the owner's OK, not committed; staging backup `/root/rowflash_before_20261128.tar.gz`):** during the reveal each row (and each winner after the sixth) appears slightly larger above its place, then settles down at normal size. Row photos enlarged (52 -> 80 px) and grow further (x1.3) while flashing in. Numbers, order and the six big pictures unchanged. `results_overview.blade.php` only.
+
 - **Council roster: Export to Excel follows the filters (2026-11-28, on production and staging; backup `/root/rosterexport_before_20261128.tar.gz` on each):** with any filter on, the file holds exactly the rows on screen; without a filter, everybody. `CouncilRosterController@export` (?ids=) and the roster view; test in `AppVersionColumnsTest`.
 
 - **Council roster: "App" filter (2026-11-28, on production and staging; backup `/root/rosterfilter_before_20261128.tar.gz` on each):** All members / Logged in / Not logged in yet, same answer as the App column, combines with the other filters and shows the count and weight. Only `council_roster/index.blade.php`; test in `AppVersionColumnsTest`.
@@ -19,6 +27,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 - **National Council votes report shows only the table and Back (2026-11-26, on production and staging, backup `/root/votesreport_tableonly_before_20261126.tar.gz` on each):** Export to Excel button, confidential warning, filters (incl. "only shared devices") and the vote count line removed from `votes_report.blade.php`; page links and the "shared by N" label in rows stay. The export and filter addresses still work, only the controls are gone (restore from commit c07a400).
 
 - **National Council votes report: SMS code switched OFF, temporary (2026-11-26, on production and staging; backups: production `/root/votesreport_nocode_before_20261126.tar.gz`, staging `/root/novotesotp_before_20261126.tar.gz`):** `/admin/national-council-poll/{id}/votes-report` and its Excel download open with only the admin sign-in and the permission "Council Poll - Votes Report". Page still unlinked. Internal Election report and Reset votes keep their codes. The user will have it locked again later: put `'ie-results-otp'` back on the two routes in `routes/web.php` and restore the old test.
+
+- **Results board: big picture for the first six winners (2026-11-26, on STAGING only, waiting for the user's OK, not committed yet; staging backup `/root/bigwinner_before_20261126.tar.gz`):** during the reveal (still 6th to 1st) each of the first six places appears as a large photo in large squares, sharpens (about 2.4 s), shows name, weight and percentage (3.2 s), then shrinks down into its place on the board; "Elected" and the confetti come after the 1st has landed. Places 7 and later, the numbers, ranking and tie rule are unchanged. Not played when the computer has animations turned off. Only `results_overview.blade.php`. Effect copied from the user's `index_sayed.html`. Test in `ResultsBoardTickTest`.
 
 - **"Screens" page for a display account (2026-11-26, on production and staging, backup `/root/screens_before_20261126.tar.gz`):** new top-level menu line with its own permission (migration `2026_11_26_150000_add_council_screens_page`, Super Admin gets it). An account with only "Screens: View" sees one page listing the live attendance boards, the live voting TV screens and the results board, and nothing else; the screens' Back buttons return there. The six screen/data/photo routes and the results board accept the usual permission or Screens. Test `CouncilScreensAccountTest`.
 

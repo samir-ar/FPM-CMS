@@ -292,6 +292,8 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('council-meetings/create', 'CouncilMeetingsController@create')->name('council-meetings.create')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
     Route::post('council-meetings', 'CouncilMeetingsController@store')->name('council-meetings.store')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
     Route::get('council-meetings/{id}', 'CouncilMeetingsController@show')->name('council-meetings.show')->middleware(pagePermByUrl('admin.council-meetings.index', 'view'));
+    Route::get('council-meetings/{id}/edit', 'CouncilMeetingsController@edit')->name('council-meetings.edit')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
+    Route::put('council-meetings/{id}', 'CouncilMeetingsController@update')->name('council-meetings.update')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
     Route::get('council-meetings/{id}/board', 'CouncilMeetingsController@board')->name('council-meetings.board')->middleware(pagePermByUrls(['admin.council-meetings.index', 'admin.council-screens.index'], 'view'));
     Route::get('council-meetings/{id}/photo/{memberId}', 'CouncilMeetingsController@photo')->name('council-meetings.photo')->middleware(pagePermByUrls(['admin.council-meetings.index', 'admin.council-screens.index'], 'view'));
     Route::get('council-meetings/{id}/board-data','CouncilMeetingsController@boardData')->name('council-meetings.board-data')->middleware(pagePermByUrls(['admin.council-meetings.index', 'admin.council-screens.index'], 'view'));
@@ -676,6 +678,10 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('national-council-poll/{id}/voters/screen', 'NationalCouncilPollVotersController@board')->name('national-council-poll.board')->middleware(pagePermByUrls(['admin.national-council-poll.progress', 'admin.council-screens.index'], 'view'));
     Route::get('national-council-poll/{id}/voters/screen-data', 'NationalCouncilPollVotersController@boardData')->name('national-council-poll.board-data')->middleware(pagePermByUrls(['admin.national-council-poll.progress', 'admin.council-screens.index'], 'view'));
     Route::get('national-council-poll/{id}/voters/screen-photo/{memberId}', 'NationalCouncilPollVotersController@boardPhoto')->name('national-council-poll.board-photo')->middleware(pagePermByUrls(['admin.national-council-poll.progress', 'admin.council-screens.index'], 'view'));
+    // the candidates screen (list + one page per candidate with a countdown) and the form for each candidate's text and screen order
+    Route::get('national-council-poll/{id}/candidates-screen', 'CouncilCandidateScreenController@screen')->name('national-council-poll.candidates-screen')->middleware(pagePermByUrls(['admin.national-council-poll.progress', 'admin.council-meetings.index', 'admin.council-screens.index'], 'view'));
+    Route::get('national-council-poll/{id}/candidate-pages', 'CouncilCandidateScreenController@edit')->name('national-council-poll.candidate-pages')->middleware('page-perm:58,full');
+    Route::post('national-council-poll/{id}/candidate-pages', 'CouncilCandidateScreenController@update')->name('national-council-poll.candidate-pages.update')->middleware('page-perm:58,full');
     Route::get('national-council-poll/{id}/voters/export', 'NationalCouncilPollVotersController@progressExport')->name('national-council-poll.progress.export')->middleware(pagePermByUrl('admin.national-council-poll.progress', 'view'));
     // HIDDEN (no link anywhere): who voted for whom. Same one-time-code lock as the Internal Election's report.
     Route::get('national-council-poll/{id}/votes-report', 'NationalCouncilPollVotersController@votesReport')->name('national-council-poll.votes-report')->middleware([pagePermByUrl('admin.national-council-poll.votes-report', 'view'), 'ie-results-otp']);

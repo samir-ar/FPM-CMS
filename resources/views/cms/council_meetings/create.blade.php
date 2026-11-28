@@ -16,6 +16,12 @@
                 <label>Date</label>
                 <input type="date" name="meeting_date" class="form-control" value="{{ old('meeting_date') }}">
             </div>
+            <div class="form-group">
+                <label>Quorum needed for this meeting</label>
+                <div class="radio" style="margin-top:0;"><label><input type="radio" name="quorum_type" value="majority" @if(old('quorum_type', 'majority') === 'majority') checked @endif> Half + 1 (<strong>{{ $majority }}</strong>)</label></div>
+                <div class="radio"><label><input type="radio" name="quorum_type" value="two_thirds" @if(old('quorum_type') === 'two_thirds') checked @endif> Two-thirds (<strong>{{ $twoThirds }}</strong>)</label></div>
+                <p class="help-block">The live attendance board shows only the one you choose here.</p>
+            </div>
             <div class="alert alert-info">
                 The quorum is frozen when the meeting is created, from the council roster as it is right now:
                 <strong>{{ $memberCount }}</strong> members, total weight <strong>{{ $totalWeight }}</strong>,

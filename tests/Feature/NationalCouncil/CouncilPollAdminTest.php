@@ -326,11 +326,12 @@ class CouncilPollAdminTest extends CouncilTestCase
         $bId = DB::table('council_national_polls')->insertGetId(['title' => 'T results B', 'is_published' => 0, 'created_at' => now(), 'updated_at' => now()]);
         $url = route('admin.national-council-poll.results-overview', [], false);
 
-        // a ticked poll that is already closed stays listed; a poll that is not ticked is not listed at all
+        // a ticked poll that is already closed stays listed; a poll that is not ticked is listed dimmed (not clickable)
         $closedId = DB::table('council_national_polls')->insertGetId(['title' => 'T results closed', 'is_published' => 1, 'closes_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now()]);
         // the board lists the polls ticked "Show on results page" (since 2026-11-24, whatever their publish state)
         DB::table('council_national_polls')->whereIn('id', [$a->id, $closedId])->update(['show_in_results' => 1]);
-        $this->get($url)->assertOk()->assertSee('T results A')->assertSee('T results closed')->assertDontSee('T results B')->assertDontSee('T candidate A');
+        $this->get($url)->assertOk()->assertSee('T results A')->assertSee('T results closed')->assertSee('T results B')->assertDontSee('T candidate A')
+            ->assertSee('data-id="' . $bId . '"  disabled', false);
 
         // one poll chosen: only its results
         $this->get($url . '?polls[]=' . $a->id)->assertOk()->assertSee('T question A')->assertSee('T candidate A');

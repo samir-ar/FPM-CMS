@@ -18,14 +18,14 @@
 
 @section('content')
     <div class="row">
-        @foreach([['Live attendance', 'fa-users', $meetings, 'No meeting yet.'], ['Live voting', 'fa-check-square-o', $polls, 'No poll yet.']] as [$heading, $icon, $items, $empty])
-            <div class="col-md-4 screen-col">
+        @foreach([['Live attendance', 'fa-users', $meetings, 'No meeting yet.'], ['Candidates', 'fa-id-card', $candidates, 'No candidates yet.'], ['Live voting', 'fa-check-square-o', $polls, 'No poll yet.']] as [$heading, $icon, $items, $empty])
+            <div class="col-md-3 screen-col">
                 <h3><i class="fa {{ $icon }}"></i>{{ $heading }}</h3>
                 @forelse($items as $item)
                     <a class="screen-tile" href="{{ $item['url'] }}">
                         <span>
                             <span class="t" dir="auto" style="display:block">{{ $item['title'] }}</span>
-                            <span class="screen-state {{ $item['state'] === 'LIVE' ? 'live' : '' }}">{{ $item['state'] }}</span>
+                            @isset($item['state'])<span class="screen-state {{ $item['state'] === 'LIVE' ? 'live' : '' }}">{{ $item['state'] }}</span>@endisset
                             <span class="d">{{ $item['detail'] }}</span>
                         </span>
                         <span class="go"><i class="fa fa-play-circle"></i></span>
@@ -35,7 +35,7 @@
                 @endforelse
             </div>
         @endforeach
-        <div class="col-md-4 screen-col">
+        <div class="col-md-3 screen-col">
             <h3><i class="fa fa-trophy"></i>Results</h3>
             <a class="screen-tile" href="{{ $resultsUrl }}">
                 <span>

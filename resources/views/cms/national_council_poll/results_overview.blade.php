@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Results - National Council</title>
+    <title>النتائج - المجلس الوطني</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 @verbatim
@@ -49,6 +49,7 @@
     .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(52,224,160,.7); animation: ping 1.8s infinite; }
     .live.paused { background: rgba(255,255,255,.07); border-color: var(--line); color: var(--muted); }
     .live.paused i { background: var(--muted); animation: none; }
+    .live:not(.lost) { display: none; }
     .live.lost { background: rgba(255,122,122,.12); border-color: rgba(255,122,122,.4); color: var(--red); }
     .live.lost i { background: var(--red); animation: none; }
     @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(52,224,160,.6); } 70% { box-shadow: 0 0 0 12px rgba(52,224,160,0); } 100% { box-shadow: 0 0 0 0 rgba(52,224,160,0); } }
@@ -143,12 +144,13 @@
     .win .av, .p1 .av, .row.win .av, .row.lead .av { border-color: var(--orange); }
 
     .rows { display: grid; gap: 6px; }
-    .row { display: grid; grid-template-columns: 34px 52px minmax(160px, 300px) 1fr 250px; align-items: center; gap: 16px; padding: 11px 16px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid transparent; transition: border-color .5s, background .5s; }
+    .row { display: grid; grid-template-columns: 34px 80px minmax(160px, 300px) 1fr 250px; align-items: center; gap: 16px; padding: 8px 16px; border-radius: 16px; background: rgba(255,255,255,.045); border: 1px solid transparent; transition: border-color .5s, background .5s; }
     .row:hover { background: rgba(255,255,255,.09); }
     .row.win, .row.lead { background: rgba(244,141,36,.1); border-color: rgba(244,141,36,.38); }
     .rank { text-align: center; font-weight: 800; color: var(--faint); font-size: 16px; }
     .row.win .rank, .row.lead .rank { color: #ffc88a; }
-    .row .face { width: 52px; height: 52px; }
+    .row .face { width: 80px; height: 80px; }
+    .row .av { font-size: 30px; }
     .row .nm { font-size: 17px; font-weight: 600; line-height: 1.3; text-align: left; unicode-bidi: plaintext; }
     .row.win .nm, .row.lead .nm { font-weight: 800; }
     .bar { height: 12px; border-radius: 99px; background: rgba(255,255,255,.09); overflow: hidden; }
@@ -158,7 +160,9 @@
     @keyframes sweep { 60%, 100% { transform: translateX(100%); } }
     .fig { text-align: end; white-space: nowrap; color: #ffc88a; font-size: 24px; font-weight: 800; }
     .fig b { color: var(--text); font-size: 24px; font-weight: 800; margin-inline-end: 22px; letter-spacing: -.02em; }
-    .cut { display: flex; align-items: center; gap: 14px; margin: 8px 0; color: #ffc88a; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; font-weight: 700; }
+    .cut { display: flex; align-items: center; gap: 14px; margin: 8px 0; color: #ffc88a; font-size: 15px; font-weight: 700; }
+    .podhead { align-self: stretch; display: flex; align-items: center; gap: 14px; color: #ffc88a; font: 800 clamp(18px, 1.5vw, 24px) 'Tajawal', 'Inter', sans-serif; }
+    .podhead::before, .podhead::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(244,141,36,.7), transparent); }
     .cut::before, .cut::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(244,141,36,.7), transparent); }
     .wait { text-align: center; color: var(--muted); padding: 22px 0 6px; font-size: 15px; }
     .empty { text-align: center; color: var(--muted); padding: 90px 0; font-size: 16px; }
@@ -168,6 +172,8 @@
     .pcards { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(16px, 1.6vw, 28px); }
     .pcard { width: min(100%, 400px); text-align: center; align-items: center; cursor: pointer; color: var(--text); font-family: inherit; padding: 22px 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 24px 60px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .2s, border-color .2s, background .2s; display: flex; flex-direction: column; gap: 16px; }
     .pcard:hover { transform: translateY(-4px); border-color: rgba(244,141,36,.7); background: rgba(0,24,42,.26); }
+    /* a poll not ticked "Show on results page": listed, dimmed, not clickable */
+    .pcard:disabled, .pcard:disabled:hover { opacity: .38; filter: grayscale(1); cursor: default; transform: none; border-color: var(--line); background: var(--card); }
     .pcard:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     .pcard .t { font-size: 22px; font-weight: 800; line-height: 1.25; unicode-bidi: plaintext; }
     .pcard .tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -193,6 +199,7 @@
     .rows:hover .row:not(:hover) { opacity: .55; }
     .row:hover { transform: translateX(4px); }
     .elected { margin: 12px 0 8px; padding: 18px 20px; border-radius: 18px; background: rgba(244,141,36,.08); border: 1px solid rgba(244,141,36,.3); }
+    .elected { display: none !important; }   /* owner 2026-11-28: the "Elected" strip is not wanted, the row of six says it */
     .elt-l { font-size: 12px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: #ffc88a; margin-bottom: 14px; text-align: center; }
     .elt-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; }
     .elt { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--line); transition: background .2s, transform .2s; }
@@ -219,7 +226,35 @@
     body.reveal:not(.finished) .pod.rh { display: none; }
     body.reveal:not(.finished) .prow:not(:has(.pod:not(.rh))) { display: none; }
     body.reveal:not(.finished) .q:not(.podon) .podium { display: none; }
-    .row.pop, .pod.pop { animation: pop .9s cubic-bezier(.2,1.2,.3,1); }
+    /* a candidate flashes in a little bigger, above its place, then goes down into it at normal size */
+    .row.pop, .pod.pop { position: relative; z-index: 3; animation: dropin 1.4s cubic-bezier(.35,.8,.3,1) backwards; }
+    /* a list row stays raised while its bar fills from 0 and its number counts up, then goes down into its place */
+    .row.pop { animation-name: dropin-row; animation-duration: 2.8s; }
+    .pod.pop { animation-name: dropin-pod; }
+    /* the photo grows more than its row while it flashes */
+    .row.pop .face { position: relative; z-index: 2; animation: dropin-face 2.8s cubic-bezier(.35,.8,.3,1) backwards; }
+    @keyframes dropin-row {
+        0% { opacity: 0; transform: translateY(-44px) scale(1.06); }
+        7% { opacity: 1; transform: translateY(-44px) scale(1.06); background-color: #1a6b99; box-shadow: 0 0 0 0 rgba(244,141,36,.9), 0 22px 44px rgba(0,0,0,.45); }
+        74% { transform: translateY(-44px) scale(1.06); background-color: #1a6b99; box-shadow: 0 0 0 9px rgba(244,141,36,.45), 0 22px 44px rgba(0,0,0,.45); }
+        100% { opacity: 1; transform: none; box-shadow: 0 0 0 26px rgba(244,141,36,0), 0 0 0 rgba(0,0,0,0); }
+    }
+    @keyframes dropin-face {
+        0% { transform: none; }
+        7%, 74% { transform: scale(1.3); }
+        100% { transform: none; }
+    }
+    @keyframes dropin {
+        0% { opacity: 0; transform: translateY(-44px) scale(1.06); }
+        15% { opacity: 1; transform: translateY(-44px) scale(1.06); background-color: #1a6b99; box-shadow: 0 0 0 0 rgba(244,141,36,.9), 0 22px 44px rgba(0,0,0,.45); }
+        45% { transform: translateY(-44px) scale(1.06); background-color: #1a6b99; box-shadow: 0 0 0 9px rgba(244,141,36,.45), 0 22px 44px rgba(0,0,0,.45); }
+        100% { opacity: 1; transform: none; box-shadow: 0 0 0 26px rgba(244,141,36,0), 0 0 0 rgba(0,0,0,0); }
+    }
+    @keyframes dropin-pod {
+        0% { opacity: 0; transform: translateY(-44px) scale(1.18); }
+        15%, 45% { opacity: 1; transform: translateY(-44px) scale(1.18); }
+        100% { opacity: 1; transform: none; }
+    }
     @keyframes pop { 0% { box-shadow: 0 0 0 0 rgba(244,141,36,.8); } 100% { box-shadow: 0 0 0 26px rgba(244,141,36,0); } }
     .ctl { position: fixed; z-index: 30; left: 50%; bottom: 22px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 999px; background: rgba(0,24,42,.72); border: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
     body.reveal .ctl { display: none !important; }
@@ -243,9 +278,63 @@
     .agetag { display: inline-block; margin-inline-start: 10px; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #ffc88a; background: rgba(244,141,36,.16); border: 1px solid rgba(244,141,36,.4); vertical-align: middle; }
     .agetag.dim { color: var(--muted); background: rgba(255,255,255,.06); border-color: var(--line); }
 
+    /* ---------- the winners in one row of six, 1st on the right (Arabic order) ---------- */
+    .prow.six { direction: rtl; flex-wrap: nowrap; gap: clamp(10px, 1.2vw, 22px); }
+    .prow.six .pod { direction: ltr; width: clamp(150px, 14vw, 230px); }
+    .prow.six .pod .face { width: clamp(120px, 11vw, 180px); height: clamp(120px, 11vw, 180px); margin-bottom: 16px; }
+    .prow.six .pod.p1 .face { width: clamp(140px, 13vw, 210px); height: clamp(140px, 13vw, 210px); }
+    .prow.six .pod .av { border-width: 3px; border-color: var(--orange); font-size: 56px; }
+    .prow.six .pod.p1 .av { border-width: 5px; box-shadow: 0 0 0 8px rgba(244,141,36,.28); }
+    .prow.six .pod .badge { inset-inline-end: auto; left: 0; width: 46px; height: 46px; font-size: 20px; border: 3px solid var(--orange); color: #ffc88a; }
+    .prow.six .pod.p1 .badge { background: var(--orange); color: #2b1500; }
+    .prow.six .pod .nm { font-size: clamp(16px, 1.3vw, 21px); }
+    .prow.six .pod .w { font-size: clamp(36px, 3.4vw, 58px); }
+    .prow.six .pod .pc { font-size: clamp(20px, 1.8vw, 29px); margin-top: 6px; }
+    /* during the reveal the six places first stand empty: a dashed circle with the place number */
+    body.reveal:not(.finished) .q.seatson .prow.six { display: flex; animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+    body.reveal:not(.finished) .q.seatson .prow.six .pod.rh { display: block; opacity: 1; transform: none; pointer-events: none; }
+    .prow.six .pod.rh .face { border: 3px dashed rgba(255,255,255,.28); border-radius: 50%; }
+    .prow.six .pod.rh .face::before { display: none; }
+    .prow.six .pod.rh .face::after { content: attr(data-rank); position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(40px, 4vw, 64px); font-weight: 800; color: rgba(255,255,255,.18); }
+    .prow.six .pod.rh .face > *, .prow.six .pod.rh .nm, .prow.six .pod.rh .w, .prow.six .pod.rh .pc { visibility: hidden; }
+    .pod.landed { animation: pop .9s cubic-bezier(.2,1.2,.3,1); }
+    .prow.six .pod.wave { animation: wave .9s cubic-bezier(.3,.7,.3,1) both; }
+    @keyframes wave { 0%, 100% { transform: none; } 45% { transform: translateY(-22px); } }
+    .finalpill { padding: 10px 26px; border-radius: 99px; background: rgba(52,224,160,.14); border: 1px solid rgba(52,224,160,.5); color: var(--green); font: 800 clamp(18px, 1.6vw, 24px) 'Tajawal', 'Inter', sans-serif; animation: finalin .6s cubic-bezier(.2,1.4,.4,1) both; }
+    @keyframes finalin { from { opacity: 0; transform: scale(.8); } }
+
+    /* ---------- each of the six: a card in the middle (photo, place, name, score), then the photo flies into its seat ---------- */
+    #bigWin { position: fixed; inset: 0; z-index: 35; display: none; align-items: center; justify-content: center; gap: clamp(28px, 4vw, 64px); direction: rtl; font-family: 'Tajawal', 'Inter', sans-serif; }
+    #bigWin.on { display: flex; }
+    #bigWin::before { content: ''; position: absolute; inset: 0; background: rgba(0,18,32,.88); animation: bwshade .4s ease backwards; transition: opacity .6s; }
+    #bigWin.fly::before { opacity: 0; }
+    @keyframes bwshade { from { opacity: 0; } }
+    .bw-photo, .bw-txt { position: relative; opacity: 0; transform: scale(.92); transition: opacity .45s, transform .45s cubic-bezier(.2,1.2,.4,1); }
+    #bigWin.in .bw-photo, #bigWin.in .bw-txt { opacity: 1; transform: none; }
+    #bigWin.fly .bw-txt { opacity: 0; }
+    .bw-photo { width: clamp(220px, 21vw, 330px); height: clamp(270px, 26vw, 400px); border-radius: 24px; overflow: hidden; border: 5px solid var(--orange); box-shadow: 0 0 0 8px rgba(244,141,36,.22), 0 30px 80px rgba(0,0,0,.6); background: linear-gradient(145deg, #ffd08a, var(--orange)); display: grid; place-items: center; color: #2b1500; font-size: 140px; font-weight: 800; }
+    #bigWin.first .bw-photo { width: clamp(260px, 25vw, 390px); height: clamp(310px, 30vw, 470px); box-shadow: 0 0 0 10px rgba(244,141,36,.3), 0 0 90px 20px rgba(244,141,36,.45); }
+    .bw-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+    .bw-txt { min-width: min(40vw, 420px); }
+    .bw-lbl { color: #ffc88a; font-size: clamp(20px, 1.8vw, 28px); font-weight: 800; }
+    .bw-name { font-size: clamp(36px, 4vw, 64px); font-weight: 800; line-height: 1.2; margin: 8px 0 14px; unicode-bidi: plaintext; }
+    .bw-w { font-family: 'Inter', sans-serif; font-size: clamp(64px, 7vw, 110px); font-weight: 800; line-height: 1; }
+    .bw-pc { font-family: 'Inter', sans-serif; font-size: clamp(28px, 3vw, 44px); font-weight: 800; color: #ffc88a; margin-top: 8px; min-height: 1.2em; direction: ltr; text-align: right; }
+    .bw-fly { position: fixed; z-index: 36; opacity: 1; transform: none; box-shadow: none; transition: left .9s cubic-bezier(.2,.8,.2,1), top .9s cubic-bezier(.2,.8,.2,1), width .9s cubic-bezier(.2,.8,.2,1), height .9s cubic-bezier(.2,.8,.2,1), border-radius .9s, border-width .9s; }
+    /* the short wait before the first place */
+    #pauseFirst { position: fixed; inset: 0; z-index: 34; display: grid; place-items: center; background: rgba(0,18,32,.88); opacity: 0; pointer-events: none; transition: opacity .6s; }
+    #pauseFirst.on { opacity: 1; }
+    #pauseFirst div { font: 800 clamp(56px, 7vw, 110px) 'Tajawal', 'Inter', sans-serif; color: #ffc88a; text-shadow: 0 0 50px rgba(244,141,36,.6); animation: breathe 1.6s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: scale(1.06); } }
+
+    /* Arabic labels: no letter spacing (it breaks the joined letters), Arabic font, right-to-left reading */
+    .kicker, .live, .card h2, .kpi .l, .gauge .mid small, .pcard .st span, .pcard .tag, .spot .r, .elt-l { letter-spacing: 0; text-transform: none; }
+    .btn, .live, .kicker, .ctl, .tgl, .qsearch, .topn, .pcard, .gauge .mid small, .kpi .l, .card h2 { font-family: 'Tajawal', 'Inter', sans-serif; }
+    .kpi .s, .q-sub, .sub, .poll-head span, .wait, .pick-sub, .pick-title, .kicker, .kpi .l, .card h2 { unicode-bidi: plaintext; }
+
     @media (max-width: 1100px) {
         header { flex-wrap: wrap; } .hero, .kpis { grid-column: 1 / -1; } .kpis { grid-template-columns: 1fr; }
-        .row { grid-template-columns: 28px 44px 1fr 160px; } .bar { grid-column: 2 / 5; grid-row: 2; }
+        .row { grid-template-columns: 28px 64px 1fr 160px; } .row .face { width: 64px; height: 64px; } .bar { grid-column: 2 / 5; grid-row: 2; }
         h1 { white-space: normal; }
     }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -258,17 +347,16 @@
     <div class="brand">
         <div class="mark"><img src="{{ url('council-board/fpm-logo.png') }}" alt=""></div>
         <div style="min-width:0">
-            <div class="kicker">National Council &middot; Results</div>
-            <h1 class="auto" id="title">Results</h1>
+            <h1 class="auto" id="title"></h1>
             <div class="sub" id="subtitle"></div>
         </div>
     </div>
     <div class="tools">
-        <div class="live paused" id="live"><i></i><span id="liveText">RESULTS</span></div>
+        <div class="live paused" id="live"><i></i><span id="liveText">النتائج</span></div>
         <div id="clock">--:--:--</div>
-        <button class="btn" id="refreshBtn" type="button" style="display:none">Refresh</button>
-        <button class="btn" id="changeBtn" type="button" style="display:none">Change poll</button>
-        <button class="btn go" id="revealBtn" type="button">Start reveal</button>
+        <button class="btn" id="refreshBtn" type="button" style="display:none">تحديث</button>
+        <button class="btn" id="changeBtn" type="button" style="display:none">تغيير الاستطلاع</button>
+        <button class="btn go" id="revealBtn" type="button">بدء عرض النتائج</button>
         <button class="btn" id="fs" type="button">Full screen</button>
         <a class="btn" href="{{ $backUrl }}">Back</a>
     </div>
@@ -277,39 +365,36 @@
 <main>
     <section class="card" id="pickerCard" style="display:none !important;">
         <div class="picker" id="picker">
-            <span class="sub" style="margin:0 6px 0 0;">Poll</span>
-            @foreach($polls as $p)
+            <span class="sub" style="margin:0 6px 0 0;">الاستطلاع</span>
+            @foreach($polls->where('show_in_results', 1) as $p)
                 <label class="chip">
                     <input type="radio" name="poll" value="{{ $p->id }}" @if(in_array($p->id, $chosen)) checked @endif>
                     <span><bdi>{{ $p->title }}</bdi></span>
                 </label>
             @endforeach
             <span class="sp"></span>
-            <label class="topn" title="Leave empty to use the number of winners set on the poll">Winners shown <input type="number" id="top" min="0" value="{{ $top ?: '' }}" placeholder="auto"></label>
+            <label class="topn" title="اتركه فارغاً لاستخدام عدد الفائزين المحدد في الاستطلاع">عدد الفائزين المعروض <input type="number" id="top" min="0" value="{{ $top ?: '' }}" placeholder="تلقائي"></label>
         </div>
     </section>
 
     <div id="chooser">
-        <div class="pick-title">Choose a poll</div>
-        <div class="pick-sub">Select the poll whose results you want to open.</div>
-        @if($polls->isEmpty())
-            <div class="sub">No poll is shown here yet. In the polls list, tick "Show on results page" for the poll you want to display.</div>
+        @if($polls->where('show_in_results', 1)->isEmpty())
+            <div class="sub">لا يوجد استطلاع معروض هنا بعد. في قائمة الاستطلاعات، فعّل خيار "Show on results page" للاستطلاع الذي تريد عرضه.</div>
         @endif
         <div class="pcards">
             @foreach($polls as $p)
                 @php $closed = $p->closes_at && \Carbon\Carbon::parse($p->closes_at)->isPast(); @endphp
-                <button type="button" class="pcard" data-id="{{ $p->id }}">
+                <button type="button" class="pcard" data-id="{{ $p->id }}" @if(!$p->show_in_results) disabled @endif>
                     <div class="t">{{ $p->title }}</div>
                     <div class="tags">
-                        <span class="tag {{ $p->is_published ? 'ok' : '' }}">{{ $p->is_published ? 'Published' : 'Not published' }}</span>
-                        @if($closed)<span class="tag">Closed</span>@endif
-                        @if($p->winners)<span class="tag or">{{ $p->winners }} {{ $p->winners == 1 ? 'winner' : 'winners' }}</span>@endif
+                        @if($closed)<span class="tag">مغلق</span>@endif
+                        @if($p->winners)<span class="tag or">{{ $p->winners == 1 ? 'فائز واحد' : $p->winners . ' فائزين' }}</span>@endif
                     </div>
                     <div class="st">
-                        <div><b>{{ $p->electors }}</b><span>Voters</span></div>
-                        <div><b>{{ $p->question_count }}</b><span>Questions</span></div>
+                        <div><b>{{ $p->electors }}</b><span>الناخبون</span></div>
+                        <div><b>{{ $p->question_count }}</b><span>الأسئلة</span></div>
                     </div>
-                    <div class="go">Open results &rarr;</div>
+                    @if($p->show_in_results)<div class="go">فتح النتائج &larr;</div>@endif
                 </button>
             @endforeach
         </div>
@@ -321,13 +406,15 @@
 
 <canvas id="fx"></canvas>
 <div class="spot" id="spot"><div class="box" id="spotBox"></div></div>
+<div id="bigWin"></div>
+<div id="pauseFirst"><div>المركز الأول</div></div>
 <div class="ctl" id="ctl">
-    <button class="btn" id="ctlReset" type="button" title="Start over">Restart</button>
-    <button class="btn go" id="ctlNext" type="button">Next &rarr;</button>
-    <button class="btn" id="ctlAuto" type="button">Auto</button>
+    <button class="btn" id="ctlReset" type="button" title="البدء من جديد">إعادة</button>
+    <button class="btn go" id="ctlNext" type="button">التالي &larr;</button>
+    <button class="btn" id="ctlAuto" type="button">تلقائي</button>
     <span class="count" id="ctlCount"></span>
-    <span class="hint">Space / &rarr; next &middot; Esc exit</span>
-    <button class="btn" id="ctlExit" type="button">Exit</button>
+    <span class="hint">مسافة / &rarr; التالي &middot; Esc للخروج</span>
+    <button class="btn" id="ctlExit" type="button">خروج</button>
 </div>
 
 <script>
@@ -382,26 +469,26 @@
     }
     function renderPodium(box, q, top) {
         var rows = podiumRows(q, top);
-        var sig = rows.map(function (r) { return r.id + ':' + r.weight; }).join('|') + '#' + top;
+        var sig = rows.map(function (r) { return r.id + ':' + r.weight; }).join('|') + '#' + top + '#' + q.text;
         if (box.getAttribute('data-sig') === sig) return;
         box.setAttribute('data-sig', sig); box.textContent = '';
         function make(r, i) {
             var pod = el('div', 'pod ' + (i < 3 ? 'p' + (i + 1) : 'pn') + (isWin(r, top) ? ' win' : '')); pod.setAttribute('data-id', r.id); pod.setAttribute('data-pos', i);
-            var face = el('div', 'face'); face.appendChild(avatar(r.name, r.photo)); face.appendChild(el('div', 'badge', r.rank));
+            var face = el('div', 'face'); face.setAttribute('data-rank', r.rank); face.appendChild(avatar(r.name, r.photo)); face.appendChild(el('div', 'badge', r.rank));
             pod.appendChild(face); pod.appendChild(el('div', 'nm', r.name));
             var w = el('div', 'w'); count(w, r.weight); pod.appendChild(w);
             pod.appendChild(el('div', 'pc', r.pct + '%'));
             return pod;
         }
-        // a tree: 1st alone on top, then 2nd+3rd, then 4th-6th, then 7th-10th ...
-        var i = 0, size = 1;
-        while (i < rows.length) {
-            var pr = el('div', 'prow');
-            rows.slice(i, i + size).forEach(function (r, j) { pr.appendChild(make(r, i + j)); });
+        box.appendChild(el('div', 'podhead', top ? cutText(top) + ' في ' + q.text : q.text));   // "الفائزون الستة في المجلس السياسي" above the winners (owner 2026-11-28)
+        // rows of six, 1st on the right (Arabic order); a 7th-12th winner would get a second row
+        for (var i = 0; i < rows.length; i += 6) {
+            var pr = el('div', 'prow six');
+            rows.slice(i, i + 6).forEach(function (r, j) { pr.appendChild(make(r, i + j)); });
             box.appendChild(pr);
-            i += size; size++;
         }
     }
+    function cutText(top) { return top === 6 ? 'الفائزون الستة' : 'الفائزون · ' + top; }
 
     function renderRows(list, q, top) {
         var max = 1; q.rows.forEach(function (r) { if (r.weight > max) max = r.weight; });
@@ -412,11 +499,7 @@
         // the people already shown in the top circles are NOT repeated in the list (only once there are votes: until then there is no podium)
         var inPodium = {}; if (q.cast_weight > 0) podiumRows(q, top).forEach(function (r) { inPodium[r.id] = true; });
         q.rows.forEach(function (r, idx) {
-            if (inPodium[r.id]) {
-                var after = q.rows[idx + 1];
-                if (top && r.rank <= top && after && after.rank > top) { list.appendChild(el('div', 'cut', 'Cut-off · top ' + top)); }
-                return;
-            }
+            if (inPodium[r.id]) return;   // the winners' title sits above their row of photos, not here
             var node = existing[r.id], fresh = !node;
             if (fresh) {
                 node = el('div', 'row'); node.setAttribute('data-id', r.id);
@@ -430,16 +513,16 @@
             node.className = 'row' + (isWin(r, top) ? ' win' : '') + (isLead(r, top, q.cast_weight) ? ' lead' : '');
             node.children[0].textContent = r.rank;
             node.children[2].textContent = r.name;
-            if (r.won_by_age) node.children[2].appendChild(el('span', 'agetag', 'older – wins the tie'));
-            else if (r.tied_with_older) node.children[2].appendChild(el('span', 'agetag dim', 'tie – older ranked first'));
+            if (r.won_by_age) node.children[2].appendChild(el('span', 'agetag', 'الأكبر سناً – يفوز بالتعادل'));
+            else if (r.tied_with_older) node.children[2].appendChild(el('span', 'agetag dim', 'تعادل – الأكبر سناً أولاً'));
             count(node.querySelector('.fig b'), r.weight);
             node.querySelector('.fig span').textContent = r.pct + '%';
-            node.title = r.name + ' — weight ' + r.weight + ', ' + r.pct + '% of the weight';
+            node.title = r.name + ' — الوزن ' + r.weight + '، ' + r.pct + '% من الأوزان';
             list.appendChild(node);
             var w = (r.weight * 100 / max) + '%', bi = node.querySelector('.bar i');
             if (fresh) { requestAnimationFrame(function () { requestAnimationFrame(function () { bi.style.width = w; }); }); } else { bi.style.width = w; }
             var next = q.rows[idx + 1];
-            if (top && r.rank <= top && next && next.rank > top) { list.appendChild(el('div', 'cut', 'Cut-off · top ' + top)); }
+            if (top && r.rank <= top && next && next.rank > top) { list.appendChild(el('div', 'cut', cutText(top))); }
         });
         Object.keys(existing).forEach(function (k) { if (!seen[k]) existing[k].remove(); });
         if (!reduce) {
@@ -459,14 +542,14 @@
         var win = q.rows.filter(function (r) { return isWin(r, top); });
         if (!top || !win.length || q.cast_weight <= 0) { box.style.display = 'none'; return; }
         box.style.display = ''; box.textContent = '';
-        box.appendChild(el('div', 'elt-l', 'Elected \u00b7 ' + top + (top === 1 ? ' seat' : ' seats')));
+        box.appendChild(el('div', 'elt-l', 'الفائزون \u00b7 ' + (top === 1 ? 'مقعد واحد' : top + ' مقاعد')));
         var list = el('div', 'elt-list');
         win.forEach(function (r) {
             var it = el('div', 'elt'); it.setAttribute('data-id', r.id);
             var f = el('div', 'face'); f.appendChild(avatar(r.name, r.photo)); it.appendChild(f); it.appendChild(el('div', 'nm', r.name));
             list.appendChild(it);
         });
-        if (q.tie_at_cutoff) list.appendChild(el('div', 'elt tie', 'Last seat tied \u2013 a decision is needed'));
+        if (q.tie_at_cutoff) list.appendChild(el('div', 'elt tie', 'تعادل على المقعد الأخير \u2013 يلزم اتخاذ قرار'));
         box.appendChild(list);
     }
     // search box + "Winners only" toggle of one question
@@ -487,8 +570,8 @@
             node.appendChild(el('div', 'q-title')); node.appendChild(el('div', 'q-sub'));
             node.appendChild(el('div', 'elected'));
             var tools = el('div', 'qtools');
-            var inp = el('input', 'qsearch'); inp.type = 'search'; inp.placeholder = 'Find a candidate\u2026';
-            var tg = el('button', 'tgl', 'Winners only'); tg.type = 'button'; tg.style.display = 'none';
+            var inp = el('input', 'qsearch'); inp.type = 'search'; inp.placeholder = 'ابحث عن مرشح\u2026';
+            var tg = el('button', 'tgl', 'الفائزون فقط'); tg.type = 'button'; tg.style.display = 'none';
             inp.addEventListener('input', function () { applyFilter(node); });
             tg.addEventListener('click', function () { tg.classList.toggle('on'); applyFilter(node); });
             tools.appendChild(inp); tools.appendChild(tg); node.appendChild(tools);
@@ -496,15 +579,16 @@
             wrap.appendChild(node);
         }
         node.querySelector('.q-title').textContent = q.text;
+        node.querySelector('.q-title').style.display = q.cast_weight > 0 ? 'none' : '';   // with votes the name sits above the winners instead
         var sub = node.querySelector('.q-sub');
-        sub.textContent = 'Weight cast ' + fmt(q.cast_weight);
-        if (q.tie_at_cutoff) sub.appendChild(el('span', 'tie', 'Tie at the cut-off – a decision is needed'));
+        sub.textContent = '';
+        if (q.tie_at_cutoff) sub.appendChild(el('span', 'tie', 'تعادل عند حد الفوز – يلزم اتخاذ قرار'));
         var pod = node.querySelector('.podium');
         if (q.cast_weight > 0) { renderPodium(pod, q, top); pod.style.display = ''; } else { pod.style.display = 'none'; }
         renderRows(node.querySelector('.rows'), q, top);
         renderElected(node.querySelector('.elected'), q, top);
         applyFilter(node);
-        node.querySelector('.wait').textContent = q.cast_weight > 0 ? '' : 'Waiting for the first vote…';
+        node.querySelector('.wait').textContent = q.cast_weight > 0 ? '' : 'بانتظار أول صوت…';
     }
 
     function turnoutText(v) { return String(v).replace(/\.0$/, ''); }
@@ -546,12 +630,12 @@
         var per = Math.max(1, Math.ceil(p.electors / 120)), N = Math.max(1, Math.ceil(p.electors / per));
         var lit = Math.round((p.voters / Math.max(1, p.electors)) * N);
         vv.textContent = ''; var dots = el('div', 'dots'), di = [];
-        for (var i = 0; i < N; i++) { var d = el('i'); d.title = i < lit ? 'Voted' : 'Has not voted yet'; dots.appendChild(d); di.push(d); }
+        for (var i = 0; i < N; i++) { var d = el('i'); d.title = i < lit ? 'صوّت' : 'لم يصوّت بعد'; dots.appendChild(d); di.push(d); }
         vv.appendChild(dots); vv.onclick = function () { lightUp(di, lit); };
         // weight: a rising bar meter filled to the share of weight that voted
         var share = p.total_weight > 0 ? p.voted_weight / p.total_weight : 0, B = 24, bl = Math.round(share * B), bi = [];
         vw.textContent = ''; var bars = el('div', 'bars');
-        for (var j = 0; j < B; j++) { var b = el('i'); b.style.height = (28 + 72 * j / (B - 1)) + '%'; b.title = Math.round(share * 1000) / 10 + '% of the weight voted'; bars.appendChild(b); bi.push(b); }
+        for (var j = 0; j < B; j++) { var b = el('i'); b.style.height = (28 + 72 * j / (B - 1)) + '%'; b.title = Math.round(share * 1000) / 10 + '% من الأوزان صوّتت'; bars.appendChild(b); bi.push(b); }
         vw.appendChild(bars); vw.onclick = function () { lightUp(bi, bl); };
         // questions: one chip per question
         vq.textContent = ''; var chips = el('div', 'chips'), ci = [];
@@ -561,6 +645,11 @@
         else { di.slice(0, lit).concat(bi.slice(0, bl), ci).forEach(function (n) { n.classList.add('on'); }); }
     }
 
+    // "أُغلق 2026-12-01 10:00 · 6 فائزين"
+    function pollMeta(p) {
+        // owner 2026-11-28: no "published" word here
+        return [p.closes_at ? (p.closed ? 'أُغلق ' : 'يُغلق ') + p.closes_at : '', p.top ? (p.top === 1 ? 'فائز واحد' : p.top + ' فائزين') : ''].filter(Boolean).join(' · ');
+    }
     function renderPoll(p, top, showHead) {
         var sec = stages.querySelector('[data-poll="' + p.id + '"]');
         var isNew = !sec;
@@ -568,13 +657,13 @@
             sec = el('div', 'poll'); sec.setAttribute('data-poll', p.id);
             var head = el('div', 'poll-head'); head.appendChild(el('h3', 'auto')); head.appendChild(el('span')); sec.appendChild(head);
             var hero = el('section', 'card hero');
-            hero.innerHTML = '<h2 style="align-self:stretch">Turnout</h2><div class="gauge"><svg viewBox="0 0 240 240" aria-hidden="true"><g transform="rotate(-90 120 120)">' +
+            hero.innerHTML = '<h2 style="align-self:stretch">نسبة المشاركة</h2><div class="gauge"><svg viewBox="0 0 240 240" aria-hidden="true"><g transform="rotate(-90 120 120)">' +
                 '<circle class="track" cx="120" cy="120" r="100"/><circle class="arc glow" cx="120" cy="120" r="100" stroke-dasharray="' + CIRC + '" stroke-dashoffset="' + CIRC + '"/>' +
                 '<circle class="arc main" cx="120" cy="120" r="100" stroke-dasharray="' + CIRC + '" stroke-dashoffset="' + CIRC + '"/></g></svg>' +
-                '<div class="mid"><div><div class="big" data-f="turnout">0</div><small>% turnout</small></div></div></div>';
+                '<div class="mid"><div><div class="big" data-f="turnout">0</div><small>% مشاركة</small></div></div></div>';
             sec.appendChild(hero);
             var k = el('div', 'kpis');
-            [['voted', 'Voted', '--blue'], ['weight', 'Weight that voted', '--orange'], ['qs', 'Questions', '--sky']].forEach(function (s) {
+            [['voted', 'المقترعون', '--blue'], ['weight', 'الأوزان المقترعة', '--orange'], ['qs', 'الأسئلة', '--sky']].forEach(function (s) {
                 var c = el('div', 'kpi'); c.style.setProperty('--accent', 'var(' + s[2] + ')');
                 c.appendChild(el('div', 'l', s[1])); var n = el('div', 'n'); n.setAttribute('data-f', s[0]); c.appendChild(n);
                 var sm = el('div', 's'); sm.setAttribute('data-s', s[0]); c.appendChild(sm); var vz = el('div', 'viz'); vz.setAttribute('data-v', s[0]); c.appendChild(vz); k.appendChild(c);
@@ -583,7 +672,7 @@
             stages.appendChild(sec);
         }
         sec.querySelector('.poll-head h3').textContent = p.title;
-        sec.querySelector('.poll-head span').textContent = (p.published ? 'Published' : 'Not published') + (p.closes_at ? ' · ' + (p.closed ? 'closed ' : 'closes ') + p.closes_at : '') + (p.top ? ' · ' + p.top + (p.top === 1 ? ' winner' : ' winners') : '');
+        sec.querySelector('.poll-head span').textContent = pollMeta(p);
         sec.querySelector('.poll-head').style.display = showHead ? '' : 'none';
         sec.__turnout = p.turnout;
         if (isNew) {
@@ -597,8 +686,8 @@
         count(sec.querySelector('[data-f="voted"]'), p.voters, 3500);
         count(sec.querySelector('[data-f="weight"]'), p.voted_weight, 3500);
         count(sec.querySelector('[data-f="qs"]'), p.questions.length, 3500);
-        sec.querySelector('[data-s="voted"]').textContent = 'of ' + fmt(p.electors) + ' allowed';
-        sec.querySelector('[data-s="weight"]').textContent = 'of ' + fmt(p.total_weight) + ' total weight';
+        sec.querySelector('[data-s="voted"]').textContent = 'من أصل ' + fmt(p.electors) + ' مسموح لهم';
+        sec.querySelector('[data-s="weight"]').textContent = 'من أصل ' + fmt(p.total_weight) + ' مجموع الأوزان';
         sec.querySelector('[data-s="qs"]').textContent = '';
         var wrap = sec.querySelector('.qs');
         var nav = sec.querySelector('.qnav'); if (nav) nav.remove();
@@ -627,10 +716,10 @@
         else if (!autoArmed && !revealing) { autoArmed = true; clearTimeout(autoStartT); autoStartT = setTimeout(startReveal, 7500); }
         var open = data.polls.length > 0;
         document.getElementById('revealBtn').style.display = (open && !revealing) ? '' : 'none';
-        document.getElementById('changeBtn').style.display = (open && !revealing) ? '' : 'none';
-        document.getElementById('refreshBtn').style.display = (open && !revealing) ? '' : 'none';
-        titleEl.textContent = data.polls.length === 1 ? data.polls[0].title : (data.polls.length ? data.polls.length + ' polls' : 'Results');
-        subEl.textContent = data.polls.length === 1 ? ((data.polls[0].published ? 'Published' : 'Not published') + (data.polls[0].closes_at ? ' · ' + (data.polls[0].closed ? 'closed ' : 'closes ') + data.polls[0].closes_at : '') + (data.polls[0].top ? ' · ' + data.polls[0].top + (data.polls[0].top === 1 ? ' winner' : ' winners') : '')) : (data.polls.length ? 'Results side by side' : '');
+        document.getElementById('changeBtn').style.display = 'none';   // owner 2026-11-28: not wanted
+        document.getElementById('refreshBtn').style.display = 'none';   // owner 2026-11-28: not wanted
+        titleEl.textContent = data.polls.length === 1 ? data.polls[0].title : (data.polls.length ? data.polls.length + ' استطلاعات' : '');
+        subEl.textContent = data.polls.length === 1 ? pollMeta(data.polls[0]) : (data.polls.length ? 'النتائج جنباً إلى جنب' : '');
     }
 
     function chosen() { return Array.prototype.map.call(document.querySelectorAll('#picker input[name=poll]:checked'), function (c) { return c.value; }); }
@@ -641,8 +730,8 @@
         if (!chosen().length) { render({ polls: [], top: 0 }); return Promise.resolve(); }
         return fetch(cfg.dataUrl + '?' + query(), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then(function (d) { liveBtn.classList.remove('lost'); liveText.textContent = 'RESULTS'; render(d); })
-            .catch(function () { liveBtn.classList.add('lost'); liveText.textContent = 'COULD NOT LOAD'; });
+            .then(function (d) { liveBtn.classList.remove('lost'); liveText.textContent = 'النتائج'; render(d); })
+            .catch(function () { liveBtn.classList.add('lost'); liveText.textContent = 'تعذّر التحميل'; });
     }
     // The voting is over when these results are shown, so nothing refreshes by itself (use Refresh to re-read).
     function schedule() {}
@@ -669,7 +758,7 @@
         var d = info[id]; if (!d) return;
         spotBox.textContent = '';
         var face = el('div', 'face'); face.appendChild(avatar(d.r.name, d.r.photo)); spotBox.appendChild(face);
-        spotBox.appendChild(el('div', 'r', 'Place ' + d.r.rank));
+        spotBox.appendChild(el('div', 'r', 'المركز ' + d.r.rank));
         spotBox.appendChild(el('div', 'n', d.r.name));
         spotBox.appendChild(el('div', 'qq', d.q));
         spotBox.appendChild(el('div', 'big', fmt(d.r.weight)));
@@ -719,24 +808,131 @@
             Array.prototype.forEach.call(q.querySelectorAll('.cut'), function (c) { c.classList.add('rh'); });
             pods.forEach(function (p) { p.classList.add('rh'); var w = p.querySelector('.w'); p.setAttribute('data-final', w.getAttribute('data-v')); w.setAttribute('data-v', 0); w.textContent = '0'; });
             steps.push({ q: q, kind: 'title' });
-            rows.slice().reverse().filter(function (r) { return podIds.indexOf(r.getAttribute('data-id')) < 0; }).forEach(function (r) { steps.push({ q: q, kind: 'row', row: r }); });
-            pods.forEach(function (p, i) { steps.push({ q: q, kind: 'pod', pod: p, row: q.querySelector('.row[data-id="' + p.getAttribute('data-id') + '"]'), last: i === pods.length - 1 }); });
+            // the winners first: the empty places, then 6th .. 2nd, a short wait, the 1st
+            if (pods.length) steps.push({ q: q, kind: 'seats' });
+            pods.forEach(function (p, i) {
+                if (isBig(p)) photoOf(p);
+                if (isBig(p) && +p.getAttribute('data-pos') === 0) steps.push({ q: q, kind: 'pause' });
+                steps.push({ q: q, kind: 'pod', pod: p, row: q.querySelector('.row[data-id="' + p.getAttribute('data-id') + '"]'), last: i === pods.length - 1 });
+            });
+            // then everybody else, one row at a time from the 7th downwards
+            rows.filter(function (r) { return podIds.indexOf(r.getAttribute('data-id')) < 0; }).forEach(function (r) { steps.push({ q: q, kind: 'row', row: r }); });
+            steps[steps.length - 1].end = true;   // the question's last step shows "final results"
         });
         paintCount();
     }
     function showRow(r, ms) {
         if (!r) return;
         r.classList.remove('rh'); r.classList.add('pop');
-        var bi = r.querySelector('.bar i'); bi.style.width = r.getAttribute('data-w');
-        count(r.querySelector('.fig b'), r.getAttribute('data-final'), ms || 1500);
+        // while the row is still raised: the bar fills from 0 and the number counts up, both in ~1.7 s
+        var bi = r.querySelector('.bar i'), b = r.querySelector('.fig b');
+        bi.style.transition = 'width 1.7s cubic-bezier(.25,.8,.3,1)'; bi.style.width = '0';
+        setTimeout(function () { bi.style.width = r.getAttribute('data-w'); count(b, r.getAttribute('data-final'), 1700); }, 200);
         var prev = r.previousElementSibling; // the cut-off line sits just above the first non-winner
         var next = r.nextElementSibling; if (next && next.classList.contains('cut')) next.classList.remove('rh');
         if (prev && prev.classList.contains('cut')) { prev.classList.remove('rh'); }   // the cut-off line above the first listed row
     }
-    function paintCount() { ctl.count.textContent = at + ' / ' + steps.length; ctl.next.textContent = at >= steps.length ? 'Done' : 'Next →'; }
+    function paintCount() { ctl.count.textContent = at + ' / ' + steps.length; ctl.next.textContent = at >= steps.length ? 'انتهى' : 'التالي ←'; }
+    /* ----- each of the first six winners: a card in the middle (photo, place, name, score counting up), then the
+       photo flies down into the winner's seat in the row; 1st place gets a bigger card ----- */
+    var BIG = 6, bigWin = document.getElementById('bigWin'), pauseFirst = document.getElementById('pauseFirst'), busy = false, photos = {};
+    var ORD = { 1: 'الأول', 2: 'الثاني', 3: 'الثالث', 4: 'الرابع', 5: 'الخامس', 6: 'السادس' };
+    var T = { shade: 350, show: 500, count: 1300, hold: 1500, countFirst: 1800, holdFirst: 2600, fly: 920 };
+    function isBig(pod) { return !reduce && +pod.getAttribute('data-pos') < BIG; }
+    function cardTime(first) { return T.shade + T.show + (first ? T.countFirst + T.holdFirst : T.count + T.hold) + 50 + T.fly; }
+    // the candidate's photo, asked for early; null when there is none (or it does not arrive in 5 s)
+    function photoOf(pod) {
+        var id = pod.getAttribute('data-id');
+        if (!photos[id]) {
+            photos[id] = new Promise(function (done) {
+                var src = info[id] && info[id].r.photo;
+                if (!src) { done(null); return; }
+                var im = new Image();
+                im.onload = function () { done(im); };
+                im.onerror = function () { done(null); };
+                im.src = src;
+                setTimeout(function () { done(null); }, 5000);
+            });
+        }
+        return photos[id];
+    }
+    function place(node, left, top, w, h) { node.style.left = left + 'px'; node.style.top = top + 'px'; node.style.width = w + 'px'; node.style.height = h + 'px'; }
+    function showBig(pod, done) {
+        var r = info[pod.getAttribute('data-id')].r, first = +pod.getAttribute('data-pos') === 0, face = pod.querySelector('.face');
+        busy = true;
+        // bring the winner's seat into view first, so the photo can be seen landing on it
+        var spotNow = pod.getBoundingClientRect();
+        if (spotNow.top < 0 || spotNow.bottom > innerHeight) window.scrollBy(0, spotNow.top - Math.max(0, (innerHeight - spotNow.height) / 2));
+        photoOf(pod).then(function (im) {
+            var ph = el('div', 'bw-photo');
+            if (im) { var copy = new Image(); copy.alt = ''; copy.src = im.src; ph.appendChild(copy); } else { ph.textContent = (r.name || '?').trim().charAt(0); }
+            var tx = el('div', 'bw-txt');
+            tx.appendChild(el('div', 'bw-lbl', 'المركز ' + (ORD[r.rank] || r.rank)));
+            tx.appendChild(el('div', 'bw-name', r.name));
+            var num = el('div', 'bw-w', '0'); tx.appendChild(num);
+            var pc = el('div', 'bw-pc', ''); tx.appendChild(pc);
+            bigWin.textContent = ''; bigWin.className = first ? 'first' : '';
+            bigWin.appendChild(ph); bigWin.appendChild(tx); bigWin.classList.add('on');
+            pauseFirst.classList.remove('on');
+            setTimeout(function () {
+                bigWin.classList.add('in');
+                setTimeout(function () {
+                    count(num, r.weight, first ? T.countFirst : T.count);
+                    setTimeout(function () { pc.textContent = r.pct + '%'; setTimeout(fly, first ? T.holdFirst : T.hold); }, (first ? T.countFirst : T.count) + 50);
+                }, T.show);
+            }, T.shade);
+            function fly() {
+                var from = ph.getBoundingClientRect(), to = face.getBoundingClientRect();
+                var c = ph.cloneNode(true); c.classList.add('bw-fly');
+                place(c, from.left, from.top, from.width, from.height);
+                document.body.appendChild(c);
+                ph.style.visibility = 'hidden'; bigWin.classList.add('fly');
+                c.getBoundingClientRect();
+                place(c, to.left, to.top, to.width, to.height); c.style.borderRadius = '50%'; c.style.borderWidth = '3px';
+                setTimeout(function () { land(c); }, T.fly);
+            }
+            function land(c) {
+                var n = pod.querySelector('.w'); n.setAttribute('data-v', r.weight); n.textContent = fmt(r.weight);
+                pod.classList.remove('rh'); pod.classList.add('landed');
+                bigWin.className = ''; bigWin.textContent = ''; c.remove();
+                busy = false; done();
+            }
+        });
+    }
+    // right after the 1st lands: the confetti falls and the six rise one after the other (6th to 1st)
+    function celebrate(s) {
+        setTimeout(function () {
+            var b = s.pod.getBoundingClientRect(); confetti(b.left + b.width / 2, b.top + b.height / 3);
+            confetti(0, innerHeight * .8); confetti(innerWidth, innerHeight * .8);
+        }, 300);
+        setTimeout(function () {
+            var six = Array.prototype.filter.call(s.q.querySelectorAll('.prow.six .pod'), function (p) { return +p.getAttribute('data-pos') < BIG; }).reverse();
+            six.forEach(function (p, i) { p.style.animationDelay = (i * 140) + 'ms'; p.classList.add('wave'); });
+        }, 1400);
+    }
+    // after the question's last step: the "Elected" strip, the page goes back up to the winners and
+    // "final results" appears above them
+    function finishQuestion(q, wait) {
+        setTimeout(function () {
+            q.classList.add('done');
+            q.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+            setTimeout(function () {
+                var box = q.querySelector('.podium');
+                if (box && !box.querySelector('.finalpill')) box.insertBefore(el('div', 'finalpill', '\u2713 النتائج النهائية'), box.querySelector('.prow'));
+            }, 1100);
+        }, wait);
+    }
+    // a new row at the bottom of the list: move the page just enough to keep it in view
+    function keepInView(node) {
+        var b = node.getBoundingClientRect();
+        if (b.bottom > innerHeight - 20) window.scrollBy({ top: b.bottom - innerHeight + 40, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function finishAll() { if (at >= steps.length && !busy) document.body.classList.add('finished'); }
+
     // One step of the reveal. Returns how long (ms) the auto-play should wait before the next one.
     function next() {
         if (!revealing || at >= steps.length) { stopAuto(); return 0; }
+        if (busy) return 400;   // a big picture is still on screen
         var s = steps[at++], delay = 2000;
         var target = s.kind === 'title' ? s.q : (s.pod || s.row);
         if (s.kind === 'pod') s.q.classList.add('podon');
@@ -744,22 +940,35 @@
         // no scrolling during the reveal: rows stack up where you are, the winners' tree opens at the end
         if (s.kind === 'title') delay = 2600;
         if (s.kind === 'row') {
-            showRow(s.row, 1500);
+            showRow(s.row, 1500); keepInView(s.row);
+            delay = s.end ? 5000 : 3000;
+            if (s.end) finishQuestion(s.q, 3000);
         }
-        if (s.kind === 'pod') {
-            // a winner: his number climbs from 0 slowly, his row fills in the list underneath
+        if (s.kind === 'seats') {
+            s.q.classList.add('podon', 'seatson');
+            var podium = s.q.querySelector('.podium');
+            if (podium) { var pb = podium.getBoundingClientRect(); if (pb.top < 0 || pb.top > innerHeight * .6) window.scrollBy(0, pb.top - 20); }
+            delay = 1400;
+        }
+        if (s.kind === 'pause') { pauseFirst.classList.add('on'); delay = 2400; }
+        if (s.kind === 'pod' && isBig(s.pod)) {
+            showBig(s.pod, function () { showRow(s.row, 1600); if (s.last) celebrate(s); if (s.end) finishQuestion(s.q, 2600); finishAll(); });
+            delay = cardTime(+s.pod.getAttribute('data-pos') === 0) + (s.last ? 3200 : 900);
+        } else if (s.kind === 'pod') {
+            // a winner after the sixth: the number climbs from 0 slowly and the row fills in the list underneath
             s.pod.classList.remove('rh'); s.pod.classList.add('pop');
             count(s.pod.querySelector('.w'), s.pod.getAttribute('data-final'), 1600);
             showRow(s.row, 1600);
             delay = s.last ? 3600 : 3000;
-            if (s.last) { s.q.classList.add('done'); setTimeout(function () { s.q.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 150); setTimeout(function () { var b = s.pod.getBoundingClientRect(); confetti(b.left + b.width / 2, b.top + b.height / 3); }, 1500); }
+            if (s.last) celebrate(s);
+            if (s.end) finishQuestion(s.q, 2600);
         }
         paintCount();
-        if (at >= steps.length) { document.body.classList.add('finished'); }
+        finishAll();
         return delay;
     }
     var autoOn = false, autoT = null;
-    function stopAuto() { autoOn = false; clearTimeout(autoT); autoT = null; ctl.auto.classList.remove('on'); ctl.auto.textContent = 'Auto'; }
+    function stopAuto() { autoOn = false; clearTimeout(autoT); autoT = null; ctl.auto.classList.remove('on'); ctl.auto.textContent = 'تلقائي'; }
     function autoStep() {
         if (!autoOn) return;
         var d = next();
@@ -769,7 +978,7 @@
     }
     function toggleAuto() {
         if (autoOn) { stopAuto(); return; }
-        autoOn = true; ctl.auto.classList.add('on'); ctl.auto.textContent = 'Auto \u2022 on';
+        autoOn = true; ctl.auto.classList.add('on'); ctl.auto.textContent = 'تلقائي \u2022 يعمل';
         autoStep();
     }
     function startReveal() {
@@ -778,7 +987,7 @@
         live = false; clearInterval(timer);
         refresh().then(function () {
             revealing = true; document.body.classList.add('reveal');
-            liveBtn.classList.add('paused'); liveText.textContent = 'REVEAL';
+            liveBtn.classList.add('paused'); liveText.textContent = 'عرض النتائج';
             document.getElementById('revealBtn').style.display = 'none';
             window.scrollTo({ top: 0 });
             prepare();

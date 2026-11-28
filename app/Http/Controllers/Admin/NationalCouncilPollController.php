@@ -83,6 +83,7 @@ class NationalCouncilPollController extends Controller
                         '<i class="fa fa-edit" aria-hidden="true"></i></a>'.
                         "<a title='Who voted' style='margin:0 12px;' href='" . route('admin.national-council-poll.progress', $row->id) . "'><i class='fa fa-users' aria-hidden='true'></i></a>".
                         "<a title='Reset votes (SMS code)' style='margin:0 12px 0 0;' href='" . route('admin.national-council-poll.reset-votes', $row->id) . "'><i class='fa fa-undo' style='color:#dd4b39;' aria-hidden='true'></i></a>".
+                        "<a title='Candidate pages (screen text and order)' style='margin:0 12px 0 0;' href='" . route('admin.national-council-poll.candidate-pages', $row->id) . "'><i class='fa fa-id-card' aria-hidden='true'></i></a>".
                         "<a data-toggle='modal' class='delete-link' href='#deleteModal' id='" .route('admin.national-council-poll.destroy', $row->id) . "'>".
                         "<i class='fa fa-trash' style='color: red;' aria-hidden='true'></i>";
                     // the red "X DELETE ALL DATA X" button was removed from this list on purpose (a single mis-click
@@ -562,9 +563,10 @@ HTML;
     // Same permission as the single-poll results (Council polls, view). Nothing here changes any data.
     public function resultsOverview(Request $request)
     {
-        // the board lists exactly the polls ticked "Show on results page" in the polls list - published or not
-        // (a published poll is ticked automatically when this shipped; a new poll starts unticked)
-        $polls = CouncilNationalPoll::where('show_in_results', 1)->orderByDesc('id')->get(['id', 'title', 'is_published', 'closes_at', 'winners', 'created_at'])->map(function ($p) {
+        // only the polls ticked "Show on results page" in the polls list can be opened - published or not
+        // (a published poll is ticked automatically when this shipped; a new poll starts unticked). The others
+        // appear after them, dimmed and not clickable.
+        $polls = CouncilNationalPoll::orderByDesc('show_in_results')->orderByDesc('id')->get(['id', 'title', 'is_published', 'closes_at', 'winners', 'created_at', 'show_in_results'])->map(function ($p) {
             // what the "choose a poll" cards show
             $p->electors = CouncilNationalPollPermission::where('poll_id', $p->id)->count();
             $p->voters = CouncilNationalPollVote::where('poll_id', $p->id)->distinct()->count(DB::raw("COALESCE(NULLIF(member_id,''), CONCAT('u', user_id))"));

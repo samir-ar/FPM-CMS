@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\V2\CouncilCandidatePage;
 use App\V2\CouncilMeeting;
 use App\V2\CouncilNationalPoll;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,24 @@ class CouncilScreensController extends Controller
             ];
         })->sortBy(fn($p) => ['LIVE' => 0, 'NOT OPEN' => 1, 'CLOSED' => 2][$p['state']])->values();
 
+        // candidates screens: the polls whose candidate pages were filled in; while there is none, the polls shown on the results page
+        $withMembers = fn() => CouncilNationalPoll::whereHas('questions.answers', fn($q) => $q->whereNotNull('member_id'))->orderByDesc('id');
+        $candidatePolls = $withMembers()->whereIn('id', CouncilCandidatePage::query()->select('poll_id'))->get();
+        if ($candidatePolls->isEmpty()) {
+            $candidatePolls = $withMembers()->where('show_in_results', 1)->get();
+        }
+        $candidates = $candidatePolls->map(function ($p) {
+            $count = count(CouncilCandidateScreenController::candidates($p));
+
+            return [
+                'title' => $p->title,
+                'detail' => $count . ($count === 1 ? ' candidate' : ' candidates'),
+                'url' => route('admin.national-council-poll.candidates-screen', ['id' => $p->id, 'from' => 'screens']),
+            ];
+        });
+
         return view('cms.council_screens.index')->with([
+            'candidates' => $candidates,
             'pageTitle' => 'Screens',
             'meetings' => $meetings,
             'polls' => $polls,
