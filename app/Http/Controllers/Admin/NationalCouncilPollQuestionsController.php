@@ -242,6 +242,10 @@ class NationalCouncilPollQuestionsController extends Controller
         ]);
 
 
+        // the question's text itself (until 2026-11-28 only the options were saved, so a new text was ignored)
+        $question->question = $request->question;
+        $question->save();
+
         $options = request('options');
         $options = collect($options);
 

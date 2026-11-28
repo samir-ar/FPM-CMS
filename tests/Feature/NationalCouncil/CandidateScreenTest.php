@@ -57,6 +57,22 @@ class CandidateScreenTest extends CouncilTestCase
         $this->get(route('admin.national-council-poll.candidates-screen', $poll, false))->assertOk()->assertSee('ZC paragraph');
     }
 
+    public function test_editing_a_question_saves_its_new_text_and_keeps_the_candidates()
+    {
+        $this->actingAs($this->adminUser(), 'admin');
+        $poll = $this->pollWithCandidates();
+        $question = CouncilNationalPoll::find($poll)->questions()->first();
+        $answers = $question->answers()->orderBy('id')->get();
+        $options = $answers->map(fn($a) => ['id' => $a->id, 'name_ar' => $a->answer])->all();
+
+        $this->put(route('admin.national-council-poll.questions.update', [$poll, $question->id], false),
+            ['question' => 'ZC new question text', 'options' => $options])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame('ZC new question text', $question->fresh()->question);
+        $this->assertSame($answers->map->only('id', 'answer', 'member_id')->all(),
+            $question->answers()->orderBy('id')->get()->map->only('id', 'answer', 'member_id')->all());
+    }
+
     public function test_the_attendance_board_has_the_candidates_button()
     {
         $this->actingAs($this->adminUser(), 'admin');
