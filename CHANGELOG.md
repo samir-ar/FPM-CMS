@@ -6,6 +6,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Fix (2026-11-28, on production and staging):** editing a National Council poll question now saves the question's text (before, only its options were saved).
+
 - **National Council session screens (2026-11-28; on staging and production, production backup `/root/councilscreens_before_20261128.tar.gz`):**
   - Results board: six winners in one row (1st on the right), card-by-card reveal then the other places, all texts Arabic, trimmed headings; polls not ticked "Show on results page" listed dimmed.
   - Attendance and live voting screens: Arabic texts, larger photos and text, new seat map (president, vice presidents and MPs on one row; district members 3 rows of 24; names below), one bar "الرئاسة والنواب", bigger circle, zigzag latest list, closer faces, click a face for the large photo and name.
