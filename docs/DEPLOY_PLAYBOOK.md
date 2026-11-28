@@ -32,6 +32,7 @@ The working recipe as of 2026-11-26. Follow it as written; history of every rele
 
 1. Only the changed files, relative to the CMS root:
    `tar -czf "<Desktop>/cms_prod_<topic>_YYYYMMDD.tar.gz" file1 file2 ...`
+   In Git Bash add `--force-local` (a `C:` path is otherwise read as a remote host). Name files, not folders, and do not use `git archive`: folder entries would change folder permissions on the server.
 2. Record for the owner: size, `sha256sum`, and for each file the fingerprint production should have **now** (`git show <old-commit>:file | tr -d '\r' | md5sum | cut -c1-8`) and "not there" for new files. `routes/web.php` goes as a whole file, so its fingerprint must match.
 3. Owner uploads the file to **`/tmp`** (MobaXterm).
 

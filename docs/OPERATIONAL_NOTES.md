@@ -758,3 +758,9 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Results page "nothing ticked" message -> large centred "النتائج غير مفعّلة" under the cards: on STAGING (backup `/root/notyetmsg_before_20261128.tar.gz`), not committed, production waits for the owner.
 - Back button on attendance / voting / results screens -> Screens page: on STAGING (backup `/root/backscreens_before_20261128.tar.gz`), 366 tests (only ExampleTest fails). Owner: "then production" -> package `cms_prod_backscreens_20261128.tar.gz` (includes the "النتائج غير مفعّلة" message); production apply waits for the owner to run it.
 - Back-to-Screens + "النتائج غير مفعّلة" APPLIED ON PRODUCTION 2026-11-29 00:42 (BACKSCREENS-APPLIED, commit ec882e1, backup `/root/backscreens_before_20261129.tar.gz`, /tmp removed). Visual check by the owner pending. Still open: board bottom-row cut-off fix (awaiting yes).
+
+## 2026-11-29 - Where the National Council screens stand (session 1 December)
+- All of the 28/11 work is committed, pushed and on staging and production (last code commit ec882e1). The "Uncommitted" / "STAGING only" remarks in the 28/11 entries above describe that moment only.
+- Production meeting 1: the owner used "Refresh quorum"; their screenshot shows 105 members, weight 755, half + 1 = 378 (was frozen at 40 / 399). Refresh again if the roster changes.
+- App: no change on 28-29/11.
+- Open, not confirmed: board bottom row cut off on a ~1909x910 window (attendance and voting, fix awaiting yes); owner's check of Back buttons and the results message; poll 2 question text re-save, title, 6 winners, "Show on results page"; 12 candidate texts empty and 2 to proofread; old `/tmp` packages on production.
