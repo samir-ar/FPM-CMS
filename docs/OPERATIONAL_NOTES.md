@@ -810,3 +810,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-11-29 - Plan: production test on 30/11, then manual reset
 - Owner will test attendance, voting and results on production on 30/11 and reset by SQL afterwards. Before the test, owner's read-only check: votes (poll 2) = 0, attendance (meeting 1) = 0.
 - Reset (owner runs, after the test only, NEVER on 1 Dec once the session starts): copy to `zz_test_votes_20261130` / `zz_test_attendance_20261130` (CREATE TABLE ... LIKE + INSERT), then DELETE votes `poll_id = 2` and attendance `meeting_id = 1`; check 0 and 0; unpublish the poll and clear Closes at.
+
+## 2026-11-29 (20:09) - Production test: ATTENDANCE passed
+- Owner's screenshot of the live attendance board (meeting 1): 102 / 105 present, weight 727 / 755 (96%), quorum reached, group totals add up (14+668+33+12). The whole bottom row is visible (closes the open visual check of the bottom-row fix).
+- Seen, not changed: the seat "مكتب طلاب المهنيات" shows 0 / 0; the meeting title on the board is English ("National Council Dec 1,2026").
+- Made for the test: Desktop `council_qr_codes_20261129.pdf` (105 check-in codes). Test data to be removed with the reset SQL after the test.
