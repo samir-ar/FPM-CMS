@@ -855,3 +855,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-11-29 - Server size: DECIDED, no upgrade before the session
 - Owner: no upgrade until after the council session (replaces the "decide 30/11" item). Gave a read-only query to confirm the one-vote-per-member unique key `cnpv_poll_question_member_unique` on production.
+- CONFIRMED on production (owner's output, 29/11): `cnpv_poll_question_member_unique` exists on `council_national_poll_votes` (poll_id, question_id, member_id; Non_unique 0).
