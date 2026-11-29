@@ -834,3 +834,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## TO DO ON 1 DECEMBER, BEFORE THE SESSION STARTS
 - Owner asked (29/11): run the read-only check in `docs/COUNCIL_SESSION_CHECK_2026-12-01.sql` on production. Which CHECK rows are acceptable is written at the top of the file.
+
+## 2026-11-29 (20:55) - Production server health before the session (owner's output)
+- Load average 0.09 / 0.03 / 0.00; memory 7.5 GiB, 6.7 GiB available; disk 23% used (151 GB free); up 458 days. No upgrade or change needed before the session.
