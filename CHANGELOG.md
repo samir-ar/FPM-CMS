@@ -6,7 +6,7 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
-- **Candidates screen: the line under the photo reads "المرشح لعضوية المجلس السياسي" (2026-11-29, on staging; production package ready):** fixed text instead of the poll title.
+- **Candidates screen: the line under the photo reads "المرشح لعضوية المجلس السياسي" (2026-11-29, on production and staging; backup `/root/candlabel_before_20261129.tar.gz` on each):** fixed text instead of the poll title.
 
 - **Candidates screen: back and full-screen buttons small in the top left corner (2026-11-29, on production and staging; backup `/root/candcorner_before_20261129.tar.gz` on each):** on a candidate's page they no longer follow the tabs.
 
