@@ -825,3 +825,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner ran on production: DELETE votes (poll 2) and attendance (meeting 1), 103 rows, no backup tables (owner's choice); removed the temporary test voter row (member 202400199, not on the council roster file) from the poll's voter list.
 - Owner's final check: votes 0, attendance 0, voters 105, weight 755.
 - To confirm for 1 Dec: poll unpublished (publish on the day); winners 6; Show on results page; closing time 1 Dec 22:30; poll title; scan access for the people who will scan; texts for Walid el Ashkar and Ramzi Dassoum; delete the Desktop QR PDF after the session.
+
+## 2026-11-29 - Production start-position check (owner ran the read-only query)
+- OK: votes 0, attendance 0, voters 105 / weight 755, roster 105 / 755, no roster-voter differences, meeting 1 = 105 / 755 / 378 and open, no other open meeting, poll 2 unpublished, winners 6, closes 2026-12-01 22:30:00, linked to meeting 1, 14 candidates, no other poll published or shown.
+- To do: "Show on results page" is 0 (tick before the results). Optional: poll title still "National Council Dec 1,2026".
+- As expected / owner's own: question text "انتخابات المجلس السياسي 2026"; candidate texts 12 of 14 (Walid el Ashkar, Ramzi Dassoum missing).
