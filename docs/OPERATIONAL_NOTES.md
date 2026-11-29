@@ -837,3 +837,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-11-29 (20:55) - Production server health before the session (owner's output)
 - Load average 0.09 / 0.03 / 0.00; memory 7.5 GiB, 6.7 GiB available; disk 23% used (151 GB free); up 458 days. No upgrade or change needed before the session.
+
+## 2026-11-29 - Production workers and cache check (owner's output)
+- 2 vCPU (the planned m5.2xlarge resize never happened: 458 days uptime). PHP-FPM pool: dynamic, max_children 40, start 10, spare 8-20, max_requests 500 - the 2026-10-12 fix is in place.
+- `CACHE_DRIVER=file`, `SESSION_DRIVER=file`, `QUEUE_CONNECTION=sync` (no queue workers needed); storage/framework/cache 162 MB. Nothing cleared; no clearing advised before the session.
+- The log lines shown (limit 5, 5-10 Oct) are not proof about later dates (file order of rotated logs); asked for a count of "max_children setting (40)" warnings.
