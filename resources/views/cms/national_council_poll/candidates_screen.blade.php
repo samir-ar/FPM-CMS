@@ -45,8 +45,12 @@ body{font-family:'Cairo','Tajawal',sans-serif;color:var(--text);overflow:hidden;
 .btn.go.running{background:transparent;color:var(--gold);box-shadow:none}
 
 /* ---------- the text (left side) ---------- */
-.main{display:flex;flex-direction:column;gap:2vh;min-width:0;min-height:0}
-.tabs{display:flex;gap:1vw;flex-wrap:wrap}
+.main{position:relative;display:flex;flex-direction:column;gap:2vh;min-width:0;min-height:0}
+.tabs{display:flex;gap:1vw;flex-wrap:wrap;padding-left:max(21vh,185px)}
+/* the way back and full screen: small, in the top left corner, out of the way of the tabs */
+.corner{position:absolute;top:0;left:0;z-index:2;display:flex;gap:.6vh;direction:ltr}
+.main .corner .tab{margin:0;font-size:max(11px,1.4vh);padding:.3vh .9vh;opacity:.85}
+.corner .back{direction:rtl}
 .tab{cursor:pointer;font:800 2.2vh 'Cairo',sans-serif;color:var(--muted);padding:.9vh 1.6vw;border-radius:99px;background:rgba(0,24,42,.35);border:1.5px solid var(--line);transition:all .25s}
 .tab.on{background:var(--orange);border-color:var(--orange);color:#2b1500;box-shadow:0 8px 26px rgba(244,141,36,.35)}
 .stage{position:relative;flex:1;min-height:0;border-radius:28px;background:rgba(0,24,42,.28);border:1px solid var(--line);overflow:hidden}
@@ -113,6 +117,7 @@ a.tab{text-decoration:none;display:inline-block}
     </div>
   </aside>
   <section class="main">
+    <div class="corner" id="corner"></div>
     <nav class="tabs" id="tabs"></nav>
     <div class="stage" id="stage"></div>
     <div class="nav"><button class="btn" id="prev">→ السابق</button><div class="dots" id="dots"></div><button class="btn" id="next">التالي ←</button></div>
@@ -128,7 +133,7 @@ function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c
 var cand = 0, page = 0;
 
 function draw() {
-  if (!C[cand].pages.length) { $('stage').innerHTML = '<div class="none">لم يُضف نص هذا المرشح بعد</div>'; $('tabs').textContent = ''; $('tabs').appendChild(backButton()); $('tabs').appendChild(fsButton()); $('dots').textContent = ''; $('prev').style.visibility = $('next').style.visibility = 'hidden'; return; }
+  if (!C[cand].pages.length) { $('stage').innerHTML = '<div class="none">لم يُضف نص هذا المرشح بعد</div>'; $('tabs').textContent = ''; $('dots').textContent = ''; $('prev').style.visibility = $('next').style.visibility = 'hidden'; return; }
   var p = C[cand].pages[page], box = el('div', 'page'), head = el('div', 'head');
   head.appendChild(el('div', 'over', p.over)); head.appendChild(el('h2', '', p.title)); box.appendChild(head);
   if (p.lead && p.lead.length) { var l = el('div', 'lead'); p.lead.forEach(function (x) { l.appendChild(el('p', '', x)); }); box.appendChild(l); }
@@ -138,7 +143,6 @@ function draw() {
   $('stage').textContent = ''; $('stage').appendChild(box); fit(box);
   $('tabs').textContent = '';
   C[cand].pages.forEach(function (x, i) { var b = el('button', 'tab' + (i === page ? ' on' : ''), x.tab); b.onclick = function () { page = i; draw(); }; $('tabs').appendChild(b); });
-  $('tabs').appendChild(backButton()); $('tabs').appendChild(fsButton());
   $('dots').textContent = ''; C[cand].pages.forEach(function (x, i) { $('dots').appendChild(el('i', i === page ? 'on' : '')); });
   $('prev').style.visibility = page ? '' : 'hidden'; $('next').style.visibility = page < C[cand].pages.length - 1 ? '' : 'hidden';
 }
@@ -163,6 +167,7 @@ $('listTitle').textContent = 'المرشحون لعضوية ' + DATA.title; $('k
 function backLink() { var a = el('a', 'tab fsbtn', 'Back'); a.href = BACK; return a; }
 document.querySelector('.grid').appendChild(backLink()).classList.add('backlink');
 function backButton() { var b = el('button', 'tab back', '→ المرشحون'); b.onclick = function () { location.hash = ''; }; return b; }
+$('corner').appendChild(fsButton()); $('corner').appendChild(backButton());
 function choose(i) { cand = i; page = 0; $('photo').src = C[i].photo; $('name').textContent = C[i].name; reset(); document.body.classList.remove('list'); draw(); }
 // "#<member number>" is that candidate's page, no "#" is the list (so the browser's own back button works too)
 function route() {

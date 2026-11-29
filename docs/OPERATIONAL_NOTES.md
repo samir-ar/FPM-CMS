@@ -792,5 +792,10 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Correction: the numbers used here and on the Desktop file names (2, 3, 4 ... 14; "order 1" / "order 8") are the poll's candidate (app) order, NOT the candidates-screen order. Production screen order is the signed-list order and was not changed.
 - **PRODUCTION APPLIED 2026-11-29 19:28** (CANDTEXTS-APPLIED, PROD-DONE): check matched (size, sha256, poll 2, 14 candidates, 10 empty); 10 added, 12 of 14 have text; backup `/root/candtexts_before_20261129_poll2.json` (14 rows, 13805 bytes). Open: owner's look at the production candidates screen; delete the `/tmp` script and the Desktop copy; the two missing candidates; proofreading (incl. Tony Nasr and Wadih Akl).
 
+## 2026-11-29 (candidates screen buttons) - STAGING only, waiting for the owner's OK
+- Owner: "المرشحون" back button and "Full screen" should be top left and small. `candidates_screen.blade.php`: both now in a small `.corner` group at the top left of the candidate page (no longer after the tabs). Candidate list page unchanged.
+- Local test with the full texts: 100 pages, no overlap with tabs/text, nothing cut at 1920x1080 and 1366x650, back button works; candidate tests 12/12. At a very short 1280x600 window about a dozen long pages are cut at the bottom - also with the old layout.
+- Staging 8e2c57c7 -> f8ee0b42, backup `/root/candcorner_before_20261129.tar.gz`. Owner OK on staging ("yes and production"). All National Council tests 259 (1 skipped, no failures). Production package: Desktop `cms_prod_candcorner_20261129.tar.gz` (1 view; 8e2c57c7 -> f8ee0b42), backup `/root/candcorner_before_20261129.tar.gz`, success word CANDCORNER-APPLIED. Not yet applied on production.
+
 ## 2026-11-29 - Representative photo not changing in the app (no code change)
 - A member's new photo did not show under Representatives (المجلس التنفيذي): that entry had no member number, so the app showed the old CMS-uploaded picture. Owner added the Member ID in the CMS - "worked". Owner was given a read-only query listing all entries without a member number (older local copy: 147 of 215).

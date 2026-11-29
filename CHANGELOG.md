@@ -6,6 +6,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Candidates screen: back and full-screen buttons small in the top left corner (2026-11-29, on staging, backup `/root/candcorner_before_20261129.tar.gz`; production package ready):** on a candidate's page they no longer follow the tabs.
+
 - **Candidates screen: 10 more candidate texts in full (2026-11-29, data only, on production and staging):** 12 of 14 candidates have text; backups `/root/candtexts_before_20261129_poll2.json` (production) and `..._poll1.json` (staging).
 
 - **Fix: attendance and live voting screens no longer cut off the bottom row on a short window (2026-11-29, on production and staging; backup `/root/boardfit_before_20261129.tar.gz` on each):** the pages may now shrink further to fit the screen height.
