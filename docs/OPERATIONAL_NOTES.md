@@ -856,3 +856,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-11-29 - Server size: DECIDED, no upgrade before the session
 - Owner: no upgrade until after the council session (replaces the "decide 30/11" item). Gave a read-only query to confirm the one-vote-per-member unique key `cnpv_poll_question_member_unique` on production.
 - CONFIRMED on production (owner's output, 29/11): `cnpv_poll_question_member_unique` exists on `council_national_poll_votes` (poll_id, question_id, member_id; Non_unique 0).
+
+## 2026-11-29 (21:18) - Sync check: local, GitHub, staging
+- Both repositories: local HEAD = GitHub on `feature/national-council-session`, nothing uncommitted before the notes update.
+- 831 server files (app, config, database, resources, routes, public/js, public/css, composer.json/lock): working copy = GitHub, staging = GitHub (0 different, 0 missing); staging has no pending migrations and no leftover uploads.
+- Production: the owner was given Desktop `fpm_manifest_20261129.txt` and a read-only command; result not yet received. Known earlier exception: migration `2026_11_19_100000_one_active_account_per_member` was held back on production.
