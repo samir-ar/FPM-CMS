@@ -830,3 +830,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - OK: votes 0, attendance 0, voters 105 / weight 755, roster 105 / 755, no roster-voter differences, meeting 1 = 105 / 755 / 378 and open, no other open meeting, poll 2 unpublished, winners 6, closes 2026-12-01 22:30:00, linked to meeting 1, 14 candidates, no other poll published or shown.
 - To do: "Show on results page" is 0 (tick before the results). Optional: poll title still "National Council Dec 1,2026".
 - As expected / owner's own: question text "انتخابات المجلس السياسي 2026"; candidate texts 12 of 14 (Walid el Ashkar, Ramzi Dassoum missing).
+- Owner 29/11: the poll title and question text are OK as they are (do not change or raise again). "Show on results page": leave until the results are to be shown. Only open item from the check: texts for Walid el Ashkar and Ramzi Dassoum - waiting for the files.
