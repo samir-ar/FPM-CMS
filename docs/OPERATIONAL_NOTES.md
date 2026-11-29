@@ -852,3 +852,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## TO DECIDE 30 NOVEMBER - server size (4 cores)
 - Owner asked about upgrading to 4 cores (m5.xlarge, about $5.50 a day); will decide on 30/11. Assistant's view: not really needed for 105 voters, and a stop is required after 458 days uptime. If yes: 30/11 only (never 1 Dec); first check what starts automatically at boot and whether the public address is fixed; then retest attendance and voting (and reset the test data again).
+
+## 2026-11-29 - Server size: DECIDED, no upgrade before the session
+- Owner: no upgrade until after the council session (replaces the "decide 30/11" item). Gave a read-only query to confirm the one-vote-per-member unique key `cnpv_poll_question_member_unique` on production.
