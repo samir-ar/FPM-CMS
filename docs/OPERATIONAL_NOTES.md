@@ -849,3 +849,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-11-29 - Load: 105 voters within 1 to 5 minutes
 - Owner's expectation. Reference (production, 14-Nov, same 2-vCPU server): 752 votes in 10:19-10:32, about 54 per minute, peak minute 83. 105 in 5 min = 21/min; all in 1 min = about 1.3x that peak. Not load-tested for council polls (estimate only); no server change. Checklist updated: members sign in beforehand.
+
+## TO DECIDE 30 NOVEMBER - server size (4 cores)
+- Owner asked about upgrading to 4 cores (m5.xlarge, about $5.50 a day); will decide on 30/11. Assistant's view: not really needed for 105 voters, and a stop is required after 458 days uptime. If yes: 30/11 only (never 1 Dec); first check what starts automatically at boot and whether the public address is fixed; then retest attendance and voting (and reset the test data again).
