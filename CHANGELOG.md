@@ -6,6 +6,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Fix: attendance and live voting screens no longer cut off the bottom row on a short window (2026-11-29, on staging, owner confirmed; production pending; staging backup `/root/boardfit_before_20261129.tar.gz`):** the pages may now shrink further to fit the screen height.
+
 - **Screens: Back button (2026-11-28, on staging and production, production backup `/root/backscreens_before_20261129.tar.gz`):** Back on the live attendance board, the live voting screen and the results board goes to the Screens page; an account that may not open Screens goes to the usual page. `CouncilScreensController::backToScreens`. Staging backup `/root/backscreens_before_20261128.tar.gz`.
 
 - **Results page (2026-11-28, on staging and production, production backup `/root/backscreens_before_20261129.tar.gz`):** when no poll is ticked "Show on results page", the long hint is replaced by one large centred line "النتائج غير مفعّلة" under the poll cards (staging backup `/root/notyetmsg_before_20261128.tar.gz`).

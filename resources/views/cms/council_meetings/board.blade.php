@@ -711,7 +711,7 @@
         for (var i = 0; i < 8; i++) {
             st.style.width = (100 / z) + '%';
             st.style.transform = 'scale(' + z + ')';
-            var nz = Math.min(1.4, Math.max(.5, have / st.offsetHeight));
+            var nz = Math.min(1.4, Math.max(.2, have / st.offsetHeight));   // low floor: a short window must not cut the bottom row
             var done = Math.abs(nz - z) < .004;
             z = nz;
             if (done) { break; }

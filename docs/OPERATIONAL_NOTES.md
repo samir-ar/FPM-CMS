@@ -764,3 +764,13 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Production meeting 1: the owner used "Refresh quorum"; their screenshot shows 105 members, weight 755, half + 1 = 378 (was frozen at 40 / 399). Refresh again if the roster changes.
 - App: no change on 28-29/11.
 - Open, not confirmed: board bottom row cut off on a ~1909x910 window (attendance and voting, fix awaiting yes); owner's check of Back buttons and the results message; poll 2 question text re-save, title, 6 winners, "Show on results page"; 12 candidate texts empty and 2 to proofread; old `/tmp` packages on production.
+
+## 2026-11-29 (10:38) - Bottom row cut off on the attendance and voting screens: STAGING
+- Cause: `fit()` would not shrink the page below scale .5 (about .42 after its safety steps); at 1909x910 about .40 is needed. Floor lowered to .2 in `council_meetings/board.blade.php` and `national_council_poll/live_board.blade.php` (one line each).
+- Checked in headless Chrome with made-up members in the staging role layout (105 / 755): before, cut at 1909x910, 1366x650, 1280x600; after, both fit at those sizes; 1920x1080 and 3840x2160 practically unchanged. Council tests: 259, 1 skipped, no failures.
+- Staging fingerprints 8567bd84 / fec02a02 (before: f220a5f5 / 3c2aa6a2), backup `/root/boardfit_before_20261129.tar.gz`. Not committed; production waits for the owner.
+- Owner, same day: Back buttons and results message OK on production; iOS published; old `/tmp` packages deleted by hand.
+
+## 2026-11-29 (12:12) - Bottom-row fix: confirmed on staging, GitHub, production package ready
+- Owner checked both screens on staging: "yes" (whole bottom row visible).
+- Desktop `cms_prod_boardfit_20261129.tar.gz` (28046 bytes, sha256 f13d653635e08c95febe94cad73a2af5a57f9db9ae30e5f085db9a382f976120), 2 views; production should show f220a5f5 / 3c2aa6a2 before and 8567bd84 / fec02a02 after. Backup name `/root/boardfit_before_20261129.tar.gz`, success word BOARDFIT-APPLIED. NOT yet applied on production.
