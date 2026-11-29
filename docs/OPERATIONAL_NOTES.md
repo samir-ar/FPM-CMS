@@ -806,3 +806,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Candidate tests 12/12; staging f8ee0b42 -> 5750bfa4, backup `/root/candlabel_before_20261129.tar.gz`. Not committed, not on production. Owner's look at production after the buttons change: not separately confirmed.
 - Owner: "line only", wording **المرشح لعضوية المجلس السياسي** (with ال), heading unchanged, "on production". Staging now 17f390ee. Production package: Desktop `cms_prod_candlabel_20261129.tar.gz` (6457 bytes, sha256 7a66d2efc8e3139e4c2c98d62c5a0b4ce256d60d5d3a9cdd860e2b8ad973b9d1; 1 view; f8ee0b42 -> 17f390ee), backup `/root/candlabel_before_20261129.tar.gz`, success word CANDLABEL-APPLIED. Candidate tests 12/12.
 - **PRODUCTION APPLIED 2026-11-29 19:49** (CANDLABEL-APPLIED): check matched, syntax OK, views cleared, now 17f390ee, backup `/root/candlabel_before_20261129.tar.gz` (6443 bytes). Production = staging = GitHub. `/tmp` upload removed (TMP-REMOVED). Open: owner's look.
+
+## 2026-11-29 - Plan: production test on 30/11, then manual reset
+- Owner will test attendance, voting and results on production on 30/11 and reset by SQL afterwards. Before the test, owner's read-only check: votes (poll 2) = 0, attendance (meeting 1) = 0.
+- Reset (owner runs, after the test only, NEVER on 1 Dec once the session starts): copy to `zz_test_votes_20261130` / `zz_test_attendance_20261130` (CREATE TABLE ... LIKE + INSERT), then DELETE votes `poll_id = 2` and attendance `meeting_id = 1`; check 0 and 0; unpublish the poll and clear Closes at.
