@@ -163,7 +163,7 @@ function fsButton() { var b = el('button', 'tab fsbtn', fsLabel()); b.onclick = 
 document.addEventListener('fullscreenchange', function () { document.querySelectorAll('.fsbtn').forEach(function (b) { b.textContent = fsLabel(); }); });
 document.addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F' || e.key === 'ب') toggleFull(); });
 document.querySelector('.grid').appendChild(fsButton());
-$('listTitle').textContent = 'المرشحون لعضوية ' + DATA.title; $('kicker').textContent = 'المرشح لعضوية ' + DATA.title;
+$('listTitle').textContent = 'المرشحون لعضوية ' + DATA.title; $('kicker').textContent = 'المرشح لعضوية المجلس السياسي';
 function backLink() { var a = el('a', 'tab fsbtn', 'Back'); a.href = BACK; return a; }
 document.querySelector('.grid').appendChild(backLink()).classList.add('backlink');
 function backButton() { var b = el('button', 'tab back', '→ المرشحون'); b.onclick = function () { location.hash = ''; }; return b; }

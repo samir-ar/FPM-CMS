@@ -800,3 +800,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-11-29 - Representative photo not changing in the app (no code change)
 - A member's new photo did not show under Representatives (المجلس التنفيذي): that entry had no member number, so the app showed the old CMS-uploaded picture. Owner added the Member ID in the CMS - "worked". Owner was given a read-only query listing all entries without a member number (older local copy: 147 of 215).
+
+## 2026-11-29 (label under the candidate's photo) - STAGING only, waiting for the owner's OK
+- Owner: show only "مرشح لعضوية المجلس السياسي" (was "المرشح لعضوية " + poll title, which showed the English title). Fixed text in `candidates_screen.blade.php`. The candidate list heading still uses the poll title (asked).
+- Candidate tests 12/12; staging f8ee0b42 -> 5750bfa4, backup `/root/candlabel_before_20261129.tar.gz`. Not committed, not on production. Owner's look at production after the buttons change: not separately confirmed.
+- Owner: "line only", wording **المرشح لعضوية المجلس السياسي** (with ال), heading unchanged, "on production". Staging now 17f390ee. Production package: Desktop `cms_prod_candlabel_20261129.tar.gz` (6457 bytes, sha256 7a66d2efc8e3139e4c2c98d62c5a0b4ce256d60d5d3a9cdd860e2b8ad973b9d1; 1 view; f8ee0b42 -> 17f390ee), backup `/root/candlabel_before_20261129.tar.gz`, success word CANDLABEL-APPLIED. Candidate tests 12/12. Not yet applied on production.
