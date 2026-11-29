@@ -846,3 +846,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 1 DECEMBER 3:00 PM - session checklist
 - Owner (29/11): do the checklist together on 1 December at 3 pm: `docs/COUNCIL_SESSION_CHECKLIST_2026-12-01.md` (starts with the read-only SQL check).
+
+## 2026-11-29 - Load: 105 voters within 1 to 5 minutes
+- Owner's expectation. Reference (production, 14-Nov, same 2-vCPU server): 752 votes in 10:19-10:32, about 54 per minute, peak minute 83. 105 in 5 min = 21/min; all in 1 min = about 1.3x that peak. Not load-tested for council polls (estimate only); no server change. Checklist updated: members sign in beforehand.

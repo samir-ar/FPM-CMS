@@ -10,6 +10,12 @@ Owner's request (29 November): do this together on 1 December at 3 pm. Productio
 4. **Screens:** open each one and press Ctrl+F5: attendance board (meeting 1, "Live display"), voting screen, candidates screen, results.
 5. **Meeting:** open (no "Closed" label), 105 members, weight 755, half + 1 = 378.
 
+## Voting load (all 105 voters within 1 to 5 minutes)
+
+- Ask every member to **sign in to the app before the session** (not at voting time).
+- Have mobile data ready in case the hall Wi-Fi is slow.
+- If a vote shows an error, the member can try again: the server allows only one vote per member.
+
 ## During the session
 
 6. **Attendance:** scan the QR codes, or "Record attendance manually".
