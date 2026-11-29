@@ -820,3 +820,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner: "all went good voting and results" (they added themselves to poll 2's voter list for the test).
 - Decision: attendance does not restrict voting (all listed voters may vote); owner keeps it this way for the first time.
 - Reset steps given: unpublish; run the copy + delete SQL (votes poll 2, attendance meeting 1); remove the owner's temporary voter row; final check must show votes 0, attendance 0, voters 105, weight 755. NOT yet confirmed.
+
+## 2026-11-29 (about 20:45) - Production test data RESET, confirmed
+- Owner ran on production: DELETE votes (poll 2) and attendance (meeting 1), 103 rows, no backup tables (owner's choice); removed the temporary test voter row (member 202400199, not on the council roster file) from the poll's voter list.
+- Owner's final check: votes 0, attendance 0, voters 105, weight 755.
+- To confirm for 1 Dec: poll unpublished (publish on the day); winners 6; Show on results page; closing time 1 Dec 22:30; poll title; scan access for the people who will scan; texts for Walid el Ashkar and Ramzi Dassoum; delete the Desktop QR PDF after the session.
