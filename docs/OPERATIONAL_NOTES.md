@@ -815,3 +815,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner's screenshot of the live attendance board (meeting 1): 102 / 105 present, weight 727 / 755 (96%), quorum reached, group totals add up (14+668+33+12). The whole bottom row is visible (closes the open visual check of the bottom-row fix).
 - Seen, not changed: the seat "مكتب طلاب المهنيات" shows 0 / 0; the meeting title on the board is English ("National Council Dec 1,2026").
 - Made for the test: Desktop `council_qr_codes_20261129.pdf` (105 check-in codes). Test data to be removed with the reset SQL after the test.
+
+## 2026-11-29 - Production test: VOTING and RESULTS passed; reset pending
+- Owner: "all went good voting and results" (they added themselves to poll 2's voter list for the test).
+- Decision: attendance does not restrict voting (all listed voters may vote); owner keeps it this way for the first time.
+- Reset steps given: unpublish; run the copy + delete SQL (votes poll 2, attendance meeting 1); remove the owner's temporary voter row; final check must show votes 0, attendance 0, voters 105, weight 755. NOT yet confirmed.
