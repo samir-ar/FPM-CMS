@@ -843,3 +843,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - `CACHE_DRIVER=file`, `SESSION_DRIVER=file`, `QUEUE_CONNECTION=sync` (no queue workers needed); storage/framework/cache 162 MB. Nothing cleared; no clearing advised before the session.
 - The log lines shown (limit 5, 5-10 Oct) are not proof about later dates (file order of rotated logs); asked for a count of "max_children setting (40)" warnings.
 - Count result: 46 warnings "max_children setting (40)" in the kept logs: 33 on 14-Nov in the 10:00 hour (election opening), the other 13 are single/double episodes (15-Oct to 29-Nov, incl. one on 29-Nov in the 19:00 hour; cause not known from this log). Recommendation: no change before the council session (about 105 voters).
+
+## 1 DECEMBER 3:00 PM - session checklist
+- Owner (29/11): do the checklist together on 1 December at 3 pm: `docs/COUNCIL_SESSION_CHECKLIST_2026-12-01.md` (starts with the read-only SQL check).

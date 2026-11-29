@@ -1,0 +1,28 @@
+# National Council session: checklist for Tuesday 1 December 2026, 3:00 pm
+
+Owner's request (29 November): do this together on 1 December at 3 pm. Production only; the owner runs everything.
+
+## At 3 pm, before attendance and voting open
+
+1. **Run the check** `docs/COUNCIL_SESSION_CHECK_2026-12-01.sql` (read only) and read the result together. Votes and attendance must be 0. Accepted `CHECK` rows are listed at the top of that file.
+2. **Scanners:** https://fpmmobile.com/admin/users, "Grant Scan Access" for everyone who will scan. Each of them closes and reopens the app and sees the scan icon on Home.
+3. **Candidate texts:** if the files of Walid el Ashkar and Ramzi Dassoum have arrived, add them (full text, staging first).
+4. **Screens:** open each one and press Ctrl+F5: attendance board (meeting 1, "Live display"), voting screen, candidates screen, results.
+5. **Meeting:** open (no "Closed" label), 105 members, weight 755, half + 1 = 378.
+
+## During the session
+
+6. **Attendance:** scan the QR codes, or "Record attendance manually".
+7. **Voting:** click **Publish** on the poll when voting opens (it closes at 22:30). Attendance does not restrict voting: everyone on the voter list (105) can vote.
+8. **Results:** tick **Display** under "Show on results page" only when the results are to be shown (6 winners).
+9. **If someone cannot sign in:** 3 login codes per member per day; 40 wrong codes from one internet address in 15 minutes blocks that whole Wi-Fi. CMS "Login Limits", "reset everybody", clears it.
+
+## Do not
+
+- Do not delete any votes or attendance once the session has started.
+- Do not send a push notification to all members during the session.
+- No server changes, restarts or cache clearing.
+
+## After the session
+
+10. Delete `council_qr_codes_20261129.pdf` from the Desktop.
