@@ -6,6 +6,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Candidates screen: 10 more candidate texts in full (2026-11-29, data only, on production and staging):** 12 of 14 candidates have text; backups `/root/candtexts_before_20261129_poll2.json` (production) and `..._poll1.json` (staging).
+
 - **Fix: attendance and live voting screens no longer cut off the bottom row on a short window (2026-11-29, on production and staging; backup `/root/boardfit_before_20261129.tar.gz` on each):** the pages may now shrink further to fit the screen height.
 
 - **Screens: Back button (2026-11-28, on staging and production, production backup `/root/backscreens_before_20261129.tar.gz`):** Back on the live attendance board, the live voting screen and the results board goes to the Screens page; an account that may not open Screens goes to the usual page. `CouncilScreensController::backToScreens`. Staging backup `/root/backscreens_before_20261128.tar.gz`.

@@ -775,3 +775,22 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner checked both screens on staging: "yes" (whole bottom row visible).
 - Desktop `cms_prod_boardfit_20261129.tar.gz` (28046 bytes, sha256 f13d653635e08c95febe94cad73a2af5a57f9db9ae30e5f085db9a382f976120), 2 views; production should show f220a5f5 / 3c2aa6a2 before and 8567bd84 / fec02a02 after. Backup name `/root/boardfit_before_20261129.tar.gz`, success word BOARDFIT-APPLIED. NOT yet applied on production.
 - **PRODUCTION APPLIED 2026-11-29 12:18** (BOARDFIT-APPLIED): check matched, both syntax checks OK, fingerprints 8567bd84 / fec02a02, backup `/root/boardfit_before_20261129.tar.gz` (27996 bytes). Production = staging = GitHub. `/tmp` package removed by the owner (TMP-REMOVED). Open: owner's visual check on production.
+
+## 2026-11-29 (17:44) - Candidate texts prepared (not yet in any database)
+- Owner downloaded 11 candidate files (PDF / PowerPoint / Word). Tony Nasr already has text (matches the file), so 10 new texts were written in the `CandidatePageText` format: screen order 2, 3, 4, 5, 6, 7, 9, 11, 12, 14. Saved in Desktop `candidate_texts_20261129\`.
+- No file for Walid el Ashkar (order 1) or Ramzi Dassoum (order 8). Once the 10 are pasted, 12 of 14 have text (Tony Nasr and Wadih Akl were already in, still to be proofread).
+- Tested locally on the real candidates view (no database writes): 68 pages, nothing cut at 1920x1080 or 1366x650, smallest text 1.87vh.
+- Shortened: Elie Khoury, Maher Bassila (slides 4, 8, 10, 12 left out). William Mouawad: web diagram slide left out. Alexander Neemeh: slide pictures typed by hand; the numbers 150+ / 85% / 500+ under three questions left out (look like drawing placeholders). Obvious spelling slips corrected (Ward el Ward, Samer Moussa, Neemeh).
+- Nothing changed on local, staging or production data. Next: owner proofreads, then pastes in National Council Poll -> id-card icon -> Save all (or asks for staging first).
+
+## 2026-11-29 (19:23) - Candidate texts in FULL (owner: no shortening): on STAGING, production script ready
+- All 10 texts rewritten with nothing cut (the 17:44 shortened versions are replaced, also in Desktop `candidate_texts_20261129\`). Includes William Mouawad's web-diagram words and Alexander Neemeh's 150+ / 85% / 500+ (possibly placeholders in the candidate's slides). Only obvious spelling slips corrected. Word check against the PDF / PowerPoint / Word sources done (Elias Boulos and Joumana Sleilati checked by eye from the page pictures).
+- Local test on the real candidates view: 100 pages, nothing cut at 1920x1080 and 1366x650, smallest text 1.77vh.
+- **STAGING applied** to poll 1: 10 added, 12 of 14 have text; backup `/root/candtexts_before_20261129_poll1.json`; `/tmp` upload removed.
+- **Production:** Desktop `cms_prod_candtexts_20261129.php` (116909 bytes, sha256 542b03614a36c869aa38a8972e4c233e50ed059ede46b6accef6572ac6740cee). Check: `php8.2 /tmp/FILE 2`; apply: `php8.2 /tmp/FILE 2 apply` (fills empty texts only, screen order untouched), backup `/root/candtexts_before_20261129_poll2.json`, success word CANDTEXTS-APPLIED. NOT yet applied.
+- Still empty: Walid el Ashkar (order 1), Ramzi Dassoum (order 8) - no files.
+- Correction: the numbers used here and on the Desktop file names (2, 3, 4 ... 14; "order 1" / "order 8") are the poll's candidate (app) order, NOT the candidates-screen order. Production screen order is the signed-list order and was not changed.
+- **PRODUCTION APPLIED 2026-11-29 19:28** (CANDTEXTS-APPLIED, PROD-DONE): check matched (size, sha256, poll 2, 14 candidates, 10 empty); 10 added, 12 of 14 have text; backup `/root/candtexts_before_20261129_poll2.json` (14 rows, 13805 bytes). Open: owner's look at the production candidates screen; delete the `/tmp` script and the Desktop copy; the two missing candidates; proofreading (incl. Tony Nasr and Wadih Akl).
+
+## 2026-11-29 - Representative photo not changing in the app (no code change)
+- A member's new photo did not show under Representatives (المجلس التنفيذي): that entry had no member number, so the app showed the old CMS-uploaded picture. Owner added the Member ID in the CMS - "worked". Owner was given a read-only query listing all entries without a member number (older local copy: 147 of 215).
