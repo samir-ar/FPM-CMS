@@ -70,6 +70,10 @@ cd /home/fpm/public_html && ls -l /tmp/PKG && tar -czf /root/<topic>_before_YYYY
 3. Compare again: 0 differences. For new queries run a read-only smoke script as `www-data` (staging is MySQL 8), then delete it.
 4. Staging runs the scheduler by cron; production does **not** (see `OPERATIONAL_NOTES.md`).
 
+## Files that are not in git
+
+Candidate slide pictures (`storage/app/council_candidate_slides/{poll}/{member}/`) live only on the servers: the file comparisons above do not cover them. See `CANDIDATE_SCREEN.md`.
+
 ## CMS logins and permissions
 
 New page = migration that adds the `pages` row (never only by hand), its own permission line, and `pagePermByUrl()` in routes (page ids differ per server). A menu group needs its own grant on the profile.

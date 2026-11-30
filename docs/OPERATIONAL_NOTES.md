@@ -936,3 +936,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner: Step 1 matched; Step 2 clean: 3 files lint, caches cleared, `candidates with a text: 14 of 14`, `pictures on the screen: 29`, first دسوم / last سليلاتي, `CANDIDATES-APPLIED`, `CANDIDATES-DEPLOYED`.
 - Backups: `/root/candidates_code_before_20261201.tar.gz`, `/root/candidates_before_20261201_poll2.json` (14 rows).
 - Waiting: owner looks at the production screen and removes the /tmp files.
+
+## 2026-12-01 (night) - Notes update
+- New `docs/CANDIDATE_SCREEN.md` (text format, picture pages, how the slide pictures are made, production steps). Checklist, check query header, after-session list and deploy playbook updated.
+- Still open: owner looks at the production candidates screen and removes the /tmp uploads; no real mark-present then vote test was done on production; 3 pm checklist.

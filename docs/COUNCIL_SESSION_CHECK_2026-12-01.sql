@@ -3,7 +3,7 @@
 --   poll title      CHECK is fine: the owner keeps "National Council Dec 1,2026"
 --   question text   CHECK is fine: the owner keeps "انتخابات المجلس السياسي 2026"
 --   poll shown on results   0 is fine before voting ends (tick "Display" when the results are to be shown)
---   candidates with a text  12 until the files of Walid el Ashkar and Ramzi Dassoum are added (then 14)
+--   candidates with a text  must be 14 (all added on production 1 December 00:31)
 -- "poll published" is 0 only until voting is opened. Votes and attendance must be 0 BEFORE the session starts only:
 -- never delete anything once the session is running.
 -- Added 30/11: "can vote ticks" must be 0 before attendance opens (each member marked present gets ticked).

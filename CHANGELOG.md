@@ -8,7 +8,7 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 - **Candidates screen: picture pages (2026-11-30, on staging and production, 1 December 00:31):** a line `image: slide1.png` under a tab shows that picture as the whole page. Pictures live in `storage/app/council_candidate_slides/{poll}/{member}/` (not in git, not public) and are served to the same users as the screen. Used for وديع عقل: his 8 PowerPoint slides recoloured to the screen colours, no animations, speaker notes not included; replaces his typed text on staging. Also on staging: the slides of وليد المدور (10) and ألكسندر نعمه (11), as designed, replacing their typed texts.
 
-- **Candidates screen: 2 more texts and 1 new version (2026-11-30, data only, on staging; on production 1 December 00:31):** رمزي دسّوم and وليد الأشقر added; إيلي الخوري replaced by the shorter presentation sent on 30 November (owner: use the new one). 14 of 14. Staging backup `/root/candtexts_before_20261130_poll1.json`.
+- **Candidates screen: 2 more texts and 1 new version (2026-11-30, data only, on staging; on production 1 December 00:31):** رمزي دسّوم and وليد الأشقر added; إيلي الخوري replaced by the shorter presentation sent on 30 November (owner: use the new one). 14 of 14. Staging backup `/root/candtexts_before_20261130_poll1.json`. Screen order of the 14 set to the owner's list of 1 December (screen only, not the app voting order).
 
 - **Council poll list in the app: two lines reworded (2026-11-30, on staging and production):** after voting "تم تسجيل صوتك، شكراً لمشاركتك" (was "لقد قمت بالتصويت"); closed and not voted "التصويت غير متاح حالياً" (was "انتهى وقت التصويت"). Server text only, no app build; the home page banner is written inside the app and keeps the old words.
 
