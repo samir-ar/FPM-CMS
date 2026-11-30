@@ -900,3 +900,30 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Includes: the tick set by attendance, the roster filter, the two reworded poll list lines.
 - From now on production: only members marked present (or ticked by hand) can vote. Check SQL has a new row 22 (can vote ticks = 0 before attendance).
 - Owner confirmed in DBeaver: 105 members, 0 ticked, 0 present, 0 votes, poll 2 not published; /tmp upload removed. `/root` backup kept.
+
+## 2026-11-30 (night) - Candidate files of Downloads/national
+- 14 files, one per candidate. 10 identical to the 29 November downloads. Owner: where there is a change, use today's file.
+- Staging poll 1: added رمزي دسّوم (4 pages) and وليد الأشقر (6 pages); replaced إيلي الخوري (11378 -> 2177 characters, 8 pages). 18 preview pages fit at 1920x1080 and 1366x650. Backup `/root/candtexts_before_20261130_poll1.json`.
+- وديع عقل NOT changed: both his PDF (matches the screen) and his PowerPoint (speech slides) arrived today - waiting for the owner.
+- Production script prepared in the scratchpad (`cms_prod_candtexts3_20261130.php`), not yet on the Desktop.
+
+## 2026-11-30 (23:30) - Picture pages + Wadih slides on staging
+- Owner: show today's PowerPoint on our screen with chart and design, no animation, in our colours.
+- Slides exported from a recoloured COPY of the file via PowerPoint (white and black background -> see-through PNGs). Colours: orange F48D24, gold FFC88A, text F7F5F0, boxes see-through white.
+- Tests: `CandidateScreenTest` 6/6; suite 378, only the known `ExampleTest` failure; the 106 pages of the 14 texts compare identical before/after.
+- Staging: 4 files + 8 pictures; backups `/root/picpages_before_20261130.tar.gz`, `/root/wadih_text_before_20261130_poll1.json`. Picture URL without sign-in redirects (302). Not committed, not on production.
+- Slides 6 and 7 show the two halves of their titles swapped, as in his own file.
+
+## 2026-11-30 (23:45) - Slides for Walid Mdawar and Alexander Nehme on staging
+- Owner: do the same for their two PowerPoints. Shown as designed (NOT recoloured): Mdawar already uses the party blue and orange; Nehme's 11 slides are flat pictures.
+- Staging poll 1: 2702800103 = 10 PNG pages, 2605200122 = 11 JPG pages (quality 90). Old typed texts saved in `/root/slides_text_before_20261130_poll1.json`. 29 pictures on the screen with Wadih's 8.
+- Seen in Nehme's own file: the map slide comes before the title slide; "على على" on the last slide; "ى هيكل" on slide 4; a "Gemini Notebook" mark on the slides. Nothing altered.
+
+## 2026-12-01 (night) - Candidates screen order on staging
+- Owner sent a picture of the list; staging poll 1 `screen_order` 1-14 set to it (candidates screen only; the poll/app order is not touched): دسوم, الاشقر, الورد, عقل, بولس, موسى, الحداد, المدور, معوض, نعمه, باسيلا, نصر, الخوري, سليلاتي.
+- Texts unchanged. Old values: staging `/root/screen_order_before_20261201_poll1.json`. Production not changed.
+
+## 2026-12-01 (night) - Candidates package for production prepared
+- Owner: now to production. `cms_prod_candidates_20261201.tar.gz` (Desktop), 4162330 bytes, sha256 `22cb2183074672cc0ba2c2573718c343aa800bda7f87b23afa69cfb72631da50`.
+- Contents: CandidatePageText, CouncilCandidateScreenController, routes/web.php, candidates_screen.blade.php; 29 pictures under `storage/app/council_candidate_slides/2/`; data script `candidates_20261201.php` (extract to /tmp; `2` = check, `2 apply`): Ramzi + Walid added, Elie replaced, Wadih/Mdawar/Nehme -> picture pages, screen order of the 14. It stops if a production text differs from the expected one.
+- Backups on apply: `/root/candidates_code_before_20261201.tar.gz`, `/root/candidates_before_20261201_poll2.json`. NOT yet applied.

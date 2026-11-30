@@ -9,9 +9,14 @@ namespace App\Support;
 //   2009 - 2018 | what they did                    a timeline row
 //   ### Box title                                  a box; the lines under it (until an empty line) are its text
 //   ### 1. Box title                               a numbered box
+//   image: slide1.png                              a picture that fills the page (a file put on the server for this
+//                                                  poll and member; the page then shows only the picture)
 //   anything else                                  a paragraph
 class CandidatePageText
 {
+    // the only picture names accepted: a plain file name, no folders, png or jpg
+    public const IMAGE_NAME = '[A-Za-z0-9][A-Za-z0-9_-]*\.(?:png|jpg|jpeg)';
+
     public static function parse(?string $text): array
     {
         $pages = [];
@@ -20,7 +25,7 @@ class CandidatePageText
 
         $newPage = function (string $tab, string $title = '', string $over = '') {
             return ['tab' => $tab, 'title' => $title !== '' ? $title : $tab, 'over' => $over,
-                'lead' => [], 'para' => [], 'timeline' => [], 'cards' => [], 'numbered' => false];
+                'lead' => [], 'para' => [], 'timeline' => [], 'cards' => [], 'numbered' => false, 'image' => ''];
         };
         $closeCard = function () use (&$card, &$page) {
             if ($card !== null) {
@@ -49,6 +54,11 @@ class CandidatePageText
             }
             if ($page === null) {
                 $page = $newPage('المشروع');
+            }
+            if (preg_match('/^image:\s*(' . self::IMAGE_NAME . ')$/i', $line, $m)) {
+                $closeCard();
+                $page['image'] = $m[1];
+                continue;
             }
             if (preg_match('/^###\s*(.+)$/u', $line, $m)) {
                 $closeCard();

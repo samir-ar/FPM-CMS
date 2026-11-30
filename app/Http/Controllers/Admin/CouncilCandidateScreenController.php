@@ -57,7 +57,7 @@ class CouncilCandidateScreenController extends Controller
                 'id' => $c['id'],
                 'name' => $c['name'],
                 'photo' => url('/api/v2/member-photo/' . rawurlencode($c['id'])),
-                'pages' => CandidatePageText::parse($c['content']),
+                'pages' => self::pagesWithPictures($poll, $c),
             ], self::candidates($poll)),
         ];
 
@@ -70,6 +70,35 @@ class CouncilCandidateScreenController extends Controller
                     ? route('admin.council-screens.index')
                     : CouncilScreensController::backUrl('admin.national-council-poll.progress', route('admin.national-council-poll.candidate-pages', $poll->id))),
         ]);
+    }
+
+    // The candidate's pages; a picture's file name becomes the address it is served from (relative, so it works on
+    // whatever domain the screen was opened on).
+    private static function pagesWithPictures(CouncilNationalPoll $poll, array $candidate): array
+    {
+        return array_map(function ($page) use ($poll, $candidate) {
+            if ($page['image'] !== '') {
+                $page['image'] = route('admin.national-council-poll.candidate-slide', [$poll->id, $candidate['id'], $page['image']], false);
+            }
+
+            return $page;
+        }, CandidatePageText::parse($candidate['content']));
+    }
+
+    // Where a candidate's pictures are kept (not in the public folder: only the screen's users can open them).
+    public static function slidePath($pollId, $memberId, string $file): string
+    {
+        return storage_path('app/council_candidate_slides/' . (int) $pollId . '/' . $memberId . '/' . $file);
+    }
+
+    public function slide($id, $memberId, $file)
+    {
+        // the route already limits both; checked again here because they become a path
+        abort_unless(preg_match('/^\d+$/', $memberId) && preg_match('/^' . CandidatePageText::IMAGE_NAME . '$/i', $file), 404);
+        $path = self::slidePath($id, $memberId, $file);
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Cache-Control' => 'private, max-age=600']);
     }
 
     public function edit($id)

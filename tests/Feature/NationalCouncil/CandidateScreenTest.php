@@ -37,6 +37,39 @@ class CandidateScreenTest extends CouncilTestCase
         $this->assertSame([], CandidatePageText::parse('  '));
     }
 
+    public function test_an_image_line_makes_a_picture_page_and_only_plain_file_names_count()
+    {
+        $pages = CandidatePageText::parse("## 1\nimage: slide1.png\n## 2\nimage: ../../.env\n## 3\nimage: http://x.test/a.png\n## 4\nsome words");
+
+        $this->assertSame(['slide1.png', '', '', ''], array_column($pages, 'image'));
+        $this->assertSame(['image: ../../.env'], $pages[1]['para']);
+    }
+
+    public function test_the_screen_serves_a_candidates_picture_to_signed_in_users_only()
+    {
+        $poll = $this->pollWithCandidates();
+        DB::table('council_candidate_pages')->insert(['poll_id' => $poll, 'member_id' => '900000001', 'content' => "## 1\nimage: slide1.png", 'created_at' => now(), 'updated_at' => now()]);
+        $path = CouncilCandidateScreenController::slidePath($poll, '900000001', 'slide1.png');
+        @mkdir(dirname($path), 0775, true);
+        file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        $url = route('admin.national-council-poll.candidate-slide', [$poll, '900000001', 'slide1.png'], false);
+
+        try {
+            $this->get($url)->assertRedirect(); // not signed in
+
+            $this->actingAs($this->adminUser(), 'admin');
+            $this->get(route('admin.national-council-poll.candidates-screen', $poll, false))->assertOk()
+                ->assertSee(str_replace('/', '\/', $url), false);
+            $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+            $this->get(str_replace('slide1.png', 'slide2.png', $url))->assertNotFound();
+            $this->get(str_replace('slide1.png', '..%2F..%2Fsecret.png', $url))->assertNotFound();
+        } finally {
+            unlink($path);
+            rmdir(dirname($path));
+            rmdir(dirname($path, 2));
+        }
+    }
+
     public function test_saving_sets_the_screen_order_and_text_without_touching_the_poll()
     {
         $this->actingAs($this->adminUser(), 'admin');

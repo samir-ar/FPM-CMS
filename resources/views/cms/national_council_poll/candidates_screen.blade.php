@@ -57,6 +57,8 @@ body{font-family:'Cairo','Tajawal',sans-serif;color:var(--text);overflow:hidden;
 .page{position:absolute;inset:0;padding:3.4vh 2.6vw;display:flex;flex-direction:column;justify-content:center;gap:1.4em;font-size:var(--fs,3vh);animation:in .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes in{from{opacity:0;transform:translateY(22px)}}
 .page>*{flex-shrink:0}
+.page.pic{padding:1.2vh;align-items:center}
+.page.pic img{width:100%;height:100%;object-fit:contain}
 .head .over{font-size:.82em;font-weight:800;color:var(--orange)}
 .head h2{font-size:1.9em;font-weight:900;line-height:1.35}
 .head h2:after{content:'';display:block;width:3.2em;height:.12em;margin-top:.22em;border-radius:9px;background:linear-gradient(270deg,var(--orange),transparent)}
@@ -134,8 +136,10 @@ var cand = 0, page = 0;
 
 function draw() {
   if (!C[cand].pages.length) { $('stage').innerHTML = '<div class="none">لم يُضف نص هذا المرشح بعد</div>'; $('tabs').textContent = ''; $('dots').textContent = ''; $('prev').style.visibility = $('next').style.visibility = 'hidden'; return; }
-  var p = C[cand].pages[page], box = el('div', 'page'), head = el('div', 'head');
-  head.appendChild(el('div', 'over', p.over)); head.appendChild(el('h2', '', p.title)); box.appendChild(head);
+  var p = C[cand].pages[page], box = el('div', p.image ? 'page pic' : 'page'), head = el('div', 'head');
+  // a picture page shows only the picture; otherwise the heading and the typed blocks
+  if (p.image) { var im = new Image(); im.alt = p.title; im.src = p.image; box.appendChild(im); }
+  else { head.appendChild(el('div', 'over', p.over)); head.appendChild(el('h2', '', p.title)); box.appendChild(head); }
   if (p.lead && p.lead.length) { var l = el('div', 'lead'); p.lead.forEach(function (x) { l.appendChild(el('p', '', x)); }); box.appendChild(l); }
   if (p.para && p.para.length) { var pa = el('div', 'para'); p.para.forEach(function (x) { pa.appendChild(el('p', '', x)); }); box.appendChild(pa); }
   if (p.timeline && p.timeline.length) { var tl = el('div', 'timeline'); p.timeline.forEach(function (x, i) { var r = el('div', 't'); r.style.animationDelay = (i * 70) + 'ms'; r.appendChild(el('b', '', x[0])); r.appendChild(el('span', '', x[1])); tl.appendChild(r); }); box.appendChild(tl); }
@@ -148,6 +152,7 @@ function draw() {
 }
 // the biggest text size at which the whole page fits without scrolling
 function fit(box) {
+  if (box.classList.contains('pic')) return;
   var lo = 1.2, hi = 3.6;
   for (var i = 0; i < 12; i++) {
     var mid = (lo + hi) / 2; box.style.setProperty('--fs', mid + 'vh'); box.style.justifyContent = 'flex-start';
@@ -168,7 +173,7 @@ function backLink() { var a = el('a', 'tab fsbtn', 'Back'); a.href = BACK; retur
 document.querySelector('.grid').appendChild(backLink()).classList.add('backlink');
 function backButton() { var b = el('button', 'tab back', '→ المرشحون'); b.onclick = function () { location.hash = ''; }; return b; }
 $('corner').appendChild(fsButton()); $('corner').appendChild(backButton());
-function choose(i) { cand = i; page = 0; $('photo').src = C[i].photo; $('name').textContent = C[i].name; reset(); document.body.classList.remove('list'); draw(); }
+function choose(i) { cand = i; page = 0; $('photo').src = C[i].photo; $('name').textContent = C[i].name; C[i].pages.forEach(function (x) { if (x.image) new Image().src = x.image; }); reset(); document.body.classList.remove('list'); draw(); }
 // "#<member number>" is that candidate's page, no "#" is the list (so the browser's own back button works too)
 function route() {
   var h = location.hash.slice(1).split('-'), i = -1;
