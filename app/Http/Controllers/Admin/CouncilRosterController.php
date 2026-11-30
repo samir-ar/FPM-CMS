@@ -85,6 +85,7 @@ class CouncilRosterController extends Controller
             'sector' => 'nullable|string|max:191',
             'district' => 'nullable|string|max:191',
             'is_active' => 'nullable|boolean',
+            'can_vote' => 'nullable|boolean',
         ]);
 
         $member = CouncilRosterMember::findOrFail($id);
@@ -94,6 +95,9 @@ class CouncilRosterController extends Controller
         $member->district = $request->district;
         if ($request->has('is_active')) {
             $member->is_active = (bool) $request->is_active;
+        }
+        if ($request->has('can_vote')) {
+            $member->can_vote = (bool) $request->can_vote;
         }
         $member->save();
 

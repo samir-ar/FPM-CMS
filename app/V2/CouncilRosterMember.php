@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 // lists) are built from.
 class CouncilRosterMember extends Model
 {
-    protected $fillable = ['member_id', 'weight', 'role', 'sector', 'district', 'notes', 'is_active'];
+    protected $fillable = ['member_id', 'weight', 'role', 'sector', 'district', 'notes', 'is_active', 'can_vote'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'can_vote' => 'boolean'];
 
     public function scopeActive($q)
     {

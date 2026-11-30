@@ -144,12 +144,21 @@ class AppUser extends Authenticatable
         return $this->hasMany(ConsultingCommittee::class,"candidate_id");
     }
 
+    // The member's places on the poll voter lists, as the APP sees them (which polls are shown and can be voted in).
+    // With "Can vote" off on the council roster the app gets none of them; the rows themselves are not touched, so
+    // the CMS still counts the member's weight, as "did not vote".
     public function nationalCouncilPollPermitted(){
         //return $this->hasMany(CouncilNationalPollPermission::class, 'user_id');
 
         ### Jihad Update #####
-        return CouncilNationalPollPermission::where('member_id',$this->member_id);
+        $permitted = CouncilNationalPollPermission::where('member_id',$this->member_id);
         ######################
+
+        if (CouncilRosterMember::where('member_id', (string) $this->member_id)->where('can_vote', false)->exists()) {
+            $permitted->whereRaw('1 = 0');
+        }
+
+        return $permitted;
     }
 
     public function getNameWithMemberIdAttribute(){

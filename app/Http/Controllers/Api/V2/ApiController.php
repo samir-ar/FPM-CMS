@@ -1006,7 +1006,9 @@ class ApiController extends Controller
                 // a closed poll stays in the list (marked closed) until it is unpublished, but cannot be opened
                 'can_i_vote' => !$voted && !$closed,
                 'voted' => $voted,
-                'message' => $voted ? 'لقد قمت بالتصويت' : ($closed ? 'انتهى وقت التصويت' : 'يمكنك التصويت'),
+                // the app shows this line as it is under the poll name. "Not available" covers both before voting
+                // opens (the poll published with a past closing time) and after it really ends.
+                'message' => $voted ? 'تم تسجيل صوتك، شكراً لمشاركتك' : ($closed ? 'التصويت غير متاح حالياً' : 'يمكنك التصويت'),
             ];
         })->values();
 
@@ -1432,7 +1434,7 @@ class ApiController extends Controller
 
     // QR scan for a National Council meeting. Same people allowed to scan as
     // for events (can_scan_checkin); only members on the council roster can be
-    // marked present; attendance only feeds the quorum, never voting.
+    // marked present. Attendance feeds the quorum and ticks the member's "Can vote" (CouncilMeetingAttendance).
     public function councilMeetingCheckIn(Request $request)
     {
         $user = $request->user;

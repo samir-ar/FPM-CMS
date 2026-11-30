@@ -868,3 +868,29 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - **CONFIRMED (owner's production result, 30/11):** only 100100235 has the number written differently (`app_users.member_id` 0100100235, build 230040145, active 29/11). 9 other voters have an exact-number account with no activity (must open the app / sign in): 3200700138, 2700500227, 900400001, 1001400001, 801100103, 202203280001, 1600500107, 1200500207, 200600224. Fix for 100100235 without any data change: sign out and sign in typing the number without the leading 0 (login reuses the same account - `UserRepository::getUserByPhoneNumber` ignores the zero - and rewrites member_id and the QR). Offered: strip leading zeros at sign-in on the server (not approved yet).
 - Production count (owner, 30/11): 318 live app accounts with a leading 0; 105 of them have used the app, 15 in the last 7 days; 1 is a council voter (100100235, not yet re-signed in at that moment). No data changed.
 - Owner 30/11: no sign-in fix before the session (added to `docs/AFTER_SESSION_TODO.md`); they asked the member to sign out and sign in without the 0. Check added to the 1 December checklist (`docs/COUNCIL_SESSION_LOGIN_CHECK_2026-12-01.sql`).
+
+## 2026-11-30 - Council roster "Can vote" tick (staging only)
+- Owner asked (CMS only, no app build): a tick on the council roster; unticked = no voting section in the app, cannot vote, weight still counted as did not vote.
+- Column `council_roster_members.can_vote` (default 1). Rule is in `AppUser::nationalCouncilPollPermitted` (used by the poll list, can-I-vote, open and vote). Poll voter lists are not touched.
+- Anyone allowed to edit the council roster (full) can change it.
+- Local: new `CouncilCanVoteTest` 7/7; full suite 373 tests, only the known `ExampleTest` failure.
+- Staging: deployed, migration run, 832 server files 0 different, roster page renders with 105 ticks (all ticked). Backup `/root/canvote_before_20261130.tar.gz`.
+- NOT committed, NOT on production: waiting for the owner to test on staging. Production order: back up, extract the migration and run it first, then the 4 files.
+- Voting start time: not built (the current app would show "you have voted" before the start). Owner liked the no-code way: publish with a past "Closes at", then set the real time at the start (in the checklist).
+
+## 2026-11-30 (evening) - "Can vote" now follows attendance (staging only)
+- Owner changed their mind about attendance not restricting voting: the tick starts OFF; attendance ticks it; cancelling unticks; manual change allowed. Only this tick is affected.
+- Done in `CouncilMeetingAttendance` model events (CMS manual record and app scan); cancel now deletes through the model. A second scan of a present member does not re-tick.
+- Roster page sends the tick only when it was clicked, so saving a page opened earlier cannot undo an arrival.
+- Migration default changed to 0 (rolled back and re-run on local and staging; never ran on production). Attendance recorded BEFORE the column existed does not tick (staging meeting 1 has 48 such rows; production attendance is 0).
+- Tests: `CouncilCanVoteTest` 10/10; suite 376 tests, only the known `ExampleTest` failure. Staging: 832 files 0 different, 105 roster boxes, 0 ticked. Backup `/root/canvote2_before_20261130.tar.gz`.
+- Still NOT committed, NOT on production: owner testing on staging.
+- Roster "Can vote" filter added (staging backup `/root/canvote3_before_20261130_roster_index.blade.php`).
+- Poll list lines reworded (staging backup `/root/canvote4_before_20261130_ApiController.php`): voted line seen on the emulator with the staging app 4.4.22; `CouncilVotingTest` 23/23. Not committed, not on production.
+- 22:10, owner asked: removed the one "test seed" vote of member 202400199 from STAGING poll 1 (74 -> 73 votes), so they can test voting. Copy of the row: staging `/root/canvote_myvote_removed_20261130.txt`.
+
+## 2026-11-30 (night) - "Can vote" + filter + list wording: production package prepared
+- Owner: upload to production. Package `cms_prod_canvote_20261130.tar.gz` (Desktop), 45444 bytes, sha256 `49149bcce0b3f8e9aecdf61dff27f4d15227a9f838294b6c3398ba989fdb05c6`: migration `2026_11_30_100000_add_can_vote_to_council_roster_members` + CouncilMeetingsController, CouncilRosterController, Api/V2/ApiController, AppUser, CouncilMeetingAttendance, CouncilRosterMember, council_roster/index.blade.php.
+- Apply order: back up, extract the migration and run it, then the files. Backup name `/root/canvote_before_20261130.tar.gz`. Undo: restore that archive (the extra column can stay).
+- After applying, every roster member is unticked: nobody can vote until marked present or ticked by hand.
+- Full suite before packaging: 376 tests, only the known `ExampleTest` failure. Committed to GitHub. NOT yet applied on production.

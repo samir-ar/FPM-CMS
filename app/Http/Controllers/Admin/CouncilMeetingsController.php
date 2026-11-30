@@ -304,7 +304,8 @@ class CouncilMeetingsController extends Controller
     public function destroyAttendance(Request $request, $id, $attendanceId)
     {
         $meeting = CouncilMeeting::findOrFail($id);
-        $meeting->attendance()->where('id', $attendanceId)->delete();
+        // one row at a time through the model, so the member's "Can vote" tick is taken off with it
+        $meeting->attendance()->where('id', $attendanceId)->get()->each->delete();
 
         return $this->reply($request, 'Attendance cancelled.');
     }

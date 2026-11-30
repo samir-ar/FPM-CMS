@@ -276,7 +276,7 @@ class CouncilVotingTest extends CouncilTestCase
         $byId = collect($list['polls'])->keyBy('id');
         $this->assertTrue($byId[$this->poll]['voted']);
         $this->assertFalse($byId[$this->poll]['can_i_vote']);
-        $this->assertSame('لقد قمت بالتصويت', $byId[$this->poll]['message']);
+        $this->assertSame('تم تسجيل صوتك، شكراً لمشاركتك', $byId[$this->poll]['message']);
         $this->assertTrue($byId[$this->otherPoll]['can_i_vote'], 'the other poll is still open');
 
         // and the other poll can be voted too, with its own weight
@@ -361,7 +361,7 @@ class CouncilVotingTest extends CouncilTestCase
         $this->assertNotNull($row, 'it stays visible until the admin unpublishes it');
         $this->assertTrue($row['closed']);
         $this->assertFalse($row['can_i_vote']);
-        $this->assertSame('انتهى وقت التصويت', $row['message']);
+        $this->assertSame('التصويت غير متاح حالياً', $row['message']);
 
         [, $opened] = $this->api('getLatestNationalCouncilPoll', $this->user, ['poll_id' => $this->poll]);
         $this->assertArrayNotHasKey('questions', $opened);

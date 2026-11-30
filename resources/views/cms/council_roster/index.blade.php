@@ -49,21 +49,27 @@
         // ---- save a row / remove a row ----
         $(document).on('click', '.save-row', function () {
             var tr = $(this).closest('tr');
+            var data = {
+                _token: csrf, weight: tr.find('.f-weight').val(), role: tr.find('.f-role').val(),
+                sector: tr.find('.f-sector').val(), district: tr.find('.f-district').val(),
+                is_active: tr.find('.f-active').is(':checked') ? 1 : 0
+            };
+            // "Can vote" is sent only when it was clicked here: attendance ticks it by itself, and saving a page that
+            // was opened before the member arrived must not take the tick off again.
+            var vote = tr.find('.f-vote')[0];
+            if (vote.checked !== vote.defaultChecked) data.can_vote = vote.checked ? 1 : 0;
             $.ajax({
                 url: tr.data('url'), type: 'PUT',
-                data: {
-                    _token: csrf, weight: tr.find('.f-weight').val(), role: tr.find('.f-role').val(),
-                    sector: tr.find('.f-sector').val(), district: tr.find('.f-district').val(),
-                    is_active: tr.find('.f-active').is(':checked') ? 1 : 0
-                }
+                data: data
             }).done(function (r) { flash(true, r.message); setTimeout(function () { location.reload(); }, 600); })
               .fail(function (xhr) { flash(false, (xhr.responseJSON && xhr.responseJSON.message) || 'Something went wrong'); });
         });
-        // ---- filters: role / sector / district / free text / logged in the app, all combined ----
+        // ---- filters: role / sector / district / free text / logged in the app / can vote, all combined ----
         function applyFilters() {
             var role = $('#filterRole').val(), sector = $('#filterSector').val(), district = $('#filterDistrict').val();
             var text = $.trim($('#filterText').val()).toLowerCase();
             var app = $('#filterApp').val();
+            var vote = $('#filterVote').val();   // the SAVED tick, as the page was loaded
             var shown = 0, weight = 0, total = 0, ids = [];
 
             $('#rosterTable tbody tr').each(function () {
@@ -73,12 +79,13 @@
                       && (!sector || tr.attr('data-sector') === sector)
                       && (!district || tr.attr('data-district') === district)
                       && (!app || tr.attr('data-app') === app)
+                      && (!vote || tr.attr('data-vote') === vote)
                       && (!text || String(tr.attr('data-search')).indexOf(text) !== -1);
                 tr.toggle(ok);
                 if (ok) { shown++; ids.push(tr.attr('data-id')); weight += parseInt(tr.find('.f-weight').val(), 10) || 0; }
             });
 
-            var filtering = role || sector || district || text || app;
+            var filtering = role || sector || district || text || app || vote;
             $('#filterSummary').text(filtering
                 ? 'Showing ' + shown + ' of ' + total + ' members (total weight ' + weight + ')'
                 : '');
@@ -87,10 +94,10 @@
             var link = $('#exportLink');
             link.attr('href', link.attr('data-all') + (filtering ? '?ids=' + (ids.join(',') || '0') : ''));
         }
-        $('#filterRole, #filterSector, #filterDistrict, #filterApp').on('change', applyFilters);
+        $('#filterRole, #filterSector, #filterDistrict, #filterApp, #filterVote').on('change', applyFilters);
         $('#filterText').on('input', applyFilters);
         $('#filterClear').on('click', function () {
-            $('#filterRole, #filterSector, #filterDistrict, #filterApp').val('');
+            $('#filterRole, #filterSector, #filterDistrict, #filterApp, #filterVote').val('');
             $('#filterText').val('');
             applyFilters();
         });
@@ -127,6 +134,12 @@
             These numbers are read straight from the list below (the active members and their weights). A new meeting freezes
             them when it is created, so make sure the list is complete before creating a meeting. Adding someone later does not
             change a meeting that already exists; use "Refresh quorum" on the meeting page to update it.
+        </p>
+        <p class="text-muted">
+            <strong>Can vote</strong>: ticks by itself when the member is marked present at a meeting (scan or by hand), and
+            unticks if that attendance is cancelled. You can also change it here and press Save. Without the tick the member
+            does not see the council voting in the app and cannot vote; the weight still counts in the poll, as "did not vote".
+            A vote already cast is kept. Reload this page to see new arrivals.
         </p>
 
         <h4>Add a member</h4>
@@ -195,6 +208,14 @@
                 </select>
             </div>
             <div>
+                <label>Can vote</label>
+                <select id="filterVote" class="form-control" style="width:180px;">
+                    <option value="">All members</option>
+                    <option value="yes">Can vote (ticked)</option>
+                    <option value="no">Cannot vote (not ticked)</option>
+                </select>
+            </div>
+            <div>
                 <button type="button" id="filterClear" class="btn btn-default">Clear filters</button>
             </div>
             <div id="filterSummary" class="text-muted" style="padding-bottom:7px;"></div>
@@ -218,6 +239,7 @@
                     <th>District</th>
                     <th>Weight</th>
                     <th>Active</th>
+                    <th>Can vote</th>
                     <th>App</th>
                     <th></th>
                 </tr>
@@ -228,6 +250,7 @@
                 <tr data-id="{{ $m->id }}" data-url="{{ route('admin.council-roster.update', $m->id) }}" data-name="{{ $d->UserFullName ?? $m->member_id }}"
                     data-role="{{ trim((string) $m->role) }}" data-sector="{{ trim((string) $m->sector) }}" data-district="{{ trim((string) $m->district) }}"
                     data-app="{{ isset($loggedIn[(string) $m->member_id]) ? 'in' : 'no' }}"
+                    data-vote="{{ $m->can_vote ? 'yes' : 'no' }}"
                     data-search="{{ mb_strtolower(($d->UserFullName ?? '') . ' ' . $m->member_id . ' ' . ($d->MobileNumber ?? '')) }}"
                     @if(!$m->is_active) style="opacity:.5" @endif>
                     <td>{{ $i + 1 }}</td>
@@ -240,6 +263,7 @@
                     <td><input type="text" dir="auto" class="form-control f-district" value="{{ $m->district }}"></td>
                     <td><input type="number" class="form-control f-weight" style="width:80px;" min="0" value="{{ $m->weight }}"></td>
                     <td><input type="checkbox" class="f-active" @if($m->is_active) checked @endif></td>
+                    <td><input type="checkbox" class="f-vote" @if($m->can_vote) checked @endif></td>
                     <td>
                         @if(isset($loggedIn[(string) $m->member_id]))
                             <span class="text-success">✔ logged in</span>
