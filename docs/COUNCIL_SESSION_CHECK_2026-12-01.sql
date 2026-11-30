@@ -6,6 +6,7 @@
 --   candidates with a text  12 until the files of Walid el Ashkar and Ramzi Dassoum are added (then 14)
 -- "poll published" is 0 only until voting is opened. Votes and attendance must be 0 BEFORE the session starts only:
 -- never delete anything once the session is running.
+-- Added 30/11: "can vote ticks" must be 0 before attendance opens (each member marked present gets ticked).
 
 SELECT item, found, expected, IF(found = expected, 'OK', 'CHECK') AS result FROM (
  SELECT 1 n, 'votes' item, CONVERT((SELECT COUNT(*) FROM fpm_db.council_national_poll_votes WHERE poll_id = 2) USING utf8mb4) found, CONVERT('0' USING utf8mb4) expected
@@ -29,4 +30,5 @@ SELECT item, found, expected, IF(found = expected, 'OK', 'CHECK') AS result FROM
  UNION ALL SELECT 19, 'candidates', CONVERT((SELECT COUNT(*) FROM fpm_db.answer_council_national_polls a JOIN fpm_db.council_national_poll_questions q ON q.id = a.question_id WHERE q.poll_id = 2) USING utf8mb4), '14'
  UNION ALL SELECT 20, 'candidates with a text', CONVERT((SELECT COUNT(*) FROM fpm_db.council_candidate_pages WHERE poll_id = 2 AND content IS NOT NULL AND content <> '') USING utf8mb4), '14'
  UNION ALL SELECT 21, 'other polls published or shown', CONVERT((SELECT COUNT(*) FROM fpm_db.council_national_polls WHERE id <> 2 AND deleted_at IS NULL AND (is_published = 1 OR show_in_results = 1)) USING utf8mb4), '0'
+ UNION ALL SELECT 22, 'can vote ticks', CONVERT((SELECT COUNT(*) FROM fpm_db.council_roster_members WHERE can_vote = 1) USING utf8mb4), '0'
 ) t ORDER BY n;

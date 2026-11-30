@@ -17,13 +17,13 @@ Owner's request (29 November): do this together on 1 December at 3 pm. Productio
 - Have mobile data ready in case the hall Wi-Fi is slow.
 - If a vote shows an error, the member can try again: the server allows only one vote per member.
 
-5b. **Can vote** (only if it has been put on production): before attendance opens, **every box on the council roster is unticked**. A scan or a manual record ticks the member. After a rehearsal, deleting attendance in the database does not untick; run `UPDATE fpm_db.council_roster_members SET can_vote = 0;`.
+5b. **Can vote** (on production since 30/11 22:23): before attendance opens, **every box on the council roster is unticked**. A scan or a manual record ticks the member. After a rehearsal, deleting attendance in the database does not untick; run `UPDATE fpm_db.council_roster_members SET can_vote = 0;`.
 
 ## During the session
 
 6. **Attendance:** scan the QR codes, or "Record attendance manually".
-7. **Voting:** click **Publish** on the poll when voting opens (it closes at 22:30). **If "Can vote" is on production: only members marked arrived (ticked) can vote**; someone not scanned must be recorded manually or ticked on the roster, then reloads the app home page. If it is not on production, attendance does not restrict voting: everyone on the voter list (105) can vote.
-   - Option the owner liked (30/11), to show the poll before voting opens: set "Closes at" to a time already past, Save, then Publish (members see it, cannot vote; the home page banner says "انتهى وقت التصويت", which cannot be changed without an app build; the list says "التصويت غير متاح حالياً" if the new wording is on production). To avoid that banner before voting starts, do not publish early. **When voting starts, set "Closes at" back to 22:30 and Save**; members reload the home page.
+7. **Voting:** click **Publish** on the poll when voting opens (it closes at 22:30). **Only members marked arrived ("Can vote" ticked) can vote**; someone not scanned must be recorded manually or ticked on the roster, then reloads the app home page.
+   - Option the owner liked (30/11), to show the poll before voting opens: set "Closes at" to a time already past, Save, then Publish (members see it, cannot vote; the home page banner says "انتهى وقت التصويت", which cannot be changed without an app build; the list says "التصويت غير متاح حالياً"). To avoid that banner before voting starts, do not publish early. **When voting starts, set "Closes at" back to 22:30 and Save**; members reload the home page.
 8. **Results:** tick **Display** under "Show on results page" only when the results are to be shown (6 winners).
 9. **If someone cannot sign in:** 3 login codes per member per day; 40 wrong codes from one internet address in 15 minutes blocks that whole Wi-Fi. CMS "Login Limits", "reset everybody", clears it.
 
