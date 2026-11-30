@@ -927,3 +927,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner: now to production. `cms_prod_candidates_20261201.tar.gz` (Desktop), 4162330 bytes, sha256 `22cb2183074672cc0ba2c2573718c343aa800bda7f87b23afa69cfb72631da50`.
 - Contents: CandidatePageText, CouncilCandidateScreenController, routes/web.php, candidates_screen.blade.php; 29 pictures under `storage/app/council_candidate_slides/2/`; data script `candidates_20261201.php` (extract to /tmp; `2` = check, `2 apply`): Ramzi + Walid added, Elie replaced, Wadih/Mdawar/Nehme -> picture pages, screen order of the 14. It stops if a production text differs from the expected one.
 - Backups on apply: `/root/candidates_code_before_20261201.tar.gz`, `/root/candidates_before_20261201_poll2.json`. NOT yet applied.
+
+## 2026-12-01 (night) - Candidate order corrected, package rebuilt
+- The owner typed the wanted order (the picture sent earlier showed another one): دسوم, الاشقر, عقل, الحداد, المدور, معوض, بولس, الورد, نعمه, باسيلا, نصر, الخوري, موسى, سليلاتي. Applied on staging (backup `/root/screen_order2_before_20261201_poll1.json`), texts unchanged.
+- New package `cms_prod_candidates_20261201b.tar.gz`, 4162327 bytes, sha256 `a4d4764867bf36bd99c98c57c91cdd71ace9b9085a7d8bf9d31cba5a09debf97`; the earlier package (old order) was deleted from the Desktop. Same contents and apply steps. NOT yet applied.
