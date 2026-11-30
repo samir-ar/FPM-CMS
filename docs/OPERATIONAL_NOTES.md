@@ -931,3 +931,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-01 (night) - Candidate order corrected, package rebuilt
 - The owner typed the wanted order (the picture sent earlier showed another one): دسوم, الاشقر, عقل, الحداد, المدور, معوض, بولس, الورد, نعمه, باسيلا, نصر, الخوري, موسى, سليلاتي. Applied on staging (backup `/root/screen_order2_before_20261201_poll1.json`), texts unchanged.
 - New package `cms_prod_candidates_20261201b.tar.gz`, 4162327 bytes, sha256 `a4d4764867bf36bd99c98c57c91cdd71ace9b9085a7d8bf9d31cba5a09debf97`; the earlier package (old order) was deleted from the Desktop. Same contents and apply steps. NOT yet applied.
+
+## 2026-12-01 (00:31) - Candidates package applied on PRODUCTION
+- Owner: Step 1 matched; Step 2 clean: 3 files lint, caches cleared, `candidates with a text: 14 of 14`, `pictures on the screen: 29`, first دسوم / last سليلاتي, `CANDIDATES-APPLIED`, `CANDIDATES-DEPLOYED`.
+- Backups: `/root/candidates_code_before_20261201.tar.gz`, `/root/candidates_before_20261201_poll2.json` (14 rows).
+- Waiting: owner looks at the production screen and removes the /tmp files.

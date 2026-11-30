@@ -7,7 +7,7 @@ Owner's request (29 November): do this together on 1 December at 3 pm. Productio
 1. **Run the check** `docs/COUNCIL_SESSION_CHECK_2026-12-01.sql` (read only) and read the result together. Votes and attendance must be 0. Accepted `CHECK` rows are listed at the top of that file.
 1b. **Sign-in check** `docs/COUNCIL_SESSION_LOGIN_CHECK_2026-12-01.sql` (read only): did member 100100235 sign in again **without the leading 0**, and who else shows as not logged in.
 2. **Scanners:** https://fpmmobile.com/admin/users, "Grant Scan Access" for everyone who will scan. Each of them closes and reopens the app and sees the scan icon on Home.
-3. **Candidate texts:** if the files of Walid el Ashkar and Ramzi Dassoum have arrived, add them (full text, staging first).
+3. **Candidates:** done on production 1 December 00:31: 14 of 14, slides for وديع عقل, وليد المدور and ألكسندر نعمه, owner's order. On the hall computer open each of those three once and look through the slides.
 4. **Screens:** open each one and press Ctrl+F5: attendance board (meeting 1, "Live display"), voting screen, candidates screen, results.
 5. **Meeting:** open (no "Closed" label), 105 members, weight 755, half + 1 = 378.
 
