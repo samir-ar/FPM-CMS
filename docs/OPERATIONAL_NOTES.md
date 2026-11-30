@@ -899,4 +899,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner ran Step 1 (all expected values matched, 0 pending) and Step 2: migration DONE, 6 files lint clean, caches cleared, php8.2-fpm reloaded, `CANVOTE-APPLIED`. Backup `/root/canvote_before_20261130.tar.gz`.
 - Includes: the tick set by attendance, the roster filter, the two reworded poll list lines.
 - From now on production: only members marked present (or ticked by hand) can vote. Check SQL has a new row 22 (can vote ticks = 0 before attendance).
-- Still to confirm by the owner: starting position (DBeaver) and removal of the /tmp upload.
+- Owner confirmed in DBeaver: 105 members, 0 ticked, 0 present, 0 votes, poll 2 not published; /tmp upload removed. `/root` backup kept.
