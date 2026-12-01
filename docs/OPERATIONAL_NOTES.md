@@ -950,3 +950,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner: Step 1 matched (`replace`, `CHECK-OK`), Step 2: backup `/root/walid_before_20261201_poll2.json`, `pictures on the screen: 34`, `WALID-APPLIED`, `WALID-DEPLOYED`.
 - Waiting: owner looks at the production screen and removes the /tmp files (also those of the candidates package, not confirmed removed).
 - Owner removed all /tmp uploads of the candidates and Walid packages (`TMP-REMOVED`). `/root` backups kept.
+
+## 2026-12-01 09:40 - Second voter signed in with a leading zero
+- Member 801100103 shown "not logged in": production account typed `0801100103` (build 230040145, iPhone, active that morning). Told the owner: log out and sign in without the 0. Suggested running the sign-in check before 3 pm. No data changed.
