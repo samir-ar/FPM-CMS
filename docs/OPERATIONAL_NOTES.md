@@ -969,3 +969,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Call list of 40 (without the president) saved on the owner's Desktop: `council_call_list_20261201.xlsx`.
 - 801100103 signed in again without the 0, confirmed by the owner's query (build 230040145, 1 December 10:01).
 - Scanner check (owner's queries): attendance 0, ticks 0, meeting closed. Scan access: 201905150012, 202400199, 203700169, all on build 230040145.
+- Server health (owner, 1 December 10:59): load 0.00, 6.7 GiB available of 7.5, disk 23%, nginx and php8.2-fpm active, 0 PHP-FPM max_children warnings today, 0 application errors today.
