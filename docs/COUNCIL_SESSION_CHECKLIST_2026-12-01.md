@@ -35,5 +35,5 @@ Owner's request (29 November): do this together on 1 December at 3 pm. Productio
 
 ## After the session
 
-10. Delete `council_qr_codes_20261129.pdf` from the Desktop.
+10. Delete `council_qr_codes_20261129.pdf` and `council_call_list_20261201.xlsx` (names and phone numbers) from the Desktop.
 11. Go through `docs/AFTER_SESSION_TODO.md`.

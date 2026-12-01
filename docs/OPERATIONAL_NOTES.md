@@ -963,3 +963,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-01 (about 10:45) - Full check on PRODUCTION
 - All rows OK except the expected 14, 15 (closes at 30/11 20:00, on purpose), 17, 18 and row 10: meeting 1 closed - the owner opens it at 7 pm.
 - Council voting needs app build 230040145 (settings); gave a query listing voters on an older build.
+
+## 2026-12-01 (late morning) - Voters on an older app
+- Council voting requires build 230040145. 41 of 105 voters not recorded on it: 23 without a recorded version, 18 on 230040142/143. The voting screen and API code are identical in the app from 230040142 to 230040145; suggested lowering "National Council Minimum Build Number" to 230040142 - owner has not decided.
+- Call list of 40 (without the president) saved on the owner's Desktop: `council_call_list_20261201.xlsx`.
