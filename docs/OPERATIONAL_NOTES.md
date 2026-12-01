@@ -949,3 +949,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-01 (morning) - Walid el Ashkar slides applied on PRODUCTION
 - Owner: Step 1 matched (`replace`, `CHECK-OK`), Step 2: backup `/root/walid_before_20261201_poll2.json`, `pictures on the screen: 34`, `WALID-APPLIED`, `WALID-DEPLOYED`.
 - Waiting: owner looks at the production screen and removes the /tmp files (also those of the candidates package, not confirmed removed).
+- Owner removed all /tmp uploads of the candidates and Walid packages (`TMP-REMOVED`). `/root` backups kept.
