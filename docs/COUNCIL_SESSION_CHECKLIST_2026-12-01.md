@@ -2,6 +2,10 @@
 
 Owner's request (29 November): do this together on 1 December at 3 pm. Production only; the owner runs everything.
 
+## Last recheck, before 7 pm (no testing)
+
+Run `docs/COUNCIL_SESSION_RECHECK_2026-12-01.sql` (read only, one table, every row OK; rows 22 and 23 count people still to fix) and the server health command (see `OPERATIONAL_NOTES.md`, 1 December 10:59: both services active, 0 PHP warnings, 0 application errors).
+
 ## At 3 pm, before attendance and voting open
 
 1. **Run the check** `docs/COUNCIL_SESSION_CHECK_2026-12-01.sql` (read only) and read the result together. Votes and attendance must be 0. Accepted `CHECK` rows are listed at the top of that file.
