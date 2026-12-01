@@ -959,3 +959,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner added themselves to the roster and (after a first miss) to the poll voters, was marked present, saw the closed poll, voted and tested all the steps.
 - 27 further members had been scanned about 10:14; owner confirmed they were a test.
 - Cleanup by the owner: own vote, attendance, voter row and roster row deleted; then all attendance of meeting 1 deleted and all `can_vote` set to 0. Confirmed 10:41: 105 members, 0 ticked, 0 present, 0 votes, 105 voters, not published, Display off.
+
+## 2026-12-01 (about 10:45) - Full check on PRODUCTION
+- All rows OK except the expected 14, 15 (closes at 30/11 20:00, on purpose), 17, 18 and row 10: meeting 1 closed - the owner opens it at 7 pm.
+- Council voting needs app build 230040145 (settings); gave a query listing voters on an older build.
