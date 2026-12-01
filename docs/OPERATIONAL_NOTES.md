@@ -953,3 +953,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-12-01 09:40 - Second voter signed in with a leading zero
 - Member 801100103 shown "not logged in": production account typed `0801100103` (build 230040145, iPhone, active that morning). Told the owner: log out and sign in without the 0. Suggested running the sign-in check before 3 pm. No data changed.
+- Sign-in check run by the owner (1 December, morning): 103 of 105 voters ready. Left: 801100103 (typed 0801100103) and 900400001 (account never active). 100100235 no longer listed (fixed). Re-run at 3 pm.
