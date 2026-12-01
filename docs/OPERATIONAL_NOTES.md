@@ -945,3 +945,7 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Owner sent `وليد الاشقر.pptx` (5 slides), asked for the differences, then "yes update it". Shorter than the typed text: introduction replaced by a new "why this file" page, areas renamed and shortened to points, a new "what we want to achieve" page, the "إعلام يرضي الجميع" sentence removed.
 - Staging poll 1, member 801600001: 5 picture pages in the screen colours; screen order kept. Previous typed text: staging `/root/walid_text_before_20261201_poll1.json`. NOT on production.
 - Owner: "now to production". Package `cms_prod_walid_20261201.tar.gz` (Desktop), 418766 bytes, sha256 `afad31929b823264d2e04c67c8d9561c6384ead9107bcff9d1fe5ac7a163db0d`: 5 pictures under poll 2 + `walid_20261201.php` (extract to /tmp; `2` check, `2 apply`; replaces only if the text is the one of 30 November, backup `/root/walid_before_20261201_poll2.json`, keeps the screen order; success word `WALID-APPLIED`, 34 pictures expected). No code change. NOT yet applied.
+
+## 2026-12-01 (morning) - Walid el Ashkar slides applied on PRODUCTION
+- Owner: Step 1 matched (`replace`, `CHECK-OK`), Step 2: backup `/root/walid_before_20261201_poll2.json`, `pictures on the screen: 34`, `WALID-APPLIED`, `WALID-DEPLOYED`.
+- Waiting: owner looks at the production screen and removes the /tmp files (also those of the candidates package, not confirmed removed).
