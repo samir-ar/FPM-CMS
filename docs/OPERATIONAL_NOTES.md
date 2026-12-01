@@ -968,3 +968,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Council voting requires build 230040145. 41 of 105 voters not recorded on it: 23 without a recorded version, 18 on 230040142/143. The voting screen and API code are identical in the app from 230040142 to 230040145; suggested lowering "National Council Minimum Build Number" to 230040142 - owner has not decided.
 - Call list of 40 (without the president) saved on the owner's Desktop: `council_call_list_20261201.xlsx`.
 - 801100103 signed in again without the 0, confirmed by the owner's query (build 230040145, 1 December 10:01).
+- Scanner check (owner's queries): attendance 0, ticks 0, meeting closed. Scan access: 201905150012, 202400199, 203700169, all on build 230040145.
