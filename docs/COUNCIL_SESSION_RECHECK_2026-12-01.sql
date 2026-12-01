@@ -1,6 +1,6 @@
--- RECHECK on production, 1 December 2026, BEFORE 7 pm. Read only. The owner runs it.
+-- RECHECK on production, 1 December 2026, BEFORE 6 pm. Read only. The owner runs it.
 -- Every row should say OK. Rows 22 and 23 count people still to fix (0 is the aim).
--- After "Open meeting" (7 pm) row 10 shows CHECK, and after Publish row 12 shows CHECK: that is expected then.
+-- After "Open meeting" (6 pm) row 10 shows CHECK, and after Publish row 12 shows CHECK: that is expected then.
 SELECT n, item, found, expected, IF(ok, 'OK', 'CHECK') AS result FROM (
  SELECT 1 n, 'votes' item, CONVERT((SELECT COUNT(*) FROM fpm_db.council_national_poll_votes WHERE poll_id = 2) USING utf8mb4) found, CONVERT('0' USING utf8mb4) expected, (SELECT COUNT(*) FROM fpm_db.council_national_poll_votes WHERE poll_id = 2) = 0 ok
  UNION ALL SELECT 2, 'attendance (all meetings)', CONVERT((SELECT COUNT(*) FROM fpm_db.council_meeting_attendance) USING utf8mb4), '0', (SELECT COUNT(*) FROM fpm_db.council_meeting_attendance) = 0
@@ -11,7 +11,7 @@ SELECT n, item, found, expected, IF(ok, 'OK', 'CHECK') AS result FROM (
  UNION ALL SELECT 7, 'roster members / weight', CONVERT((SELECT CONCAT(COUNT(*), ' / ', SUM(weight)) FROM fpm_db.council_roster_members WHERE is_active = 1) USING utf8mb4), '105 / 755', (SELECT CONCAT(COUNT(*), ' / ', SUM(weight)) FROM fpm_db.council_roster_members WHERE is_active = 1) = '105 / 755'
  UNION ALL SELECT 8, 'roster vs voters differences', CONVERT((SELECT COUNT(*) FROM fpm_db.council_roster_members r LEFT JOIN fpm_db.council_national_poll_permissions p ON p.poll_id = 2 AND p.member_id = r.member_id WHERE r.is_active = 1 AND (p.id IS NULL OR p.vote_weight <> r.weight)) USING utf8mb4), '0', (SELECT COUNT(*) FROM fpm_db.council_roster_members r LEFT JOIN fpm_db.council_national_poll_permissions p ON p.poll_id = 2 AND p.member_id = r.member_id WHERE r.is_active = 1 AND (p.id IS NULL OR p.vote_weight <> r.weight)) = 0
  UNION ALL SELECT 9, 'meeting: members / weight / half+1', CONVERT((SELECT CONCAT(member_count, ' / ', total_weight, ' / ', quorum_majority) FROM fpm_db.council_meetings WHERE id = 1) USING utf8mb4), '105 / 755 / 378', (SELECT CONCAT(member_count, ' / ', total_weight, ' / ', quorum_majority) FROM fpm_db.council_meetings WHERE id = 1) = '105 / 755 / 378'
- UNION ALL SELECT 10, 'meeting open (closed until 7 pm)', CONVERT((SELECT is_active FROM fpm_db.council_meetings WHERE id = 1) USING utf8mb4), '0', (SELECT is_active FROM fpm_db.council_meetings WHERE id = 1) = 0
+ UNION ALL SELECT 10, 'meeting open (closed until 6 pm)', CONVERT((SELECT is_active FROM fpm_db.council_meetings WHERE id = 1) USING utf8mb4), '0', (SELECT is_active FROM fpm_db.council_meetings WHERE id = 1) = 0
  UNION ALL SELECT 11, 'other open meetings', CONVERT((SELECT COUNT(*) FROM fpm_db.council_meetings WHERE id <> 1 AND is_active = 1) USING utf8mb4), '0', (SELECT COUNT(*) FROM fpm_db.council_meetings WHERE id <> 1 AND is_active = 1) = 0
  UNION ALL SELECT 12, 'poll published', CONVERT((SELECT is_published FROM fpm_db.council_national_polls WHERE id = 2) USING utf8mb4), '0', (SELECT is_published FROM fpm_db.council_national_polls WHERE id = 2) = 0
  UNION ALL SELECT 13, 'poll winners', CONVERT((SELECT IFNULL(winners, 'empty') FROM fpm_db.council_national_polls WHERE id = 2) USING utf8mb4), '6', (SELECT IFNULL(winners, 0) FROM fpm_db.council_national_polls WHERE id = 2) = 6

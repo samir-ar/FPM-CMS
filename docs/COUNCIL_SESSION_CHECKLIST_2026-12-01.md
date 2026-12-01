@@ -2,7 +2,7 @@
 
 Owner's request (29 November): do this together on 1 December at 3 pm. Production only; the owner runs everything.
 
-## Last recheck, before 7 pm (no testing)
+## Last recheck, before 6 pm (no testing)
 
 Run `docs/COUNCIL_SESSION_RECHECK_2026-12-01.sql` (read only, one table, every row OK; rows 22 and 23 count people still to fix) and the server health command (see `OPERATIONAL_NOTES.md`, 1 December 10:59: both services active, 0 PHP warnings, 0 application errors).
 
@@ -13,7 +13,7 @@ Run `docs/COUNCIL_SESSION_RECHECK_2026-12-01.sql` (read only, one table, every r
 2. **Scanners:** https://fpmmobile.com/admin/users, "Grant Scan Access" for everyone who will scan. Each of them closes and reopens the app and sees the scan icon on Home.
 3. **Candidates:** done on production 1 December 00:31: 14 of 14, slides for وديع عقل, وليد المدور, ألكسندر نعمه and (1 December morning) وليد الاشقر, owner's order. On the hall computer open https://fpmmobile.com/admin/national-council-poll/2/candidates-screen?from=screens, press Ctrl+F5, open each of those four once and look through the slides (see `CANDIDATE_SCREEN.md`).
 4. **Screens:** open each one and press Ctrl+F5: attendance board (meeting 1, "Live display"), voting screen, candidates screen, results.
-5. **Meeting:** the owner opens it at **7 pm** ("Open meeting" on meeting 1; closed until then, so no scanning or manual attendance before). 105 members, weight 755, half + 1 = 378.
+5. **Meeting:** the owner opens it at **6 pm** ("Open meeting" on meeting 1; closed until then, so no scanning or manual attendance before). 105 members, weight 755, half + 1 = 378.
 
 5b. **Can vote** (on production since 30/11 22:23): before attendance opens, **every box on the council roster is unticked**. A scan or a manual record ticks the member. After a rehearsal, deleting attendance in the database does not untick; run `UPDATE fpm_db.council_roster_members SET can_vote = 0;`.
 
