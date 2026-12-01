@@ -954,3 +954,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-01 09:40 - Second voter signed in with a leading zero
 - Member 801100103 shown "not logged in": production account typed `0801100103` (build 230040145, iPhone, active that morning). Told the owner: log out and sign in without the 0. Suggested running the sign-in check before 3 pm. No data changed.
 - Sign-in check run by the owner (1 December, morning): 103 of 105 voters ready. Left: 801100103 (typed 0801100103) and 900400001 (account never active). 100100235 no longer listed (fixed). Re-run at 3 pm.
+
+## 2026-12-01 (10:00-10:41) - Final test on PRODUCTION and cleanup
+- Owner added themselves to the roster and (after a first miss) to the poll voters, was marked present, saw the closed poll, voted and tested all the steps.
+- 27 further members had been scanned about 10:14; owner confirmed they were a test.
+- Cleanup by the owner: own vote, attendance, voter row and roster row deleted; then all attendance of meeting 1 deleted and all `can_vote` set to 0. Confirmed 10:41: 105 members, 0 ticked, 0 present, 0 votes, 105 voters, not published, Display off.
