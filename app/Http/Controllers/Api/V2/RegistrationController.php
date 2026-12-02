@@ -44,6 +44,10 @@ class RegistrationController extends Controller
             return $this->api_error_response('missing_parameters', 101,implode(', ', $validator->messages()->all()));
         }
 
+        // "0100100235" and "100100235" are the same member: clean the typed id once, here, so the account, the QR code,
+        // the code-request limits and every list that compares the id as text all see ONE form (no leading zeros).
+        $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
+
         // Enforced here (not just the once-per-launch splash check) because
         // the app already sends build_number on this exact request - no new
         // app release needed for this to take effect. Rejecting before the
