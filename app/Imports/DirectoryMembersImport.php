@@ -40,7 +40,7 @@ class DirectoryMembersImport implements ToCollection
 
             $categoryName = trim((string) ($row[0] ?? ''));
             $name = trim((string) ($row[1] ?? ''));
-            $memberId = trim((string) ($row[2] ?? ''));
+            $memberId = \App\Support\MemberId::normalize($row[2] ?? '');
             $specialty = trim((string) ($row[3] ?? ''));
             $phone = trim((string) ($row[4] ?? ''));
             $country = trim((string) ($row[5] ?? ''));

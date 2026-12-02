@@ -133,7 +133,7 @@ class DirectoryMembersController extends Controller
         $member = new DirectoryMember();
         $member->name = request('name');
         $member->business_type_id = request('business_type_id');
-        $member->member_id = request('member_id');
+        $member->member_id = filled(request('member_id')) ? \App\Support\MemberId::normalize(request('member_id')) : request('member_id');
         $member->specialty = request('specialty');
         $member->phone = request('phone');
         $member->country = request('country');
@@ -209,7 +209,7 @@ class DirectoryMembersController extends Controller
 
         $member->name = request('name');
         $member->business_type_id = request('business_type_id');
-        $member->member_id = request('member_id');
+        $member->member_id = filled(request('member_id')) ? \App\Support\MemberId::normalize(request('member_id')) : request('member_id');
         $member->specialty = request('specialty');
         $member->phone = request('phone');
         $member->country = request('country');

@@ -187,6 +187,11 @@ class InternalElectionCandidatesController extends Controller
     }
 
     public function store(Request $request){
+        // 0801100103 and 801100103 are the same member: one written form (no leading zeros)
+        if ($request->filled('member_id')) {
+            $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
+        }
+
         $this->validate($request, [
             'election_id' => 'required|exists:internal_elections,id,deleted_at,NULL',
             'source' => 'required|in:fpm,manual',

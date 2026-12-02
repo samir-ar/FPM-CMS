@@ -1512,6 +1512,9 @@ class ApiController extends Controller
             return $this->api_error_response('not_authorized', 103, 'You are not authorized to scan check-ins.');
         }
 
+        // an old QR code can carry a leading 0 (0801100103): the same member as 801100103, stored without it
+        $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
+
         $validator = Validator::make($request->all(), [
             'event_id' => 'required|exists:checkin_events,id,is_active,1',
             'member_id' => 'required|integer|exists:fpm_users,MemberId',
@@ -1521,15 +1524,16 @@ class ApiController extends Controller
             return $this->api_error_response('missing_parameters', 101, implode(', ', $validator->messages()->all()));
         }
 
-        $member = \DB::table('fpm_users')->where('MemberId', request('member_id'))
+        // the member id below is the cleaned one (merged into this request above)
+        $member = \DB::table('fpm_users')->where('MemberId', $request->input('member_id'))
             ->first(['UserFullName', 'LastUnitPosition']);
         $memberName = $member->UserFullName ?? null;
         $position = $member->LastUnitPosition ?: null;
 
         try {
             EventAttendance::create([
-                'event_id' => request('event_id'),
-                'member_id' => request('member_id'),
+                'event_id' => $request->input('event_id'),
+                'member_id' => $request->input('member_id'),
                 'checked_in_by_app_user_id' => $user->id,
                 'checked_in_at' => now(),
             ]);

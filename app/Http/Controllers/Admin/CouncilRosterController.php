@@ -51,6 +51,9 @@ class CouncilRosterController extends Controller
 
     public function store(Request $request)
     {
+        // 0801100103 and 801100103 are the same member: one written form (no leading zeros)
+        $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
+
         $request->validate([
             'member_id' => 'required|integer|exists:fpm_users,MemberId',
             'weight' => 'required|integer|min:0|max:1000',

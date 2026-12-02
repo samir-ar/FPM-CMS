@@ -42,7 +42,8 @@ class PermittedUsersNationalCouncilPollImport implements ToCollection
             */
 
             ###### Jihad Updates ######
-            $memberId = trim((string) ($row[0] ?? ''));
+            // one written form of the id (no leading zeros, Latin digits, no spaces)
+            $memberId = \App\Support\MemberId::normalize($row[0] ?? '');
 
             // Skips blank rows and the template's own header row (a real
             // FPM member ID is always numeric).

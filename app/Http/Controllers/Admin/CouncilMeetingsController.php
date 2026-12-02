@@ -269,6 +269,8 @@ class CouncilMeetingsController extends Controller
             return $this->reply($request, 'This meeting is closed; attendance cannot be recorded.', 422);
         }
 
+        // 0801100103 and 801100103 are the same member: one written form (no leading zeros), as in the roster
+        $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
         $request->validate(['member_id' => 'required|digits_between:1,20']);
         $memberId = (string) $request->member_id;
 

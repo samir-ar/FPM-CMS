@@ -25,13 +25,13 @@ class UsersImport implements ToCollection
             }
 
             //Check if exist: one account per MEMBER (leading zero ignored), whatever phone it was created with
-            $key = ltrim((string) $row[0], '0');
-            if($key === '' || AppUser::whereRaw("TRIM(LEADING '0' FROM member_id) = ?", [$key])->count()>0){
+            $key = \App\Support\MemberId::normalize($row[0]);
+            if($key === '' || AppUser::whereRaw("TRIM(LEADING '0' FROM member_id) = ?", [ltrim($key, '0')])->count()>0){
                 continue;
             }
 
             AppUser::create([
-                'member_id'=>$row[0],
+                'member_id'=>$key,
                 'name'=>$row[1],
                 'phone_number'=>$row[2]
             ]);

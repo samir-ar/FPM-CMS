@@ -270,7 +270,7 @@ class InternalElectionController extends Controller
             return response()->json(['error' => 'Election not found'], 404);
         }
 
-        $memberId = trim((string) $request->input('member_id'));
+        $memberId = \App\Support\MemberId::normalize($request->input('member_id'));
         if ($memberId === '' || !ctype_digit($memberId)) {
             return response()->json(['error' => 'Enter a valid numeric Member ID'], 422);
         }
@@ -307,7 +307,7 @@ class InternalElectionController extends Controller
             return response()->json(['error' => 'Election not found'], 404);
         }
 
-        $memberId = trim((string) $request->input('member_id'));
+        $memberId = \App\Support\MemberId::normalize($request->input('member_id'));
         if ($memberId === '' || !ctype_digit($memberId)) {
             return response()->json(['error' => 'Enter a valid numeric Member ID'], 422);
         }
@@ -317,7 +317,7 @@ class InternalElectionController extends Controller
             return response()->json(['error' => 'No FPM member found with that ID'], 404);
         }
 
-        $permission = InternalElectionPermission::firstOrCreate([
+        $permission =InternalElectionPermission::firstOrCreate([
             'election_id' => $election->id,
             'member_id' => $memberId,
         ]);
@@ -502,7 +502,7 @@ class InternalElectionController extends Controller
             'election_state_id' => 'required|exists:election_states,id',
         ]);
 
-        $memberId = trim(request('member_id'));
+        $memberId = \App\Support\MemberId::normalize(request('member_id'));
 
         $fpmUser = FpmUser::where('MemberId', $memberId)->first();
         if (!$fpmUser) {
