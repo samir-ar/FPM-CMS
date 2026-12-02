@@ -97,4 +97,14 @@ return [
         'from' => env('SMS_FROM'),
     ],
 
+    // Push notifications through Firebase (FCM, HTTP v1). The values come only from .env; the service-account file
+    // itself is NEVER inside the project folder or git. Without FCM_CREDENTIALS_PATH nothing is sent through Firebase
+    // (OneSignal keeps working for members on older app versions).
+    'fcm' => [
+        'credentials_path' => env('FCM_CREDENTIALS_PATH'),
+        // staging safety: a comma list of member ids. When set, ONLY these members get a Firebase push (so a copy of
+        // production data on staging can never push to real members).
+        'only_member_ids' => env('FCM_ONLY_MEMBER_IDS'),
+    ],
+
 ];

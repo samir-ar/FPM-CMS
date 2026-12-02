@@ -81,12 +81,11 @@ class SendPushNotification
 
             $users = AppUser::whereIn('member_id', $member_ids)->get();
 
-            // $player_ids = array_filter($users->pluck('player_id')->toArray());
-            $player_ids = array_unique(array_filter($users->pluck('player_id')->toArray()));
-
-            //dd($player_ids);
-            if (empty($player_ids)) {
-                Log::info('SendPushNotification: no valid player_ids, nothing sent', [
+            // A member is reached through Firebase (new app versions: fcm_token) or OneSignal (older versions:
+            // player_id); see pushToUsers(). Nothing to send to when neither exists.
+            $hasDevice = $users->contains(fn($u) => !empty($u->fcm_token) || !empty($u->player_id));
+            if (!$hasDevice) {
+                Log::info('SendPushNotification: no push ids (player_id / fcm_token), nothing sent', [
                     'member_ids_count' => count($member_ids),
                     'users_found' => $users->count(),
                 ]);
@@ -121,12 +120,6 @@ class SendPushNotification
             $content_en = html_entity_decode($content_en);
             $content_ar = html_entity_decode($content_ar);
 
-            $player_ids = array_values($player_ids);
-
-            if (env('TEST_SERVER')) {
-                $player_ids = ['07c9cf0e-8051-11ec-9940-4ef164ba95fd'];
-            }
-
             $title_en = $data['title'];
             $title_ar = isset($data['title_ar']) ? Str::limit($data['title_ar'], 65) : '';
 
@@ -152,10 +145,6 @@ class SendPushNotification
                 ],
 
 
-                //'player_ids' => ['07c9cf0e-8051-11ec-9940-4ef164ba95fd'], //Player Id Mouhamed Mouneer She3rani
-                'player_ids' => $player_ids,
-                //'player_ids' => ['4b3b0dd9-54d7-4d60-a721-b91098a42f92'] saleh
-                //'player_ids' => ['ece00e94-f350-4c2d-a45e-0af0bf874e03','288bc8ab-2072-46d1-b0e0-406560793d99','4b3b0dd9-54d7-4d60-a721-b91098a42f92']
             ];
 
             if (isset($data['image_path'])) {
@@ -167,10 +156,21 @@ class SendPushNotification
             $add_data['events'] = isset($data['event']) ? $data['event'] : null;
             $add_data['polls'] = isset($data['poll']) ? $data['poll'] : null;
 
-            $signal_response = $this->oneSignal($info, $add_data);
+            if (env('TEST_SERVER')) {
+                // test server: only the one fixed test device gets it, never a real member
+                $signal_response = $this->oneSignal($info + ['player_ids' => ['07c9cf0e-8051-11ec-9940-4ef164ba95fd']], $add_data);
+                $pushError = $signal_response['error'] ?? null;
+            } else {
+                $push = $this->pushToUsers($users, $info, $add_data);
+                if ($push['targets'] === 0) {
+                    Log::info('SendPushNotification: no device to send to after the test-server filter, nothing sent');
+                    return;
+                }
+                $pushError = $push['error'];
+            }
 
-            if (isset($signal_response['error'])) {
-                throw new Exception('Push notification error: ' . $signal_response['error']);
+            if ($pushError) {
+                throw new Exception('Push notification error: ' . $pushError);
             }
 
             //create new notification and sync to users

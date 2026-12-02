@@ -103,6 +103,12 @@ class ApiController extends Controller
             $user->save();
         }
 
+        // New app versions (Firebase): save the phone's Firebase token and the app language, or clear both push ids
+        // when the member switched notifications off (see PushRegistration).
+        if (\App\Support\PushRegistration::apply($user, $request)) {
+            $user->save();
+        }
+
         // fpm_users (synced nightly from TWH) is the source of truth for
         // these fields — app_users' own columns are only a fallback for
         // orphaned accounts whose member_id has no matching roster row.
@@ -1850,6 +1856,7 @@ class ApiController extends Controller
     {
         $user = request('user');
         $user->player_id = null;
+        $user->fcm_token = null;
         $user->save();
 
         return response()->json(['message' => 'User Logout.']);
@@ -3216,6 +3223,7 @@ class ApiController extends Controller
             $user->member_id = null;
             $user->name = "Deleted Account";
             $user->player_id = null;
+            $user->fcm_token = null;
             $user->email = null;
 
             $user->save();

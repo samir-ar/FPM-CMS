@@ -52,17 +52,17 @@ trait BirthdayWishesTrait
                     'ar' => remove_special_characters("عيد ميلاد سعيد يا {$name}! كل عام وأنت من عائلة التيار الوطني الحر 🎉"),
                 ];
 
-                if (!empty($user->player_id)) {
+                if (!empty($user->player_id) || !empty($user->fcm_token)) {
                     $info = [
                         'headings' => $headings,
                         'contents' => $contents,
-                        'player_ids' => [$user->player_id],
                     ];
 
-                    $signal_response = $this->oneSignal($info, []);
+                    // through Firebase or OneSignal, whichever this member's app uses
+                    $push = $this->pushToUsers([$user], $info, []);
 
-                    if (isset($signal_response['error'])) {
-                        Log::info('Birthday push error for user ' . $user->id . ': ' . $signal_response['error']);
+                    if (!empty($push['error'])) {
+                        Log::info('Birthday push error for user ' . $user->id . ': ' . $push['error']);
                     }
                 }
 

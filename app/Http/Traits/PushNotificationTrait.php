@@ -47,6 +47,72 @@ trait PushNotificationTrait
         }
     }
 
+    // One push to a set of members, each through the channel their app uses:
+    //   - a member whose app sent a Firebase token (fcm_token, new app versions) gets it through Firebase (FcmPush),
+    //     in the language they use in the app;
+    //   - otherwise a member with a OneSignal id (player_id, older app versions) gets it through OneSignal, as before.
+    // A member has one or the other (the app clears the other id when it registers). Firebase tokens that Firebase says
+    // are gone are cleared. Returns ['targets' => devices tried, 'onesignal' => ..., 'fcm' => ..., 'error' => text or null];
+    // 'error' is set only when EVERY channel that was tried failed (one channel working means the push went out).
+    // On a test server FCM_ONLY_MEMBER_IDS limits Firebase to the listed members.
+    public function pushToUsers($users, array $info, array $data = []): array
+    {
+        $result = ['targets' => 0, 'onesignal' => null, 'fcm' => null, 'error' => null];
+
+        $allowed = \App\Support\FcmPush::onlyMemberIds();
+        $fcmTargets = [];
+        $oneSignalIds = [];
+        foreach ($users as $user) {
+            if (!empty($user->fcm_token)) {
+                if ($allowed !== null && !in_array(\App\Support\MemberId::normalize($user->member_id), $allowed, true)) {
+                    continue;
+                }
+                $fcmTargets[$user->fcm_token] = ['token' => $user->fcm_token, 'lang' => $user->push_language];
+            } elseif (!empty($user->player_id)) {
+                $oneSignalIds[$user->player_id] = $user->player_id;
+            }
+        }
+
+        $result['targets'] = count($fcmTargets) + count($oneSignalIds);
+        if ($result['targets'] === 0) {
+            return $result;
+        }
+
+        // the picture is made small ONCE for both channels
+        if (isset($info['image']) && empty($info['image_compressed'])) {
+            $info['image'] = $this->compressForPush($info['image']);
+            $info['image_compressed'] = true;
+        }
+
+        $tried = 0;
+        $errors = [];
+
+        if ($oneSignalIds) {
+            $tried++;
+            $result['onesignal'] = $this->oneSignal($info + ['player_ids' => array_values($oneSignalIds)], $data);
+            if (isset($result['onesignal']['error'])) {
+                $errors[] = $result['onesignal']['error'];
+            }
+        }
+
+        if ($fcmTargets) {
+            $tried++;
+            $result['fcm'] = app(\App\Support\FcmPush::class)->send(array_values($fcmTargets), $info, $data);
+            if (!empty($result['fcm']['invalid_tokens'])) {
+                AppUser::whereIn('fcm_token', $result['fcm']['invalid_tokens'])->update(['fcm_token' => null]);
+            }
+            if (!empty($result['fcm']['error'])) {
+                $errors[] = $result['fcm']['error'];
+            }
+        }
+
+        if ($errors && count($errors) === $tried) {
+            $result['error'] = implode(' | ', $errors);
+        }
+
+        return $result;
+    }
+
     function oneSignal($info, $data = []){
         ini_set('memory_limit', '-1');
         ini_set('upload_max_filesize', '200M');
@@ -54,7 +120,7 @@ trait PushNotificationTrait
         ini_set('client_max_body_size', '200M');
         ini_set('max_execution_time', 3600);
 
-        if (isset($info['image'])) {
+        if (isset($info['image']) && empty($info['image_compressed'])) {
             $info['image'] = $this->compressForPush($info['image']);
         }
 
