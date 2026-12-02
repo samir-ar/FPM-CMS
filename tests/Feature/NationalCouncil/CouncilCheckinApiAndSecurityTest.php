@@ -63,6 +63,24 @@ class CouncilCheckinApiAndSecurityTest extends CouncilTestCase
         $this->assertSame(1, $m->attendance()->count());
     }
 
+    public function test_an_old_qr_code_with_a_leading_zero_checks_the_same_member_in()
+    {
+        [$m, $id] = $this->meetingWithRosterMember();
+        $scanner = $this->makeAppUser('Scanner', '99900000099', ['can_scan_checkin' => 1]);
+
+        [$code, $body] = $this->callApi($scanner, 'councilMeetingCheckIn', ['meeting_id' => $m->id, 'member_id' => '0' . $id]);
+        $this->assertSame(200, $code, 'a leading 0 on the scanned id is accepted');
+        $this->assertFalse($body['already_checked_in']);
+        $this->assertSame([$id], $m->attendance()->pluck('member_id')->map(fn($v) => (string) $v)->all(), 'recorded under the clean id');
+
+        // the same person scanned again, with and without the zero, is one attendance, not two
+        [, $again] = $this->callApi($scanner, 'councilMeetingCheckIn', ['meeting_id' => $m->id, 'member_id' => $id]);
+        $this->assertTrue($again['already_checked_in']);
+        [, $again] = $this->callApi($scanner, 'councilMeetingCheckIn', ['meeting_id' => $m->id, 'member_id' => '00' . $id]);
+        $this->assertTrue($again['already_checked_in']);
+        $this->assertSame(1, $m->attendance()->count());
+    }
+
     public function test_a_non_council_member_a_non_scanner_and_a_closed_meeting_are_refused()
     {
         [$m, $id] = $this->meetingWithRosterMember();

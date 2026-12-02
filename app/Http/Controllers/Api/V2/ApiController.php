@@ -1443,6 +1443,11 @@ class ApiController extends Controller
             return $this->api_error_response('not_authorized', 103, 'You are not authorized to scan check-ins.');
         }
 
+        // A QR code made before the sign-in fix can carry a leading 0 (0801100103): it is the same member as 801100103,
+        // and the roster / attendance store the id without it. Clean it here so an old QR works whether or not the
+        // member signed in again.
+        $request->merge(['member_id' => \App\Support\MemberId::normalize($request->input('member_id'))]);
+
         $validator = Validator::make($request->all(), [
             'meeting_id' => 'required|integer|exists:council_meetings,id,is_active,1',
             'member_id' => 'required|digits_between:1,20',
