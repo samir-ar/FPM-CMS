@@ -30,11 +30,13 @@ class UsersImport implements ToCollection
                 continue;
             }
 
-            AppUser::create([
-                'member_id'=>$key,
-                'name'=>$row[1],
-                'phone_number'=>$row[2]
-            ]);
+            // AppUser only lets `verification_nb` be mass-assigned ($fillable), so AppUser::create([...]) silently dropped
+            // the member id, name and phone and saved an empty account. Set the fields one by one instead.
+            $user = new AppUser();
+            $user->member_id = $key;
+            $user->name = $row[1];
+            $user->phone_number = ltrim((string) $row[2], '+');   // stored without "+", like a sign-in does
+            $user->save();
 
         }
     }

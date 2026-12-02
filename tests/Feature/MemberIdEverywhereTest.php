@@ -73,4 +73,23 @@ class MemberIdEverywhereTest extends CouncilTestCase
         (new InternalElectionAllowedVotersImport($electionId))->collection(collect([collect(['00' . $id])]));
         $this->assertSame([$id], DB::table('internal_election_permissions')->where('election_id', $electionId)->pluck('member_id')->all());
     }
+
+    public function test_the_app_users_upload_saves_the_member_name_and_phone_with_a_clean_id_and_skips_twins(): void
+    {
+        $newId = '5609' . random_int(100000, 999999);
+        $phone = '96170' . random_int(100000, 999999);
+        $import = new \App\Imports\UsersImport();
+
+        $import->collection(collect([collect(['0' . $newId, 'T import name', '+' . $phone])]));
+
+        $rows = DB::table('app_users')->whereRaw("TRIM(LEADING '0' FROM member_id) = ?", [$newId])->get();
+        $this->assertCount(1, $rows);
+        $this->assertSame($newId, $rows[0]->member_id, 'clean id');
+        $this->assertSame('T import name', $rows[0]->name);
+        $this->assertSame($phone, $rows[0]->phone_number, 'phone without the plus');
+
+        // the same member again, typed either way, is not added twice
+        $import->collection(collect([collect([$newId, 'T import name', $phone]), collect(['00' . $newId, 'T import name', $phone])]));
+        $this->assertSame(1, DB::table('app_users')->whereRaw("TRIM(LEADING '0' FROM member_id) = ?", [$newId])->count());
+    }
 }
