@@ -186,6 +186,20 @@ class FcmPushTest extends CouncilTestCase
         $this->assertSame('ar', DB::table('app_users')->where('id', $id)->value('push_language'));
     }
 
+    public function test_the_phone_language_wins_over_the_app_language_header(): void
+    {
+        // the app is always English (Language: en); a phone set to Arabic sends push_language=ar -> Arabic pushes
+        $id = $this->makeAppUser('T push phone lang', '5602000009', ['push_language' => null]);
+        $user = $this->partialUser($id);
+        $this->assertTrue(PushRegistration::apply($user, $this->registration(['fcm_token' => 'phone-lang-token', 'push_language' => 'ar'], 'en')));
+        $user->save();
+        $this->assertSame('ar', DB::table('app_users')->where('id', $id)->value('push_language'));
+
+        // an unknown phone language is ignored, nothing changes
+        $user = $this->partialUser($id);
+        $this->assertFalse(PushRegistration::apply($user, $this->registration(['fcm_token' => 'phone-lang-token', 'push_language' => 'fr'], 'en')));
+    }
+
     public function test_an_old_app_sends_nothing_new_and_is_left_alone(): void
     {
         $id = $this->makeAppUser('T push old', '5602000003', ['player_id' => '11111111-2222-3333-4444-555555555556']);

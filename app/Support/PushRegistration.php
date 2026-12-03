@@ -9,8 +9,9 @@ use Illuminate\Http\Request;
 //   fcm_token     the phone's Firebase token. Saved only for a logged-in member (Home refresh), never at sign-in, so
 //                 nobody can attach a phone to a member they have not proven to be.
 //   push_optout   the member switched notifications off in Settings: both push ids are cleared.
-// The language comes from the `Language` header the app sends with every request ('ar' / 'en'); Firebase does not choose
-// the Arabic or English text by itself, so the server stores it next to the token.
+//   push_language the PHONE's language ('ar' / 'en'), so a member with an Arabic phone gets the Arabic text, as with
+//                 OneSignal. Without it, the `Language` header the app sends with every request is used. Firebase does
+//                 not choose the Arabic or English text by itself, so the server stores it next to the token.
 // Old app versions send neither field: this class then does nothing and never touches the new columns.
 // Returns true when the account changed (the caller saves it).
 class PushRegistration
@@ -58,7 +59,9 @@ class PushRegistration
             $changed = true;
         }
 
-        $language = strtolower(substr(trim((string) ($request->header('Language') ?: $request->input('push_language', ''))), 0, 2));
+        // the phone's own language first (what OneSignal used; the app sends it as push_language from 2026-12-03),
+        // then the app's Language header (always 'en' today: the app has no language choice)
+        $language = strtolower(substr(trim((string) ($request->input('push_language') ?: $request->header('Language', ''))), 0, 2));
         if (in_array($language, ['ar', 'en'], true) && $language !== $user->push_language) {
             $user->push_language = $language;
             $changed = true;
