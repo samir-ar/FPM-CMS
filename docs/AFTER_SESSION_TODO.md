@@ -16,3 +16,5 @@ Owner decided to leave these until after the session.
 11. **"Apple is published" checklist** for iOS 4.4.23, if it still applies (see memory `project_apple_published_checklist`).
 
 **Order the owner works in (pasted list, 3 December):** Right now: 1 backup results and check (item 7 first half), 2 delete results A or B (item 7 second half), 3 council settings (items 5 + 9), 4 private files (item 10). This week: 5 leading-zero fix (item 1: on staging since 2 Dec), 6 production restart (item 6), 7 server size (item 2). Later: 8 Firebase (item 4: WORKS ON STAGING 3 Dec), 9 store screenshots (item 3), 10 Apple checklist (item 11). Plus item 8 (Push results page) added 3 Dec.
+
+**3 December, owner decision: points 1 and 2 (backup, then delete the council results = item 7) are POSTPONED about 2 weeks (around 17 December).** The owner keeps the results as the record until the election is closed. Do not raise them again before then; nothing is backed up or deleted now.
