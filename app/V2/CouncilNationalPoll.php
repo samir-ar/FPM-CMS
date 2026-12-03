@@ -16,6 +16,27 @@ class CouncilNationalPoll extends Model
         return $this->closes_at && \Carbon\Carbon::parse($this->closes_at)->isPast();
     }
 
+    // The moment voting starts (null = open as soon as the poll is published). Before it the poll is shown in the
+    // app with the start time, but nobody can vote.
+    public function isNotOpenYet(): bool
+    {
+        return $this->opens_at && \Carbon\Carbon::parse($this->opens_at)->isFuture();
+    }
+
+    public function opensAtIso(): ?string
+    {
+        return $this->opens_at ? \Carbon\Carbon::parse($this->opens_at)->toIso8601String() : null;
+    }
+
+    // The line the app shows under the poll name before voting starts, e.g. "يبدأ التصويت الساعة 15:00"
+    // (with the date when it is not today).
+    public function opensAtMessage(): string
+    {
+        $at = \Carbon\Carbon::parse($this->opens_at);
+
+        return 'يبدأ التصويت ' . ($at->isToday() ? '' : 'في ' . $at->format('d/m') . ' ') . 'الساعة ' . $at->format('H:i');
+    }
+
     public function closesAtIso(): ?string
     {
         return $this->closes_at ? \Carbon\Carbon::parse($this->closes_at)->toIso8601String() : null;
@@ -25,6 +46,7 @@ class CouncilNationalPoll extends Model
         return [
             'id' => $this->id,
             'title'=> $this->title,
+            'opens_at' => $this->opensAtIso(),
             'closes_at' => $this->closesAtIso(),
             'questions' => $this->questions
             ];

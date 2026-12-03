@@ -361,7 +361,7 @@ class CouncilVotingTest extends CouncilTestCase
         $this->assertNotNull($row, 'it stays visible until the admin unpublishes it');
         $this->assertTrue($row['closed']);
         $this->assertFalse($row['can_i_vote']);
-        $this->assertSame('التصويت غير متاح حالياً', $row['message']);
+        $this->assertSame('انتهى التصويت', $row['message']);
 
         [, $opened] = $this->api('getLatestNationalCouncilPoll', $this->user, ['poll_id' => $this->poll]);
         $this->assertArrayNotHasKey('questions', $opened);
@@ -402,5 +402,55 @@ class CouncilVotingTest extends CouncilTestCase
         $row = collect($list['polls'])->firstWhere('id', $this->poll);
         $this->assertTrue($row['can_i_vote']);
         $this->assertNull($row['closes_at']);
+    }
+
+    // ---- start time (opens_at, 2026-12-03) ----
+
+    public function test_a_published_poll_before_its_start_time_is_listed_with_the_start_time_but_cannot_be_opened_or_voted()
+    {
+        $at = now()->addHours(2)->setSecond(0);
+        DB::table('council_national_polls')->where('id', $this->poll)->update(['opens_at' => $at]);
+
+        [, $list] = $this->api('listNationalCouncilPolls', $this->user);
+        $row = collect($list['polls'])->firstWhere('id', $this->poll);
+        $this->assertNotNull($row, 'it shows in the app as soon as it is published');
+        $this->assertTrue($row['not_open_yet']);
+        $this->assertFalse($row['closed'], 'not started is not closed');
+        $this->assertFalse($row['voted'], 'and never "you voted"');
+        $this->assertFalse($row['can_i_vote']);
+        $this->assertStringContainsString('يبدأ التصويت', $row['message']);
+        $this->assertStringContainsString($at->format('H:i'), $row['message']);
+
+        [, $opened] = $this->api('getLatestNationalCouncilPoll', $this->user, ['poll_id' => $this->poll]);
+        $this->assertArrayNotHasKey('questions', $opened);
+
+        $this->fullVote($this->user);
+        $this->assertSame(0, $this->votes($this->poll), 'the server refuses a vote before the start time');
+
+        $req = Request::create('/api/v2/x', 'POST');
+        $req->merge(['user' => AppUser::withTrashed()->find($this->user)]);
+        $this->assertSame(404, app(ApiController::class)->canIVoteToNationalCouncilPoll($req, app(ApiRepository::class)), 'older builds: not available yet');
+    }
+
+    public function test_once_the_start_time_has_passed_the_poll_is_open_and_can_be_voted()
+    {
+        DB::table('council_national_polls')->where('id', $this->poll)->update(['opens_at' => now()->subMinute(), 'closes_at' => now()->addHour()]);
+
+        [, $list] = $this->api('listNationalCouncilPolls', $this->user);
+        $row = collect($list['polls'])->firstWhere('id', $this->poll);
+        $this->assertTrue($row['can_i_vote']);
+        $this->assertFalse($row['not_open_yet']);
+        $this->assertSame('يمكنك التصويت', $row['message']);
+        $this->assertTrue($this->ok($this->fullVote($this->user)[1]));
+    }
+
+    public function test_a_start_time_on_another_day_shows_the_date_too()
+    {
+        $at = now()->addDays(2)->setTime(15, 0);
+        DB::table('council_national_polls')->where('id', $this->poll)->update(['opens_at' => $at]);
+
+        [, $list] = $this->api('listNationalCouncilPolls', $this->user);
+        $row = collect($list['polls'])->firstWhere('id', $this->poll);
+        $this->assertSame('يبدأ التصويت في ' . $at->format('d/m') . ' الساعة 15:00', $row['message']);
     }
 }

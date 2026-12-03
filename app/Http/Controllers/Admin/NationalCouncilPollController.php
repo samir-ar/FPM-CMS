@@ -56,14 +56,21 @@ class NationalCouncilPollController extends Controller
                         "<a href='{$url}' class='btn btn-xs btn-success' style='margin-left:6px;' onclick=\"return confirm('Publish this poll now? Members will be able to see and vote in it.');\">Publish</a>";
                 })
 
+                // start and end of voting, saved together by one Save button (opens_at added 2026-12-03)
                 ->addColumn('closes', function($row){
+                    $opens = $row->opens_at ? \Carbon\Carbon::parse($row->opens_at)->format('Y-m-d\TH:i') : '';
                     $value = $row->closes_at ? \Carbon\Carbon::parse($row->closes_at)->format('Y-m-d\TH:i') : '';
                     $closed = $row->closes_at && \Carbon\Carbon::parse($row->closes_at)->isPast();
+                    $notYet = !$closed && $row->opens_at && \Carbon\Carbon::parse($row->opens_at)->isFuture();
 
                     return "<div style='display:flex; gap:6px; align-items:center;'>".
-                        "<input type='datetime-local' class='form-control poll-closes-at-input' style='width:200px' value='{$value}' data-id='{$row->id}'>".
+                        "<div>".
+                        "<div style='display:flex; gap:4px; align-items:center; margin-bottom:4px;'><span style='width:48px'>Opens</span><input type='datetime-local' class='form-control poll-opens-at-input' style='width:200px' value='{$opens}' data-id='{$row->id}'></div>".
+                        "<div style='display:flex; gap:4px; align-items:center;'><span style='width:48px'>Closes</span><input type='datetime-local' class='form-control poll-closes-at-input' style='width:200px' value='{$value}' data-id='{$row->id}'></div>".
+                        "</div>".
                         "<button class='btn btn-primary btn-sm save-poll-closes-at-btn' data-id='{$row->id}'>Save</button>".
                         ($closed ? "<span class='label label-danger'>closed</span>" : '').
+                        ($notYet ? "<span class='label label-info'>not started</span>" : '').
                         "</div>";
                 })
 
@@ -102,7 +109,7 @@ class NationalCouncilPollController extends Controller
             'table_title' => '',
             'slug'		=> 'national-council-poll',
             'custom_btn' => "<a href='" . route('admin.national-council-poll.create') ."' class='btn btn-primary'>Add National Council Poll</a> <a href='" . route('admin.national-council-poll.results-overview') ."' class='btn btn-default' style='margin-left:6px;'>Results of several polls</a>",
-            'headers'	=> ['id', 'Title', 'Publish','Closes at','Show on results page','questions','Creation Date','Action'],
+            'headers'	=> ['id', 'Title', 'Publish','Voting time (opens / closes)','Show on results page','questions','Creation Date','Action'],
             // the version number makes browsers fetch the new script after a change instead of keeping an old cached copy
             'scripts' => ['/js/council-poll-list.js?v=' . (filemtime(public_path('js/council-poll-list.js')) ?: 1)],
             'action' => route('admin.national-council-poll.index'),
@@ -145,6 +152,7 @@ class NationalCouncilPollController extends Controller
                         // (0 when unpublished), so ticking Publish sent "0" and the poll stayed unpublished
                         $this->drawHtml('checkbox', 'Publish', 'is_published', $poll->is_published, '1', '', 'col-md-6'),
                         $this->drawHtml('select-box', 'Council meeting (optional)', 'meeting_id', (string) $poll->meeting_id, $this->meetingOptions(), null, 'col-md-6'),
+                        $this->drawHtml('date-time-picker', 'Opens at (optional; the poll shows in the app once published, but nobody can vote before this time)', 'opens_at', $poll->opens_at ? \Carbon\Carbon::parse($poll->opens_at)->format('Y-m-d\TH:i') : '', null, '', 'col-md-6'),
                         $this->drawHtml('date-time-picker', 'Closes at (optional; after this time the poll shows as closed in the app and nobody can vote)', 'closes_at', $poll->closes_at ? \Carbon\Carbon::parse($poll->closes_at)->format('Y-m-d\TH:i') : '', null, '', 'col-md-6'),
                         $this->drawHtml('number', 'Number of winners (seats) - on a tie in weight the older candidate wins', 'winners', $poll->winners, null, '1', 'col-md-6'),
                            ],
@@ -194,6 +202,7 @@ class NationalCouncilPollController extends Controller
                             $this->drawHtml('small_text', 'Title', 'title', '', null, '', 'col-md-6 required'),
                             $this->drawHtml('checkbox', 'Publish', 'is_published', null, '1', '', 'col-md-6'),
                             $this->drawHtml('select-box', 'Council meeting (optional)', 'meeting_id', '', $this->meetingOptions(), null, 'col-md-6'),
+                            $this->drawHtml('date-time-picker', 'Opens at (optional; the poll shows in the app once published, but nobody can vote before this time)', 'opens_at', '', null, '', 'col-md-6'),
                             $this->drawHtml('date-time-picker', 'Closes at (optional; after this time the poll shows as closed in the app and nobody can vote)', 'closes_at', '', null, '', 'col-md-6'),
                             $this->drawHtml('number', 'Number of winners (seats) - on a tie in weight the older candidate wins', 'winners', '', null, '1', 'col-md-6'),
                             $this->drawHtml('checkbox', 'Load the voter list from the council roster', 'from_roster', null, '1', '', 'col-md-6'),
@@ -341,20 +350,43 @@ HTML;
         return $html;
     }
 
-    // Save the closing time of one poll from the polls list (empty = no closing time).
+    // Save the voting time of one poll from the polls list: closing time, and the start time when sent
+    // (empty = none). The start must be before the end.
     public function updateClosesAt(Request $request, $id)
     {
-        $request->validate(['closes_at' => 'nullable|date']);
+        $request->validate(['closes_at' => 'nullable|date', 'opens_at' => 'nullable|date']);
 
         $poll = CouncilNationalPoll::find($id);
         if (!$poll) {
             return response()->json(['message' => 'Poll not found'], 404);
         }
 
-        $poll->closes_at = $request->closes_at ? \Carbon\Carbon::parse($request->closes_at)->toDateTimeString() : null;
+        $opens = $request->has('opens_at') ? $this->dateTimeFrom($request->opens_at) : $poll->opens_at;
+        $closes = $this->dateTimeFrom($request->closes_at);
+        if ($error = $this->votingTimeError($opens, $closes)) {
+            return response()->json(['message' => $error], 422);
+        }
+
+        $poll->opens_at = $opens;
+        $poll->closes_at = $closes;
         $poll->save();
 
-        return response()->json(['message' => 'Closing time updated']);
+        return response()->json(['message' => 'Voting time updated']);
+    }
+
+    private function dateTimeFrom($value): ?string
+    {
+        return $value ? \Carbon\Carbon::parse($value)->toDateTimeString() : null;
+    }
+
+    // null when fine, else the reason (start and end of voting the wrong way round)
+    private function votingTimeError($opens, $closes): ?string
+    {
+        if ($opens && $closes && \Carbon\Carbon::parse($opens)->gte(\Carbon\Carbon::parse($closes))) {
+            return 'The start time (Opens at) must be before the closing time (Closes at).';
+        }
+
+        return null;
     }
 
     // The tick "Show on results page" of one poll (saved by a click in the polls list).
@@ -402,9 +434,14 @@ HTML;
         ]);
         $poll = CouncilNationalPoll::find($id);
 
+        if ($error = $this->votingTimeError($this->dateTimeFrom($request->opens_at), $this->dateTimeFrom($request->closes_at))) {
+            return redirect()->back()->withErrors(['opens_at' => $error])->withInput();
+        }
+
         $poll->is_published = (request('is_published'))?true:false;
         $poll->title  = $request->title;
         $poll->meeting_id = $request->meeting_id ?: null;
+        $poll->opens_at = $this->dateTimeFrom($request->opens_at);
         $poll->closes_at = $request->closes_at ? \Carbon\Carbon::parse($request->closes_at)->toDateTimeString() : null;
         $poll->winners = $this->winnersFrom($request);
         $poll->save();
@@ -434,6 +471,10 @@ HTML;
             'excel' => 'nullable|mimes:xlsx,csv,xls'
         ]);
 
+        if ($error = $this->votingTimeError($this->dateTimeFrom($request->opens_at), $this->dateTimeFrom($request->closes_at))) {
+            return redirect()->back()->withErrors(['opens_at' => $error])->withInput();
+        }
+
         try {
             // Wrapped in one transaction — if the voters file is invalid,
             // the poll creation itself rolls back too, instead of leaving
@@ -443,6 +484,7 @@ HTML;
                 $poll->is_published = (request('is_published'))?true:false;
                 $poll->title  = $request->title;
                 $poll->meeting_id = $request->meeting_id ?: null;
+                $poll->opens_at = $this->dateTimeFrom($request->opens_at);
                 $poll->closes_at = $request->closes_at ? \Carbon\Carbon::parse($request->closes_at)->toDateTimeString() : null;
                 $poll->winners = $this->winnersFrom($request);
                 $poll->save();

@@ -979,6 +979,8 @@ class ApiController extends Controller
 
         // older app builds only know "a poll to vote in or not": a closed poll is simply not available to them
         if ($poll->isClosed()) return 404;
+        // nor is one whose voting has not started yet (opens_at)
+        if ($poll->isNotOpenYet()) return 404;
 
         //Check if the member has voted or not
         $voted = $this->nationalCouncilVoteExists($poll->id, $user);
@@ -1003,18 +1005,23 @@ class ApiController extends Controller
         $polls = $apiRepository->getNationalCouncilPolls($user)->map(function ($poll) use ($user) {
             $voted = $this->nationalCouncilVoteExists($poll->id, $user);
             $closed = $poll->isClosed();
+            // published, but voting has not started yet (opens_at, added 2026-12-03): shown, cannot be opened
+            $notOpenYet = !$closed && $poll->isNotOpenYet();
 
             return [
                 'id' => $poll->id,
                 'title' => $poll->title,
+                'opens_at' => $poll->opensAtIso(),
                 'closes_at' => $poll->closesAtIso(),
                 'closed' => $closed,
+                'not_open_yet' => $notOpenYet,
                 // a closed poll stays in the list (marked closed) until it is unpublished, but cannot be opened
-                'can_i_vote' => !$voted && !$closed,
+                'can_i_vote' => !$voted && !$closed && !$notOpenYet,
                 'voted' => $voted,
-                // the app shows this line as it is under the poll name. "Not available" covers both before voting
-                // opens (the poll published with a past closing time) and after it really ends.
-                'message' => $voted ? 'تم تسجيل صوتك، شكراً لمشاركتك' : ($closed ? 'التصويت غير متاح حالياً' : 'يمكنك التصويت'),
+                // the app shows this line as it is under the poll name (so a new wording needs no app build)
+                'message' => $voted
+                    ? 'تم تسجيل صوتك، شكراً لمشاركتك'
+                    : ($closed ? 'انتهى التصويت' : ($notOpenYet ? $poll->opensAtMessage() : 'يمكنك التصويت')),
             ];
         })->values();
 
@@ -1037,6 +1044,9 @@ class ApiController extends Controller
             }
             if ($poll->isClosed()) {
                 return $this->api_error_response('poll_closed', 101, 'انتهى وقت التصويت');
+            }
+            if ($poll->isNotOpenYet()) {
+                return $this->api_error_response('poll_not_open', 101, $poll->opensAtMessage());
             }
 
             return response()->json($poll->format());
@@ -1089,6 +1099,10 @@ class ApiController extends Controller
         // The closing time is enforced here, by the server, not by the app's countdown: after it nobody can vote.
         if ($poll->isClosed()) {
             return $this->api_error_response('poll_closed', 101, 'انتهى وقت التصويت');
+        }
+        // and the start time: before it nobody can vote, whatever the app shows
+        if ($poll->isNotOpenYet()) {
+            return $this->api_error_response('poll_not_open', 101, $poll->opensAtMessage());
         }
 
         if ($this->nationalCouncilVoteExists($poll->id, $user)) {

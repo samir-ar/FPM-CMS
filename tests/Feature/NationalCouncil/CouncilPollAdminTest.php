@@ -281,6 +281,41 @@ class CouncilPollAdminTest extends CouncilTestCase
         $this->assertSame((string) $pick, DB::table('answer_council_national_polls')->where('id', $answers[0]->id)->value('member_id'));
     }
 
+    public function test_the_start_time_is_set_on_the_forms_and_inline_and_must_be_before_the_closing_time()
+    {
+        $poll = $this->pollFromRoster();
+        $this->actingAs($this->adminUser(), 'admin');
+
+        $this->get(route('admin.national-council-poll.create', [], false))->assertOk()->assertSee('name="opens_at"', false);
+        $this->get(route('admin.national-council-poll.edit', $poll->id, false))->assertOk()->assertSee('name="opens_at"', false);
+
+        $this->put(route('admin.national-council-poll.update', $poll->id, false), ['title' => 'T election', 'opens_at' => '2030-01-02 15:00:00', 'closes_at' => '2030-01-02 16:00:00'])->assertRedirect();
+        $this->assertSame('2030-01-02 15:00:00', (string) DB::table('council_national_polls')->where('id', $poll->id)->value('opens_at'));
+
+        // wrong way round: refused, nothing changed
+        $this->put(route('admin.national-council-poll.update', $poll->id, false), ['title' => 'T election', 'opens_at' => '2030-01-02 17:00:00', 'closes_at' => '2030-01-02 16:00:00'])->assertSessionHasErrors('opens_at');
+        $this->assertSame('2030-01-02 15:00:00', (string) DB::table('council_national_polls')->where('id', $poll->id)->value('opens_at'));
+
+        $this->post(route('admin.national-council-poll.store', [], false), ['title' => 'T with start', 'opens_at' => '2030-03-04 09:00:00'])->assertRedirect();
+        $this->assertSame('2030-03-04 09:00:00', (string) DB::table('council_national_polls')->where('title', 'T with start')->value('opens_at'));
+
+        // inline from the list: both saved together; wrong way round refused with the reason
+        $url = route('admin.national-council-poll.closes-at', $poll->id, false);
+        $this->postJson($url, ['opens_at' => '2030-05-06T08:00', 'closes_at' => '2030-05-06T09:00'])->assertOk();
+        $this->assertSame('2030-05-06 08:00:00', (string) DB::table('council_national_polls')->where('id', $poll->id)->value('opens_at'));
+        $this->postJson($url, ['opens_at' => '2030-05-06T10:00', 'closes_at' => '2030-05-06T09:00'])->assertStatus(422)->assertJsonFragment(['message' => 'The start time (Opens at) must be before the closing time (Closes at).']);
+        // an old page that sends only the closing time keeps the start time
+        $this->postJson($url, ['closes_at' => '2030-05-06T11:00'])->assertOk();
+        $this->assertSame('2030-05-06 08:00:00', (string) DB::table('council_national_polls')->where('id', $poll->id)->value('opens_at'));
+        $this->postJson($url, ['opens_at' => '', 'closes_at' => ''])->assertOk();
+        $this->assertNull(DB::table('council_national_polls')->where('id', $poll->id)->value('opens_at'));
+
+        DB::table('council_national_polls')->where('id', $poll->id)->update(['opens_at' => now()->addHour(), 'closes_at' => null]);
+        $row = collect($this->getJson(route('admin.national-council-poll.index', [], false), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->json('data'))->firstWhere('id', $poll->id);
+        $this->assertStringContainsString('poll-opens-at-input', $row['closes']);
+        $this->assertStringContainsString('not started', $row['closes']);
+    }
+
     public function test_the_closing_time_is_set_on_the_forms_and_inline_from_the_polls_list()
     {
         $poll = $this->pollFromRoster();
