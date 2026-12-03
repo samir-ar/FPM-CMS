@@ -306,7 +306,8 @@ class ApiController extends Controller
         imagedestroy($dst);
 
         $encoded = base64_encode($jpeg);
-        \App\V2\AppUser::where('id', $request->user->id)->update(['custom_image' => $encoded]);
+        // a new photo must be approved again on the CMS "Uploaded photos" page (photo_status back to 0)
+        \App\V2\AppUser::where('id', $request->user->id)->update(['custom_image' => $encoded, 'photo_status' => 0]);
 
         return response()->json(['image' => $encoded]);
     }
@@ -315,7 +316,7 @@ class ApiController extends Controller
     public function removeProfilePhoto(Request $request)
     {
         $id = $request->user->id;
-        \App\V2\AppUser::where('id', $id)->update(['custom_image' => null]);
+        \App\V2\AppUser::where('id', $id)->update(['custom_image' => null, 'photo_status' => 0]);
 
         return response()->json(['image' => \App\V2\AppUser::where('id', $id)->value('image')]);
     }
@@ -3233,6 +3234,7 @@ class ApiController extends Controller
             $user->token = null;
             $user->image = null;
             $user->custom_image = null;
+            $user->photo_status = 0;
             $user->phone_number = null;
             $user->member_id = null;
             $user->name = "Deleted Account";

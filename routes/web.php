@@ -287,6 +287,11 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::delete('council-roster/{id}', 'CouncilRosterController@destroy')->name('council-roster.destroy')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
 
     // the only page of a display account: links to the live attendance, live voting and results screens
+    // "Uploaded photos": member photos uploaded in the app, to approve for TWH (2026-12-03)
+    Route::get('member-photos', 'MemberPhotosController@index')->name('member-photos.index')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
+    Route::get('member-photos/{id}/uploaded', 'MemberPhotosController@uploaded')->name('member-photos.uploaded')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
+    Route::get('member-photos/party/{memberId}', 'MemberPhotosController@party')->name('member-photos.party')->where('memberId', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
+    Route::post('member-photos/{id}/approve', 'MemberPhotosController@approve')->name('member-photos.approve')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'full'));
     Route::get('council-screens', 'CouncilScreensController@index')->name('council-screens.index')->middleware(pagePermByUrl('admin.council-screens.index', 'view'));
     Route::get('council-meetings', 'CouncilMeetingsController@index')->name('council-meetings.index')->middleware(pagePermByUrl('admin.council-meetings.index', 'view'));
     Route::get('council-meetings/create', 'CouncilMeetingsController@create')->name('council-meetings.create')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
