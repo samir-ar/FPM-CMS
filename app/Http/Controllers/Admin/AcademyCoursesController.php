@@ -149,6 +149,7 @@ class AcademyCoursesController extends Controller
                     'input' => $input,
                     'options' => $input === 'dropdown' ? implode("\n", array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) ($row['options'] ?? '')) ?: [])))) : null,
                     'required' => !empty($row['required']),
+                    'is_active' => !empty($row['active']),
                     'sort_order' => $order,
                 ])->save();
             }

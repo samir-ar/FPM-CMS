@@ -43,9 +43,9 @@ class AcademyTest extends CouncilTestCase
             'image' => UploadedFile::fake()->image('brochure.jpg', 800, 600),
             'info' => [['label' => 'Trainer', 'value' => 'Dr. X'], ['label' => '', 'value' => '']],
             'items' => [
-                ['label' => 'Profession', 'input' => 'text', 'required' => 1],
-                ['label' => 'Level', 'input' => 'dropdown', 'options' => "Beginner\nAdvanced"],
-                ['label' => 'CV', 'input' => 'file'],
+                ['label' => 'Profession', 'input' => 'text', 'required' => 1, 'active' => 1],
+                ['label' => 'Level', 'input' => 'dropdown', 'options' => "Beginner\nAdvanced", 'active' => 1],
+                ['label' => 'CV', 'input' => 'file', 'active' => 1],
             ],
         ]);
 
@@ -191,5 +191,33 @@ class AcademyTest extends CouncilTestCase
         $this->assertNotContains($c->id, array_column($list['courses'], 'id'));
         $this->assertSame(1, AcademyRegistration::where('course_id', $c->id)->count());
         $this->get(route('admin.academy-registrations.index', $c->id, false))->assertOk()->assertSee('T Keep');
+    }
+
+    public function test_a_hidden_question_is_not_asked_but_its_old_answers_stay_in_the_cms()
+    {
+        $c = $this->cmsCourse(['notify_emails' => '']);
+        $me = $this->makeAppUser('T Hidden Q', '99900000076');
+        [$prof, $level, $cv] = $c->formItems->pluck('key')->all();
+        $this->api('register', ['course_id' => $c->id, $prof => 'Teacher'], $me, [$cv => UploadedFile::fake()->create('cv.pdf', 50, 'application/pdf')]);
+        $r = AcademyRegistration::where('course_id', $c->id)->firstOrFail();
+
+        // hide the CV and make Profession optional, from the CMS form
+        $items = $c->formItems->map(fn ($i) => ['id' => $i->id, 'label' => $i->label, 'input' => $i->input, 'options' => $i->options,
+            'required' => $i->key === $prof ? 0 : (int) $i->required, 'active' => $i->key === $cv ? 0 : 1])->all();
+        $this->post(route('admin.academy-courses.update', $c->id, false), ['title' => $c->title, 'audience' => 'all', 'is_published' => 1, 'items' => $items])->assertRedirect();
+        $this->assertFalse((bool) $c->formItems()->where('key', $cv)->value('is_active'));
+
+        [, $one] = $this->api('course', ['course_id' => $c->id]);
+        $this->assertNotContains($cv, array_column($one['form'], 'key'), 'the app no longer asks for the CV');
+        $this->assertFalse(collect($one['form'])->firstWhere('key', $prof)['required']);
+
+        // the CV already sent is still listed and downloadable
+        $this->get(route('admin.academy-registrations.index', $c->id, false))->assertOk()->assertSee('cv.pdf');
+        $this->get(route('admin.academy-registrations.file', [$r->id, $cv], false))->assertOk();
+
+        // a new registration without profession or CV now goes through
+        $other = $this->makeAppUser('T Hidden Q2', '99900000077');
+        [, $ok] = $this->api('register', ['course_id' => $c->id], $other);
+        $this->assertTrue($ok['success'] ?? false, json_encode($ok));
     }
 }

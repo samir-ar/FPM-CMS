@@ -10,7 +10,7 @@ class AcademyFormItem extends Model
 {
     protected $table = 'academy_form_items';
     protected $guarded = ['id'];
-    protected $casts = ['required' => 'boolean'];
+    protected $casts = ['required' => 'boolean', 'is_active' => 'boolean'];
 
     const INPUTS = ['text' => 'Short text', 'textarea' => 'Long text', 'dropdown' => 'Pick from a list', 'file' => 'File upload (PDF, Word or picture)'];
 

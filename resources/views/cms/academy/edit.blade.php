@@ -12,7 +12,7 @@
     $old = fn ($k, $v) => old($k, $v);
     $dt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('Y-m-d\TH:i') : '';
     $info = old('info', $course->exists ? $course->infoLines() : []);
-    $rows = old('items', $items->map(fn ($i) => ['id' => $i->id, 'label' => $i->label, 'hint' => $i->hint, 'input' => $i->input, 'options' => $i->options, 'required' => $i->required])->all());
+    $rows = old('items', $items->map(fn ($i) => ['id' => $i->id, 'label' => $i->label, 'hint' => $i->hint, 'input' => $i->input, 'options' => $i->options, 'required' => $i->required, 'active' => $i->is_active])->all());
 @endphp
 <form method="post" enctype="multipart/form-data" id="courseForm"
       action="{{ $course->exists ? route('admin.academy-courses.update', $course->id) : route('admin.academy-courses.store') }}">
@@ -79,9 +79,9 @@
         {{-- 3. registration questions --}}
         <div class="box box-default">
             <div class="box-header with-border"><h3 class="box-title">Registration form: extra questions</h3>
-                <div class="ac-help">A member's name, member id and phone are filled in automatically. A guest gives a name and phone (confirmed with a code), e-mail, district and town. Add here any question you want them to answer too.</div></div>
+                <div class="ac-help">A member's name, member id and phone are filled in automatically. A guest gives a name and phone (confirmed with a code), e-mail, district and town. Add here any question you want them to answer too. <b>Required</b> = they cannot register without it. <b>Show</b> unticked = hidden in the app; answers and files already sent are kept. The bin deletes the question.</div></div>
             <div class="box-body no-padding">
-                <table class="table table-bordered ac-rows" style="margin:0"><thead><tr><th>Question</th><th style="width:34%">Type</th><th style="width:80px">Required</th><th style="width:110px"></th></tr></thead>
+                <table class="table table-bordered ac-rows" style="margin:0"><thead><tr><th>Question</th><th style="width:30%">Type</th><th style="width:75px">Required</th><th style="width:65px">Show</th><th style="width:110px"></th></tr></thead>
                     <tbody id="itemsBody">
                     @foreach ($rows as $r)
                         @include('cms.academy.question_row', ['r' => $r, 'inputs' => $inputs])

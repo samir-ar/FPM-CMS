@@ -24,6 +24,12 @@ class AcademyCourse extends Model
         return $this->hasMany(AcademyFormItem::class, 'course_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    // what the app asks: the questions not hidden in the CMS
+    public function activeFormItems()
+    {
+        return $this->formItems()->where('is_active', true);
+    }
+
     public function registrations()
     {
         return $this->hasMany(AcademyRegistration::class, 'course_id');

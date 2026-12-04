@@ -109,7 +109,7 @@ class AcademyController extends Controller
             'info' => $course->infoLines(),
             'pdf' => $this->fileUrl($course, 'pdf'),
             'pdf_name' => $course->pdf_name,
-            'form' => $course->formItems->map(fn (AcademyFormItem $i) => $i->toApi())->values(),
+            'form' => $course->activeFormItems()->get()->map(fn (AcademyFormItem $i) => $i->toApi())->values(),
         ]);
     }
 
@@ -210,7 +210,8 @@ class AcademyController extends Controller
             }
         }
 
-        $items = $course->formItems;
+        // only the questions shown in the app are asked (a hidden one is not checked or saved)
+        $items = $course->activeFormItems()->get();
         $rules = [];
         $names = ['full_name' => 'الاسم', 'email' => 'البريد الإلكتروني', 'district' => 'القضاء', 'town' => 'البلدة'];
         foreach ($items as $i) {
