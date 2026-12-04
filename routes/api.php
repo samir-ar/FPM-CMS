@@ -27,6 +27,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
     Route::post('social-links', 'CommunityController@getSocialLinks');
     Route::get('image-proxy', 'CommunityController@imageProxy');
     Route::get('member-photo/{memberId}', 'ApiController@getMemberPhoto');
+    // FPM Academy brochure picture / PDF of a published course (public, like any brochure)
+    Route::get('academy-file/{id}/{kind}', 'AcademyController@file')->where(['id' => '[0-9]+', 'kind' => 'image|pdf']);
 
     Route::group(['middleware' => ['my-auth-v2', 'fpm-auth']], function () {
         Route::post('my-profile', 'ApiController@myProfile');
@@ -159,6 +161,12 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('talent-guest-send-code', 'TalentController@guestSendCode');
         Route::post('talent-guest-verify', 'TalentController@guestVerify');
         Route::post('talent-submit', 'TalentController@submit');
+        // FPM Academy (2026-12-04): members AND guests
+        Route::post('academy-courses', 'AcademyController@courses');
+        Route::post('academy-course', 'AcademyController@course');
+        Route::post('academy-guest-send-code', 'AcademyController@guestSendCode');
+        Route::post('academy-guest-verify', 'AcademyController@guestVerify');
+        Route::post('academy-register', 'AcademyController@register');
         // (i-pay / e-bill removed 2026-11-23: old donation / bill payment endpoints, never called by the app, open to anyone, gateway pages fail)
         Route::post('news', 'ApiController@getNews');
         Route::post('paginated-news', 'ApiController@getNewsWithPagination')->name('api.news.paginated');

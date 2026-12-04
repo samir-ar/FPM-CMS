@@ -287,6 +287,18 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::delete('council-roster/{id}', 'CouncilRosterController@destroy')->name('council-roster.destroy')->middleware(pagePermByUrl('admin.council-meetings.index', 'full'));
 
     // the only page of a display account: links to the live attendance, live voting and results screens
+    // FPM Academy (2026-12-04): courses, their registration questions, registrations
+    Route::get('academy-courses', 'AcademyCoursesController@index')->name('academy-courses.index')->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
+    Route::get('academy-courses/create', 'AcademyCoursesController@create')->name('academy-courses.create')->middleware(pagePermByUrl('admin.academy-courses.index', 'full'));
+    Route::post('academy-courses', 'AcademyCoursesController@store')->name('academy-courses.store')->middleware(pagePermByUrl('admin.academy-courses.index', 'full'));
+    Route::get('academy-courses/{id}/edit', 'AcademyCoursesController@edit')->name('academy-courses.edit')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
+    Route::post('academy-courses/{id}', 'AcademyCoursesController@update')->name('academy-courses.update')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'full'));
+    Route::post('academy-courses/{id}/delete', 'AcademyCoursesController@destroy')->name('academy-courses.destroy')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'full'));
+    Route::post('academy-courses/{id}/test-email', 'AcademyCoursesController@testEmail')->name('academy-courses.test-email')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'full'));
+    Route::get('academy-courses/{id}/file/{kind}', 'AcademyCoursesController@file')->name('academy-courses.file')->where(['id' => '[0-9]+', 'kind' => 'image|pdf'])->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
+    Route::get('academy-courses/{id}/registrations', 'AcademyCoursesController@registrations')->name('academy-registrations.index')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
+    Route::get('academy-courses/{id}/registrations/export', 'AcademyCoursesController@export')->name('academy-registrations.export')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
+    Route::get('academy-registrations/{id}/file/{key}', 'AcademyCoursesController@registrationFile')->name('academy-registrations.file')->where(['id' => '[0-9]+', 'key' => 'q_[a-z0-9]+'])->middleware(pagePermByUrl('admin.academy-courses.index', 'view'));
     // "Uploaded photos": member photos uploaded in the app, to approve for TWH (2026-12-03)
     Route::get('member-photos', 'MemberPhotosController@index')->name('member-photos.index')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
     Route::get('member-photos/{id}/uploaded', 'MemberPhotosController@uploaded')->name('member-photos.uploaded')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
