@@ -4,7 +4,7 @@ Owner runs every command. Order agreed 2026-12-04: staging tests (done) -> THIS 
 
 Package on the Desktop: `cms_prod_release_20261204.tar.gz`, 135334 bytes, sha256 `ee6b62bb8d007719217cf79c4eef105a9ab6296c91dcaedf904d3269d42fe348`, 46 files (24 new, 22 changed), all identical to staging (checked). Contents: Firebase push (next to OneSignal), council poll start time, Uploaded photos page + `app_users.photo_status`, FPM Academy, leading-zero sign-in fix, app users Excel upload fix, district list without doubles, guest SMS code 2/day, Academy e-mail without member number.
 
-Production state before: code of commit db97a38 (1 December). The held-back migration `2026_11_19_100000` stays held back: migrations below run one by one with `--path`, never a plain `migrate`.
+Production state before: code of commit db97a38 (1 December). Migrations run one by one with `--path`. (`2026_11_19_100000` is already Ran on production since 24 Nov, batch 67: the old 'held back' note in memory was out of date.)
 
 ## Step 1: leading-zero check (read only) - DONE 2026-12-04, all 0
 
@@ -66,7 +66,11 @@ LIST
 [ $bad = 0 ] && echo "FILES-AS-EXPECTED (46)"; grep -E '^(upload_max_filesize|post_max_size)' /etc/php/8.2/fpm/php.ini; echo "FCM lines in .env: $(grep -c '^FCM_' .env)"; php8.2 artisan migrate:status | grep -E '2026_11_19_100000|2026_12_0' ; echo CHECK-DONE
 ```
 
-Wanted: sha256 as above, `FILES-AS-EXPECTED (46)`, no `DIFFERENT` line. The upload limits and the FCM count are for information (Academy brochure PDF up to 20 MB needs `post_max_size` > 20M; FCM 0 is fine for now). The migration list should show the 7 `2026_12_0...` ones and `2026_11_19_100000` as Pending.
+Wanted: sha256 as above, `FILES-AS-EXPECTED (46)`, no `DIFFERENT` line. The upload limits and the FCM count are for information (Academy brochure PDF up to 20 MB needs `post_max_size` > 20M; FCM 0 is fine for now). Before the files are extracted `migrate:status` cannot list the 7 new migrations (their files are not there yet); `2026_11_19_100000` shows Ran.
+
+## Step 2 result (owner, 2026-12-04 ~17:50)
+
+sha256 ee6b62bb... OK, `FILES-AS-EXPECTED (46)`, `FCM lines in .env: 0`, `2026_11_19_100000` Ran [67]. PHP upload limits on production: `upload_max_filesize = 2M`, `post_max_size = 8M` (too small for Academy files: CV 5 MB, brochure picture 8 MB, PDF 20 MB) - to raise as a separate step after the update.
 
 ## Step 3: apply (one && chain)
 
@@ -131,7 +135,7 @@ LIST
 " -X POST https://fpmmobile.com/api/v2/electoral-districts; echo "app errors today: $(grep -h "^\[$(date +%Y-%m-%d)" storage/logs/laravel*.log | grep -c '\.ERROR')"; echo AFTER-DONE
 ```
 
-Wanted: `FILES-UPDATED (46)`, the 7 migrations Ran, `2026_11_19_100000` still Pending.
+Wanted: `FILES-UPDATED (46)`, the 7 `2026_12_0...` migrations Ran.
 
 ## Step 5: Firebase key (later, separate)
 
