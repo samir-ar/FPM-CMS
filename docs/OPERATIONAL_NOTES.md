@@ -1013,3 +1013,5 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - **Academy "registered + full" label: owner test on the emulator PASSED (2026-12-04 ~16:55)** with staging APK 4.4.26+230040145-2026-12-04-1645 (course 1 seats set to 1 by the owner, so it is full). Remaining small staging tests: hide a question (Show tick), guest registration.
 
 - **Staging: owner's own Academy registration deleted (2026-12-04 ~17:00, owner: "remove my registration to test it").** Registration 1 (course 1, member 202400199, no files) removed so he can test the hidden CV question with his own account. Backup `/root/academy_reg_backup_20261204.json` on staging. Course 1 now: seats 2, 0 registered, open.
+
+- **Academy "Show" tick: owner test on staging PASSED (2026-12-04 ~17:05).** CV question unticked in the CMS; the app register form no longer asked for it. Remaining small staging test: guest registration.
