@@ -27,8 +27,8 @@ class AcademyController extends Controller
 
     const GUEST_CODE_TTL = 600;
     const GUEST_TOKEN_TTL = 1800;
-    const GUEST_CODES_PER_DAY = 3;
-    const GUEST_CODES_PER_DEVICE_DAY = 10;
+    const GUEST_CODES_PER_DAY = 2;     // per phone number per day (owner 2026-12-04: only twice)
+    const GUEST_CODES_PER_DEVICE_DAY = 2;   // per phone (device) per day, so other numbers on the same phone do not get round it
     const GUEST_WRONG_TRIES = 5;
     const TEXT_MAX = 4000;
 

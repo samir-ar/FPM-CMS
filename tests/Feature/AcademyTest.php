@@ -156,6 +156,23 @@ class AcademyTest extends CouncilTestCase
         $this->assertSame('96170000001', $r->phone);
     }
 
+    public function test_a_guest_gets_only_two_codes_a_day_per_number_and_per_phone()
+    {
+        $c = $this->cmsCourse(['notify_emails' => '', 'items' => []]);
+        $this->assertEmpty(config('services.sms.username'), 'tests must not have an SMS login');
+        $send = fn ($phone, $hw) => $this->api('guestSendCode', ['course_id' => $c->id, 'phone' => $phone, 'hardware_id' => $hw]);
+
+        $this->assertSame(200, $send('96100000031', 'T-ac-1')[0]);
+        $this->assertSame(200, $send('96100000031', 'T-ac-2')[0]);
+        [$status, $body] = $send('96100000031', 'T-ac-3');
+        $this->assertSame(429, $status, 'a third code for the same number is refused');
+        $this->assertSame('too_many_codes', $body['error']['debugger'] ?? $body['error']['code'] ?? null);
+
+        $this->assertSame(200, $send('96100000032', 'T-ac-same')[0]);
+        $this->assertSame(200, $send('96100000033', 'T-ac-same')[0]);
+        $this->assertSame(429, $send('96100000034', 'T-ac-same')[0], 'a third code from the same phone is refused, whatever the number');
+    }
+
     public function test_registration_follows_the_dates_and_the_seats()
     {
         $c = $this->cmsCourse(['notify_emails' => '', 'items' => []]);

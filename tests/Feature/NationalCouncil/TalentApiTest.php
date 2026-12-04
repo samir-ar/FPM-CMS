@@ -260,11 +260,20 @@ class TalentApiTest extends CouncilTestCase
 
         // a dummy number, and phpunit.xml has no SMS login, so nothing real is sent
         $this->assertEmpty(config('services.sms.username'), 'tests must not have an SMS login');
-        for ($i = 0; $i < 3; $i++) {
+        // only 2 codes a day per number (owner 2026-12-04), even from different phones
+        for ($i = 0; $i < 2; $i++) {
             $this->callTalent('send-code', ['phone' => '96100000001', 'hardware_id' => 'T-hw-' . $i]);
             $this->assertTrue($this->ok(), $this->body);
         }
         $this->callTalent('send-code', ['phone' => '96100000001', 'hardware_id' => 'T-hw-x']);
+        $this->assertSame(429, $this->status);
+
+        // and only 2 a day per phone (device), even with other numbers
+        for ($i = 0; $i < 2; $i++) {
+            $this->callTalent('send-code', ['phone' => '9610000001' . $i, 'hardware_id' => 'T-hw-same']);
+            $this->assertTrue($this->ok(), $this->body);
+        }
+        $this->callTalent('send-code', ['phone' => '96100000019', 'hardware_id' => 'T-hw-same']);
         $this->assertSame(429, $this->status);
     }
 
