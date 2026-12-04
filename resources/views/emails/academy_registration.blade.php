@@ -10,7 +10,7 @@
         <tr><td><b>Course</b></td><td dir="auto">{{ $course ? $course->title : $r->course_id }}</td></tr>
         <tr><td><b>Received</b></td><td>{{ $r->created_at }}</td></tr>
         <tr><td><b>Name</b></td><td dir="auto">{{ $r->name }}</td></tr>
-        <tr><td><b>Who</b></td><td>{{ $r->is_guest ? 'Guest (phone confirmed with a code)' : 'Member ' . $r->member_id }}</td></tr>
+        <tr><td><b>Who</b></td><td>{{ $r->is_guest ? 'Guest (phone confirmed with a code)' : 'Member' }}</td></tr>
         <tr><td><b>Phone</b></td><td dir="ltr">{{ $r->phone }}</td></tr>
         @if ($r->email)<tr><td><b>E-mail</b></td><td>{{ $r->email }}</td></tr>@endif
         @if ($r->district || $r->town)<tr><td><b>District / town</b></td><td dir="auto">{{ trim($r->district . ' / ' . $r->town, ' /') }}</td></tr>@endif

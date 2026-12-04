@@ -132,7 +132,7 @@ class AcademyTest extends CouncilTestCase
         Mail::assertSent(AcademyRegistrationReceived::class, fn ($m) => $m->hasTo('academy@example.com') && $m->registration->id === $r->id);
         $html = (new AcademyRegistrationReceived($r, $c))->render();
         $this->assertStringContainsString('Engineer', $html);
-        $this->assertStringContainsString('99900000072', $html);
+        $this->assertStringNotContainsString('99900000072', $html, 'the e-mail does not send the member number (owner 2026-12-04)');
 
         // the CMS list, the file and the spreadsheet
         $this->get(route('admin.academy-registrations.index', $c->id, false))->assertOk()->assertSee('T Academy Member');
