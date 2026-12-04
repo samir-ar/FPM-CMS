@@ -2281,7 +2281,9 @@ class ApiController extends Controller
     // Returns all electoral districts, for the القضاء dropdown
     public function getElectoralDistricts(Request $request)
     {
-        $districts = \App\V2\ElectoralDistrict::orderBy('name')->get(['id', 'name']);
+        // Only districts that have towns: three joint districts (البقاع الغربي وراشيا, بعلبك والهرمل, مرجعيون وحاصبيا) have a
+        // second row with the same name and no towns, which showed every name twice and gave an empty town list (2026-12-04).
+        $districts = \App\V2\ElectoralDistrict::whereHas('towns')->orderBy('name')->get(['id', 'name']);
 
         return response()->json($districts);
     }
