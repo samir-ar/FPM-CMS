@@ -212,14 +212,19 @@ class NotificationController extends Controller
         }
 
 
+        // The picture's web address. moveFile() returns only the file NAME; the file sits in images/notification_images.
+        // (Until 2026-12-05 the folder was missing from the address: it pointed nowhere, S3 answered 403, and no phone
+        // ever showed a picture sent from this form.)
+        $imageUrl = $image ? $this->storageUrl('images/notification_images/' . $image) : null;
+
         //push notification
         $request->request->add([
             'title' => request('title'),
             'title_ar' => request('title'),
             'text' => request('text'),
             'text_ar' => request('text'),
-            'image' => ($image)? Storage::disk('s3')->url(config('app.aws_bucket_project_name') . '/storage/' . $image) : null,
-            'image_path' => ($image)? Storage::disk('s3')->url(config('app.aws_bucket_project_name') . '/storage/' . $image) : null,
+            'image' => $imageUrl,
+            'image_path' => $imageUrl,
             // file name only, saved on the notification row for the list's Images column
             'notification_image' => $image,
         ]);

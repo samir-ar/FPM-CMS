@@ -60,4 +60,30 @@ class PushNotificationListTest extends CouncilTestCase
         // the photo itself, under the list's own permission
         $this->get(route('admin.bulkpushnotification.memberphoto', $one, false))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
     }
+
+    // 2026-12-05: the picture address missed its folder (images/notification_images): S3 answered 403 and no phone
+    // ever showed a picture sent from "Send Notification".
+    public function test_send_notification_sends_the_picture_address_with_its_folder()
+    {
+        \Illuminate\Support\Facades\Storage::fake('s3');
+        \Illuminate\Support\Facades\Event::fake([\App\Events\NewItem::class]);
+        $this->actingAs($this->adminUser(), 'admin');
+
+        $im = imagecreatetruecolor(30, 30);
+        ob_start();
+        imagejpeg($im);
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('t pic.jpg', ob_get_clean());
+
+        $this->post(route('admin.bulkpushnotification.store', [], false), [
+            'title' => 'T picture address', 'text' => 'x', 'member_ids' => '99900000096', 'image' => $file,
+        ])->assertRedirect();
+
+        \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\NewItem::class, function ($e) {
+            $url = (string) $e->request->input('image_path');
+            $name = (string) $e->request->input('notification_image');
+
+            return $name !== '' && str_contains($url, 'images/notification_images/' . $name)
+                && $e->request->input('image') === $url;
+        });
+    }
 }
