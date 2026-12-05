@@ -18,6 +18,6 @@ class NotificationListImageTest extends CouncilTestCase
 
         $this->assertSame('', $rows[$without]['image']);
         $this->assertStringContainsString('<img', $rows[$with]['image']);
-        $this->assertStringContainsString('images/notifications_images/zr-test.jpg', $rows[$with]['image']);
+        $this->assertStringContainsString('images/notification_images/zr-test.jpg', $rows[$with]['image']);
     }
 }

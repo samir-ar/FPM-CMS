@@ -35,8 +35,30 @@ class NotificationController extends Controller
                 return DataTables::of($data)
 
                     ->addColumn('image', function($row){
-                        // many notifications (birthday wishes, ...) have no picture: leave the cell empty, not a broken icon
-                        return (string) $row->image === '' ? '' : $this->drawImage('images/notifications_images/' . $row->image, '100');
+                        // many notifications (birthday wishes, ...) have no picture: leave the cell empty, not a broken icon.
+                        // Folder is images/notification_images (where store() saves it; the old code looked in "notifications_images").
+                        return (string) $row->image === '' ? '' : $this->drawImage('images/notification_images/' . $row->image, '100');
+                    })
+
+                    // who received it (owner 2026-12-05): one member (birthday wish, one member id) -> his member id,
+                    // phone and photo; many members -> how many.
+                    ->addColumn('recipients', function($row){
+                        $r = $this->recipientOf($row->id);
+                        return $r['count'] === 1 ? '1 member' : number_format($r['count']) . ' members';
+                    })
+                    ->addColumn('member_id', function($row){
+                        $u = $this->recipientOf($row->id)['user'];
+                        return $u ? e((string) $u->member_id) : '';
+                    })
+                    ->addColumn('phone', function($row){
+                        $u = $this->recipientOf($row->id)['user'];
+                        return $u ? e((string) $u->phone_number) : '';
+                    })
+                    ->addColumn('member_photo', function($row){
+                        $u = $this->recipientOf($row->id)['user'];
+                        if (!$u || (!$u->has_upload && (string) $u->member_id === '')) return '';
+                        $url = route('admin.bulkpushnotification.memberphoto', $u->id);
+                        return "<a target='_blank' href='{$url}'><img loading='lazy' width='60' src='{$url}' onerror=\"this.parentNode.style.display='none'\"></a>";
                     })
 
                   /*   ->addColumn('action', function($row){
@@ -53,7 +75,7 @@ class NotificationController extends Controller
                     ->addColumn('text', function($row){
                         return (strlen($row->text) <= 100)? $row->text : mb_substr($row->text,0,100,'utf-8')."...";
                     })
-                    ->rawColumns(['id', 'title','text', 'image'])
+                    ->rawColumns(['id', 'title','text', 'image', 'member_photo'])
                     ->make(true);
             }
 
@@ -65,17 +87,58 @@ class NotificationController extends Controller
                 'slug'		=> 'push-notification',
                 'custom_btn' => "<a href='" . route('admin.bulkpushnotification.create') ."' class='btn btn-primary'>Send Notification</a> " .
                     "<a href='" . route('admin.birthdaywishes.send') . "' class='btn btn-default' onclick=\"return confirm('Send birthday wishes to every member whose birthday is today?')\">Send Today's Birthday Wishes</a>",
-                'headers'	=> ['id', 'Title', "Text", 'Images'],
+                'headers'	=> ['id', 'Title', "Text", 'Images', 'Sent to', 'Member ID', 'Phone', 'Member photo'],
                 'action' => route('admin.bulkpushnotification.index'),
                 'columns' => json_encode([
                     ['data' => 'id', 'name' => 'id'],
                     ['data' =>  'title', 'name'=> 'title'],
                     ['data' =>  'text', 'name'=> 'text'],
                     ['data' =>  'image', 'name'=> 'image'],
+                    ['data' =>  'recipients', 'name'=> 'recipients', 'orderable' => false, 'searchable' => false],
+                    ['data' =>  'member_id', 'name'=> 'member_id', 'orderable' => false, 'searchable' => false],
+                    ['data' =>  'phone', 'name'=> 'phone', 'orderable' => false, 'searchable' => false],
+                    ['data' =>  'member_photo', 'name'=> 'member_photo', 'orderable' => false, 'searchable' => false],
                 ]),
             ]);
     }
 
+
+    // Who got notification $id: how many members, and (only when it is exactly one) that member. Looked up once per
+    // row of the page (10-100 rows), through the notification_id index of users_notifications.
+    private $recipients = [];
+
+    private function recipientOf($id): array
+    {
+        if (!isset($this->recipients[$id])) {
+            $userIds = \DB::table('users_notifications')->where('notification_id', $id)->limit(2)->pluck('user_id');
+            $count = $userIds->count() < 2 ? $userIds->count() : \DB::table('users_notifications')->where('notification_id', $id)->count();
+            $user = null;
+            if ($count === 1) {
+                // deleted accounts too (a wished member may have been merged since); never load the photo itself here
+                $user = \DB::table('app_users')->where('id', $userIds->first())
+                    ->first(['id', 'member_id', 'phone_number', \DB::raw("(custom_image IS NOT NULL AND custom_image <> '') AS has_upload")]);
+            }
+            $this->recipients[$id] = ['count' => $count, 'user' => $user];
+        }
+
+        return $this->recipients[$id];
+    }
+
+    // The member's photo for the list: the one he uploaded in the app, else the party photo. Same page permission
+    // as the list (page 48), so a list viewer without the "Uploaded photos" page still sees it.
+    public function memberPhoto($id)
+    {
+        $u = \DB::table('app_users')->where('id', $id)
+            ->first(['id', 'member_id', \DB::raw("(custom_image IS NOT NULL AND custom_image <> '') AS has_upload")]);
+        abort_if(!$u, 404);
+        $photos = app(MemberPhotosController::class);
+        if ($u->has_upload) {
+            return $photos->uploaded($u->id);
+        }
+        abort_if(!ctype_digit((string) $u->member_id), 404);
+
+        return $photos->party((string) $u->member_id);
+    }
 
     public function create(Request $request){
 
@@ -156,7 +219,9 @@ class NotificationController extends Controller
             'text' => request('text'),
             'text_ar' => request('text'),
             'image' => ($image)? Storage::disk('s3')->url(config('app.aws_bucket_project_name') . '/storage/' . $image) : null,
-            'image_path' => ($image)? Storage::disk('s3')->url(config('app.aws_bucket_project_name') . '/storage/' . $image) : null
+            'image_path' => ($image)? Storage::disk('s3')->url(config('app.aws_bucket_project_name') . '/storage/' . $image) : null,
+            // file name only, saved on the notification row for the list's Images column
+            'notification_image' => $image,
         ]);
 
 

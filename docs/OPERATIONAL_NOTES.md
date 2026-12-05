@@ -1042,3 +1042,11 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - Pushes go to OneSignal (old app) AND Firebase (new app), same as every other push.
 - Undo: `rm /etc/cron.d/fpm-laravel-scheduler`. Any future `$schedule->...` line in `app/Console/Kernel.php` now ALSO runs on production automatically: think before adding one.
 - To check after the first run (2026-12-06 after 09:00): `grep -h "$(date +%Y-%m-%d)" storage/logs/laravel*.log | grep -i -E 'birthday|FCM push|ERROR' | tail` on production.
+
+## 2026-12-05 - Push Notification list: picture fixed + Sent to / Member ID / Phone / Member photo columns
+- Owner: the Images column never showed a picture; add phone number, member id and image.
+- Cause: the picture of a CMS "Send Notification" was sent with the push but NEVER saved on the `notifications` row (the listener saved only title + text), and the list looked in `images/notifications_images/` while uploads go to `images/notification_images/`. Fixed both: `store()` passes the file name as `notification_image`, `SendPushNotification` saves it, the list uses the right folder. OLD rows stay without a picture (the file name was never stored; not recoverable from the row).
+- New columns (not sortable / not searchable): **Sent to** ("1 member" / "N members", from `users_notifications`, index on notification_id); when exactly ONE member got it (birthday wishes, one member id): **Member ID**, **Phone** (`app_users.phone_number`), **Member photo** (the app-uploaded photo, else the party photo; new route `admin.bulkpushnotification.memberphoto` under page 48 view, so list viewers need no "Uploaded photos" permission). Bulk rows leave those 3 empty.
+- Also fixed `App\V2\Notification::users()` (related key was `id`, must be `user_id`; nothing used it).
+- Files: NotificationController, SendPushNotification, V2/Notification, routes/web.php; tests PushNotificationListTest (new), NotificationListImageTest (folder corrected).
+- Staging: deployed 2026-12-05, md5 local == staging (e59b9493 / ccd2bbf2 / 0a02bf69 / 2e8fbc02); backup `/root/before_notif_list_20261205.tar`. Production: NOT yet (waits for the owner's check on staging).

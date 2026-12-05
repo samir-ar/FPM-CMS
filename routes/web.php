@@ -510,6 +510,7 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::post("upload-notification-image", "NotificationController@upload")->name('admin.notificationimage.upload')->middleware('page-perm:48,full');
     Route::post("delete-notification-image", "NotificationController@deleteImage")->name('admin.notificationimage.delete')->middleware('page-perm:48,full');
     Route::get("send-birthday-wishes", "NotificationController@sendBirthdayWishes")->name('birthdaywishes.send')->middleware('page-perm:48,full');
+    Route::get("get-push-notification-page/member-photo/{id}", "NotificationController@memberPhoto")->name('bulkpushnotification.memberphoto')->where('id', '[0-9]+')->middleware('page-perm:48,view');
 
 
     // News image/attachment helpers — child of News, page 28

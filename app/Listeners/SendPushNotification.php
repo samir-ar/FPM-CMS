@@ -177,6 +177,11 @@ class SendPushNotification
             $notification = new Notification();
             $notification->title = $data['title'];
             $notification->text = strip_tags($data['text']);
+            // the picture of a CMS "Send Notification" (file name in images/notification_images), so the
+            // Push Notification list can show it (2026-12-05: it was never saved, the column was always empty)
+            if (!empty($data['notification_image']) && is_string($data['notification_image'])) {
+                $notification->image = $data['notification_image'];
+            }
             $notification->save();
 
             $users->each(function ($u) use ($notification) {

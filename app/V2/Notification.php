@@ -22,7 +22,7 @@ class Notification extends Model
 
     public function users()
     {
-        return $this->belongsToMany(AppUser::class, 'users_notifications', 'notification_id', 'id')
+        return $this->belongsToMany(AppUser::class, 'users_notifications', 'notification_id', 'user_id')
             ->withPivot('viewed')->withTimestamps();
     }
 }
