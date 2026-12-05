@@ -1031,3 +1031,14 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 - **PHP upload limits raised on PRODUCTION (owner, 2026-12-04 17:51).** `/etc/php/8.2/fpm/php.ini`: upload_max_filesize 2M -> 25M, post_max_size 8M -> 40M (nginx already client_max_body_size 100m); php-fpm test OK, reloaded, active; backup `/root/php.ini_before_20261204`. Note: staging is 20M/25M (set by hand earlier), lower than production now.
 - **Firebase key on PRODUCTION (owner, 2026-12-04 17:55): WORKS.** Owner generated a NEW service-account key for production in Firebase (staging keeps its own key, so either can be revoked alone). Installed at `/var/www/secrets/firebase-service-account.json` (folder root:www-data 750, file root:www-data 640, outside the web root); `.env` backup `/root/env_before_fcm_20261204`, then `FCM_CREDENTIALS_PATH` added (NO `FCM_ONLY_MEMBER_IDS` on production); config cleared, php8.2-fpm reloaded. Check as www-data: `enabled=yes google-sign-in=OK`. Only phones on the new app (4.4.27) have Firebase tokens, so nothing changes for current members until release. Left: owner deletes the key from Downloads + Recycle Bin, and the /tmp package.
 - **Production /tmp cleaned + final check (owner, 2026-12-04 ~18:00).** Package deleted from /tmp (no tar.gz / json left). Owner pasted old output by mistake: prompt-prefixed lines did not run, only the read-only Firebase check re-ran (OK); confirmed after: exactly 1 FCM line in .env, key file in place. STEP 2 (production server) COMPLETE. Next: store builds 4.4.27+230040146 when the owner says "build".
+
+## 2026-12-05 - Production scheduler switched ON (birthday wishes daily at 09:00 Beirut)
+- Owner decided: keep 09:00 (not 10:00), turn it on in production. Closes the OPEN item of 2026-11-26.
+- Owner ran on production (as root): created `/etc/cron.d/fpm-laravel-scheduler` (644) with the single line
+  `* * * * * www-data cd /home/fpm/public_html && php8.2 artisan schedule:run >> /dev/null 2>&1`
+  (the command first checked no schedule:run line existed anywhere). `systemctl is-active cron` = active;
+  `schedule:list` shows `0 9 * * * birthdays:send-wishes`, next due ~22 h later = 2026-12-06 09:00 Beirut.
+- No double sends: `BirthdayWishesTrait` skips anyone whose `last_birthday_wish_sent_at` is already this year, so the CMS button and the daily run cannot both wish the same member.
+- Pushes go to OneSignal (old app) AND Firebase (new app), same as every other push.
+- Undo: `rm /etc/cron.d/fpm-laravel-scheduler`. Any future `$schedule->...` line in `app/Console/Kernel.php` now ALSO runs on production automatically: think before adding one.
+- To check after the first run (2026-12-06 after 09:00): `grep -h "$(date +%Y-%m-%d)" storage/logs/laravel*.log | grep -i -E 'birthday|FCM push|ERROR' | tail` on production.

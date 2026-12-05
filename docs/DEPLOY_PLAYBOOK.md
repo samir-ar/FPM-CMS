@@ -68,7 +68,7 @@ cd /home/fpm/public_html && ls -l /tmp/PKG && tar -czf /root/<topic>_before_YYYY
 1. Compare: `git ls-files app config database resources routes public/js public/css composer.json composer.lock`, md5 with CR removed, local against staging over SSH.
 2. Tar only the differing files, `scp` to `/tmp`, back up the existing ones to `/root/<topic>_before_YYYYMMDD.tar.gz`, extract, `chown www-data`, `php -l`, `php artisan migrate:status` (run pending ones), `route:clear`, `view:clear`, `systemctl reload php8.1-fpm`, delete the `/tmp` upload.
 3. Compare again: 0 differences. For new queries run a read-only smoke script as `www-data` (staging is MySQL 8), then delete it.
-4. Staging runs the scheduler by cron; production does **not** (see `OPERATIONAL_NOTES.md`).
+4. Staging AND production run the scheduler by cron (production since 2026-12-05: `/etc/cron.d/fpm-laravel-scheduler`; see `OPERATIONAL_NOTES.md`). Any new scheduled command runs on production automatically.
 
 ## Files that are not in git
 
