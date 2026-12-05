@@ -2411,8 +2411,9 @@ class ApiController extends Controller
 
     public function getLiveStream(Request $request, LiveStreamsRepository $liveStreamsRepo)
     {
+        // (array): a member whose group list came back empty must get "not live", not a server error (2026-12-06)
         $liveStream = LiveStream::whereHas('groups', function ($q) {
-            return $q->whereIn('group_id', request('groups'))->orWhere('group_id', 81)->orWhere('group_id', 82);
+            return $q->whereIn('group_id', (array) request('groups'))->orWhere('group_id', 81)->orWhere('group_id', 82);
         })->first();
 
         return $liveStreamsRepo->getInstance($liveStream);
