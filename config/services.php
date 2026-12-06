@@ -100,6 +100,14 @@ return [
     // Push notifications through Firebase (FCM, HTTP v1). The values come only from .env; the service-account file
     // itself is NEVER inside the project folder or git. Without FCM_CREDENTIALS_PATH nothing is sent through Firebase
     // (OneSignal keeps working for members on older app versions).
+    // FPM Connect (Referrals + Meeting Minutes in the app, 2026-12-07). Server-to-server only; the key lives in .env and is
+    // never sent to the app. Calls are signed (see App\Support\FpmConnectGateway).
+    'fpm_connect' => [
+        'base_url' => env('FPM_CONNECT_BASE_URL'),
+        'gateway_key' => env('FPM_CONNECT_GATEWAY_KEY'),
+        'timeout' => env('FPM_CONNECT_TIMEOUT', 10),
+    ],
+
     'fcm' => [
         'credentials_path' => env('FCM_CREDENTIALS_PATH'),
         // staging safety: a comma list of member ids. When set, ONLY these members get a Firebase push (so a copy of

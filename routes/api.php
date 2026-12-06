@@ -133,6 +133,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('getGroups', 'ApiController@getGroups');
         Route::post('single-news', 'ApiController@getNewsById');
         Route::post('live-stream', 'ApiController@getLiveStream');
+        // FPM Connect (Referrals + Meeting Minutes): what this signed-in member may see (2026-12-07)
+        Route::post('connect-access', 'ConnectController@access');
 
         Route::post('event-checkin', 'ApiController@checkInMember');
         Route::post('checkin-events', 'ApiController@getCheckinEvents');

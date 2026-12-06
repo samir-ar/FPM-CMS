@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\GetGroups;
 use App\Console\Commands\SendBirthdayWishes;
+use App\Console\Commands\SyncConnectStaff;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -17,6 +18,7 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         GetGroups::class,
         SendBirthdayWishes::class,
+        SyncConnectStaff::class,
     ];
 
     /**

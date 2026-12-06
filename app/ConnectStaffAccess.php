@@ -1,0 +1,45 @@
+<?php
+
+namespace App;
+
+use App\Support\MemberId;
+use Illuminate\Database\Eloquent\Model;
+
+// One row = one member who has an active FPM Connect account (see the migration). Refreshed only by ConnectStaffSync.
+class ConnectStaffAccess extends Model
+{
+    protected $table = 'connect_staff_access';
+    protected $guarded = ['id'];
+    protected $casts = ['roles' => 'array', 'perms' => 'array', 'synced_at' => 'datetime'];
+
+    public static function forMember($memberId): ?self
+    {
+        $id = MemberId::normalize($memberId);
+
+        return $id === '' ? null : static::where('member_id', $id)->first();
+    }
+
+    // What the app may show. Everything false when there is no row (fail closed).
+    public static function visibleFor($memberId): array
+    {
+        $row = static::forMember($memberId);
+        $p = $row ? (array) $row->perms : [];
+        $flag = fn($area, $k) => (bool) ($p[$area][$k] ?? false);
+
+        return [
+            'minutes' => [
+                'view' => $flag('minutes', 'show') || $flag('minutes', 'view'),
+                'create' => $flag('minutes', 'create'),
+                'edit' => $flag('minutes', 'edit'),
+                'delete' => $flag('minutes', 'delete'),
+                'print' => $flag('minutes', 'print'),
+            ],
+            'referrals' => [
+                'view' => $flag('referrals', 'show') || $flag('referrals', 'view'),
+                'create' => $flag('referrals', 'create'),
+                'transfer' => $flag('referrals', 'transfer'),
+                'print' => $flag('referrals', 'print'),
+            ],
+        ];
+    }
+}
