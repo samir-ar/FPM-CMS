@@ -97,7 +97,7 @@ class FpmConnectGateway
         if (!$this->configured()) {
             throw new RuntimeException('FPM Connect gateway is not configured');
         }
-        if (stripos($this->baseUrl, 'https://') !== 0 && !app()->environment('local', 'testing')) {
+        if (!$this->addressAllowed()) {
             throw new RuntimeException('FPM Connect gateway address must be https');
         }
         if (strpos($path, '/api/v1/mobile/') !== 0 || strpos($path, '..') !== false) {
@@ -119,7 +119,7 @@ class FpmConnectGateway
         if (!$this->configured()) {
             throw new RuntimeException('FPM Connect gateway is not configured');
         }
-        if (stripos($this->baseUrl, 'https://') !== 0 && !app()->environment('local', 'testing')) {
+        if (!$this->addressAllowed()) {
             throw new RuntimeException('FPM Connect gateway address must be https');
         }
 
@@ -152,6 +152,16 @@ class FpmConnectGateway
         }
 
         return $json;
+    }
+
+    // https everywhere; plain http only in local/testing, or to this very box (127.0.0.1) for the staging stand-in (never leaves the machine)
+    private function addressAllowed(): bool
+    {
+        if (stripos($this->baseUrl, 'https://') === 0 || app()->environment('local', 'testing')) {
+            return true;
+        }
+
+        return (bool) preg_match('#^http://127\.0\.0\.1(:[0-9]{2,5})?$#i', $this->baseUrl);
     }
 
     // A forged, changed or old answer is refused: the answer must carry a fresh timestamp and a valid signature.
