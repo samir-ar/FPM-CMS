@@ -11,6 +11,9 @@ Access in the app follows the users created in FPM Connect. Create or disable a 
 3. Found, active, exactly one account: the app shows Referrals / Meeting Minutes; what the person can do and see follows the FPM Connect role, permissions and department. No match, disabled (status 0) or more than one account: no access.
 4. The app never talks to FPM Connect and never sees its password. The CMS calls FPM Connect server to server with a server key kept in `.env` (key name only here, never the value) and acts for that account.
 
+## Decision 2026-12-07 (owner): stored table, refreshed 3 times a day
+Instead of asking FPM Connect for every member, our CMS keeps a table `connect_staff_access` (member ID, FPM Connect user id, active, roles, the permission flags for Minutes and Referrals, department, local committee, last synced). NOBODY types it: a scheduled job refreshes it from FPM Connect **3 times a day** (not every minute) and removes people no longer in FPM Connect's list. App sign-in checks this local table (fast, works if FPM Connect is down). The table only decides what the app SHOWS; when the person opens or saves something our server asks FPM Connect for a short-lived pass and FPM Connect checks the real permissions again. Guards: never wipe the table if the sync fails or returns far fewer rows; a "sync now" button for emergencies. Two accounts with one member ID = ambiguous = no access in version 1.
+
 ## State (2026-12-07)
 - LIVE FPM Connect: users.party_number exists and is filled on 131 of 139 accounts (3 shared pairs = the same person with two accounts: 1/35, 78/80, 134/135). Accounts 76, 123, 186, 187 still need their member ID typed by hand in the Edit User box (owner: later). 167 (not a member) and the 3 test accounts (114, 117, 128) stay empty on purpose.
 - FPM Connect has the Member ID box on Add/Edit User and a Member ID column on /tools/users (commit 81831d7, main 4fe0490).
