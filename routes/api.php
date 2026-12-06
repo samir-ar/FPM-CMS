@@ -135,6 +135,10 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('live-stream', 'ApiController@getLiveStream');
         // FPM Connect (Referrals + Meeting Minutes): what this signed-in member may see (2026-12-07)
         Route::post('connect-access', 'ConnectController@access');
+        Route::post('connect-minutes-filters', 'ConnectController@minutesFilters')->middleware('throttle:60,1');
+        Route::post('connect-minutes', 'ConnectController@minutes')->middleware('throttle:60,1');
+        Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('throttle:60,1');
+        Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('throttle:20,1');
 
         Route::post('event-checkin', 'ApiController@checkInMember');
         Route::post('checkin-events', 'ApiController@getCheckinEvents');

@@ -73,6 +73,47 @@ class FpmConnectGateway
         return $json;
     }
 
+    /**
+     * A 15-minute, read-only pass for ONE member (FPM Connect re-checks live that the account exists, is active, still has
+     * this member id, is not an admin and holds the permission). Throws ConnectNoAccess when it refuses.
+     * @return array{token: string, expires_in: int}
+     */
+    public function mintToken(string $memberId, string $ability = 'minutes:read'): array
+    {
+        $json = $this->request('POST', '/api/v1/gateway/token', json_encode(['member_id' => $memberId, 'ability' => $ability]));
+        if (empty($json['token']) || !is_string($json['token'])) {
+            throw new RuntimeException('FPM Connect gave no pass');
+        }
+
+        return ['token' => $json['token'], 'expires_in' => (int) ($json['expires_in'] ?? 900)];
+    }
+
+    /**
+     * A read-only call to the mobile endpoints with the member's pass (NOT signed: the pass is the proof, and FPM Connect
+     * only accepts it from our server's address). Returns the raw response; the caller decides what to do with the status.
+     */
+    public function mobile(string $path, array $query, string $token, bool $stream = false): \Psr\Http\Message\ResponseInterface
+    {
+        if (!$this->configured()) {
+            throw new RuntimeException('FPM Connect gateway is not configured');
+        }
+        if (stripos($this->baseUrl, 'https://') !== 0 && !app()->environment('local', 'testing')) {
+            throw new RuntimeException('FPM Connect gateway address must be https');
+        }
+        if (strpos($path, '/api/v1/mobile/') !== 0 || strpos($path, '..') !== false) {
+            throw new RuntimeException('not a mobile path');
+        }
+        try {
+            return $this->http->request('GET', $this->baseUrl . $path, [
+                'headers' => ['Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json'],
+                'query' => $query,
+                'stream' => $stream,
+            ]);
+        } catch (GuzzleException $e) {
+            throw new RuntimeException('FPM Connect is not reachable');
+        }
+    }
+
     private function request(string $method, string $path, string $body = '', string $query = ''): array
     {
         if (!$this->configured()) {
@@ -82,9 +123,14 @@ class FpmConnectGateway
             throw new RuntimeException('FPM Connect gateway address must be https');
         }
 
+        $headers = $this->sign($method, $path, $query, $body) + ['Accept' => 'application/json'];
+        if ($body !== '') {
+            $headers['Content-Type'] = 'application/json';
+        }
+
         try {
             $res = $this->http->request($method, $this->baseUrl . $path . ($query === '' ? '' : '?' . $query), [
-                'headers' => $this->sign($method, $path, $query, $body) + ['Accept' => 'application/json'],
+                'headers' => $headers,
                 'body' => $body === '' ? null : $body,
             ]);
         } catch (GuzzleException $e) {
@@ -92,6 +138,9 @@ class FpmConnectGateway
             throw new RuntimeException('FPM Connect is not reachable');
         }
 
+        if ($res->getStatusCode() === 403 && str_contains((string) $res->getBody(), 'no_access')) {
+            throw new ConnectNoAccess('no access');
+        }
         if ($res->getStatusCode() !== 200) {
             throw new RuntimeException('FPM Connect answered ' . $res->getStatusCode());
         }
