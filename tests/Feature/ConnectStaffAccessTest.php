@@ -48,18 +48,24 @@ class ConnectStaffAccessTest extends CouncilTestCase
     {
         return $over + [
             'user_id' => $user, 'member_id' => $member, 'status' => 1, 'roles' => ['DepartmentAdmin'],
-            'department_id' => 5, 'local_department_id' => null,
+            'department_id' => 5, 'local_department_id' => null, 'eligible' => true, 'reason' => null,
             'perms' => ['minutes' => ['show' => true, 'view' => true, 'create' => true, 'edit' => false, 'delete' => false, 'print' => true],
-                        'referrals' => ['show' => false, 'view' => false, 'create' => false, 'transfer' => false, 'print' => false]],
+                        'referrals' => ['show' => false, 'view' => false, 'create' => false, 'transfer' => false, 'print' => false, 'my' => false]],
         ];
     }
 
-    private function snapshot(array $users, array $ambiguous = [], ?string $checksum = null, ?int $total = null): Response
+    /** A snapshot answer signed the way FPM Connect signs it (key 'unit-test-key'), unless told otherwise. */
+    private function snapshot(array $users, array $ambiguous = [], ?string $checksum = null, ?int $total = null, array $headers = [], ?int $ambTotal = null): Response
     {
-        return new Response(200, [], json_encode([
+        $body = json_encode([
             'generated_at' => '2026-12-07T10:00:00Z', 'users' => $users, 'ambiguous' => $ambiguous,
-            'total' => $total ?? count($users), 'checksum' => $checksum ?? ConnectStaffSync::checksum($users),
-        ]));
+            'total' => $total ?? count($users), 'ambiguous_total' => $ambTotal ?? count($ambiguous),
+            'checksum' => $checksum ?? ConnectStaffSync::checksum($users, $ambiguous),
+        ]);
+        $ts = (string) time();
+        $default = ['X-Gateway-Response-Timestamp' => $ts, 'X-Gateway-Response-Signature' => FpmConnectGateway::responseSignature('unit-test-key', $ts, $body)];
+
+        return new Response(200, array_filter($headers + $default, fn($v) => $v !== null), $body);
     }
 
     private function sync(array $responses, bool $bigDrop = false): array
@@ -74,24 +80,62 @@ class ConnectStaffAccessTest extends CouncilTestCase
         }
     }
 
-    public function test_the_call_is_signed_and_the_key_is_not_in_it()
+    public function test_the_call_is_signed_the_way_fpm_connect_expects_and_the_key_is_not_in_it()
     {
         $this->sync([$this->snapshot([$this->row('2200200123', 1)])]);
         $req = $this->sent[0]['request'];
 
         $this->assertSame('GET', $req->getMethod());
         $this->assertStringStartsWith('https://connect.test/api/v1/gateway/staff-snapshot', (string) $req->getUri());
-        $ts = $req->getHeaderLine('X-FPMC-Timestamp');
-        $nonce = $req->getHeaderLine('X-FPMC-Nonce');
-        $expected = hash_hmac('sha256', "GET\n/api/v1/gateway/staff-snapshot\n" . hash('sha256', '') . "\n$ts\n$nonce", 'unit-test-key');
-        $this->assertSame($expected, $req->getHeaderLine('X-FPMC-Signature'));
+        $ts = $req->getHeaderLine('X-Gateway-Timestamp');
+        $nonce = $req->getHeaderLine('X-Gateway-Nonce');
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{16,64}$/', $nonce);
+        // METHOD, PATH, QUERY (empty line), TIMESTAMP, NONCE, sha256 of the (empty) body: joined by "\n", no trailing newline
+        $expected = hash_hmac('sha256', "GET\n/api/v1/gateway/staff-snapshot\n\n$ts\n$nonce\n" . hash('sha256', ''), 'unit-test-key');
+        $this->assertSame($expected, $req->getHeaderLine('X-Gateway-Signature'));
         $this->assertStringNotContainsString('unit-test-key', json_encode($req->getHeaders()));
+    }
+
+    public function test_an_unsigned_forged_or_stale_answer_is_refused_and_nothing_changes()
+    {
+        $this->seedRows(2);
+        $good = [$this->row('7001', 1), $this->row('7002', 2)];
+
+        $r = $this->sync([$this->snapshot($good, [], null, null, ['X-Gateway-Response-Signature' => null, 'X-Gateway-Response-Timestamp' => null])]);
+        $this->assertFalse($r['ok']);                                                                       // not signed
+        $r = $this->sync([$this->snapshot($good, [], null, null, ['X-Gateway-Response-Signature' => str_repeat('a', 64)])]);
+        $this->assertFalse($r['ok']);                                                                       // wrong signature
+        $old = (string) (time() - 600);
+        $body = '{}';
+        $r = $this->sync([new Response(200, ['X-Gateway-Response-Timestamp' => $old, 'X-Gateway-Response-Signature' => FpmConnectGateway::responseSignature('unit-test-key', $old, $body)], $body)]);
+        $this->assertFalse($r['ok']);                                                                       // old timestamp
+
+        $this->assertSame(2, ConnectStaffAccess::count());
+        $this->assertNull(ConnectStaffAccess::forMember('7001'));
+    }
+
+    public function test_the_checksum_rule_matches_the_documented_one()
+    {
+        $users = [['user_id' => 12, 'member_id' => '555', 'eligible' => true], ['user_id' => 3, 'member_id' => '777', 'eligible' => false]];
+        $amb = [['member_id' => '900', 'candidate_user_ids' => [40, 8]], ['member_id' => '1000', 'candidate_user_ids' => [1, 2]]];
+        $lines = ['U|3|777|0', 'U|12|555|1', 'A|1000|1,2', 'A|900|8,40'];   // users by user_id; ambiguous by member_id as STRINGS
+        $this->assertSame(hash('sha256', implode("\n", $lines)), ConnectStaffSync::checksum($users, $amb));
+    }
+
+    public function test_blocked_accounts_get_no_access()
+    {
+        $blocked = $this->row('4001', 1, ['eligible' => false, 'reason' => 'privileged_blocked', 'roles' => [], 'perms' => null]);
+        $r = $this->sync([$this->snapshot([$blocked, $this->row('4002', 2)])]);
+
+        $this->assertTrue($r['ok']);
+        $this->assertNull(ConnectStaffAccess::forMember('4001'));
+        $this->assertNotNull(ConnectStaffAccess::forMember('4002'));
     }
 
     public function test_every_call_uses_a_new_nonce()
     {
         $g = $this->gateway([]);
-        $this->assertNotSame($g->sign('GET', '/x')['X-FPMC-Nonce'], $g->sign('GET', '/x')['X-FPMC-Nonce']);
+        $this->assertNotSame($g->sign('GET', '/x')['X-Gateway-Nonce'], $g->sign('GET', '/x')['X-Gateway-Nonce']);
     }
 
     public function test_a_good_snapshot_fills_the_table_with_clean_member_ids_and_drops_those_gone()

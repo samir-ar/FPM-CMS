@@ -39,6 +39,7 @@ class ConnectStaffAccess extends Model
                 'create' => $flag('referrals', 'create'),
                 'transfer' => $flag('referrals', 'transfer'),
                 'print' => $flag('referrals', 'print'),
+                'my' => $flag('referrals', 'my'),
             ],
         ];
     }

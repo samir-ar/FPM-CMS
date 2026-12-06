@@ -56,26 +56,28 @@ class ConnectStaffSync
     private function validate(array $snap, bool $acceptBigDrop): array
     {
         $users = $snap['users'];
-        if ((int) $snap['total'] !== count($users)) {
+        $ambiguous = $snap['ambiguous'];
+        if ((int) $snap['total'] !== count($users) || (int) $snap['ambiguous_total'] !== count($ambiguous)) {
             throw new \RuntimeException('total does not match the rows');
         }
         if (count($users) > self::HARD_CAP) {
             throw new \RuntimeException('more rows than the hard cap');
         }
-        if (!hash_equals(self::checksum($users), (string) $snap['checksum'])) {
+        if (!hash_equals(self::checksum($users, $ambiguous), (string) $snap['checksum'])) {
             throw new \RuntimeException('checksum does not match');
         }
 
         $clean = [];
         $seen = [];
-        $ambiguousIds = collect($snap['ambiguous'])->pluck('member_id')->map(fn($m) => MemberId::normalize($m))->all();
+        $ambiguousIds = collect($ambiguous)->pluck('member_id')->map(fn($m) => MemberId::normalize($m))->all();
         foreach ($users as $u) {
             $memberId = MemberId::normalize($u['member_id'] ?? '');
-            // fail closed: a row that is not a clean, single, active account never becomes access
+            // fail closed: only a clean, single, ACTIVE and ELIGIBLE account becomes access (FPM Connect already blocked
+            // admins, shared ids and accounts without an app permission: eligible=false)
             if ($memberId === '' || !ctype_digit($memberId) || isset($seen[$memberId]) || in_array($memberId, $ambiguousIds, true)) {
                 continue;
             }
-            if ((int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
+            if (($u['eligible'] ?? false) !== true || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
                 continue;
             }
             $seen[$memberId] = true;
@@ -100,11 +102,22 @@ class ConnectStaffSync
         return $clean;
     }
 
-    /** PROVISIONAL rule (to be agreed with FPM Connect): sha256 of the sorted "member_id:user_id" lines. */
-    public static function checksum(array $users): string
+    /**
+     * FPM Connect's rule (MOBILE_GATEWAY_API.md): sha256hex of these lines joined by "\n":
+     * first "U|user_id|member_id|eligible" (eligible as 1/0) per user, users ordered by user_id ascending;
+     * then "A|member_id|id,id" per ambiguous entry, ordered by member_id (string compare), ids ascending.
+     */
+    public static function checksum(array $users, array $ambiguous = []): string
     {
-        $lines = array_map(fn($u) => MemberId::normalize($u['member_id'] ?? '') . ':' . (int) ($u['user_id'] ?? 0), $users);
-        sort($lines, SORT_STRING);
+        usort($users, fn($a, $b) => (int) ($a['user_id'] ?? 0) <=> (int) ($b['user_id'] ?? 0));
+        $lines = array_map(fn($u) => 'U|' . (int) ($u['user_id'] ?? 0) . '|' . ($u['member_id'] ?? '') . '|' . (!empty($u['eligible']) ? 1 : 0), $users);
+
+        usort($ambiguous, fn($a, $b) => strcmp((string) ($a['member_id'] ?? ''), (string) ($b['member_id'] ?? '')));
+        foreach ($ambiguous as $a) {
+            $ids = array_map('intval', (array) ($a['candidate_user_ids'] ?? []));
+            sort($ids, SORT_NUMERIC);
+            $lines[] = 'A|' . ($a['member_id'] ?? '') . '|' . implode(',', $ids);
+        }
 
         return hash('sha256', implode("\n", $lines));
     }
