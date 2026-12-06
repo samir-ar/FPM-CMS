@@ -45,6 +45,7 @@ class PushNotificationListTest extends CouncilTestCase
 
         $rows = $this->rows();
 
+        $this->assertSame(now()->format('Y-m-d H:i'), $rows[$wish]['created_at']);
         $this->assertSame('1 member', $rows[$wish]['recipients']);
         $this->assertSame('99900000091', $rows[$wish]['member_id']);
         $this->assertSame('96170000091', $rows[$wish]['phone']);

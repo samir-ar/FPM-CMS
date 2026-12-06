@@ -72,6 +72,11 @@ class NotificationController extends Controller
                         return $row->title;
                     })
 
+                    // when it was sent (owner 2026-12-06); old rows have it too (created_at was always saved)
+                    ->editColumn('created_at', function($row){
+                        return $row->created_at ? $row->created_at->format('Y-m-d H:i') : '';
+                    })
+
                     ->addColumn('text', function($row){
                         return (strlen($row->text) <= 100)? $row->text : mb_substr($row->text,0,100,'utf-8')."...";
                     })
@@ -87,10 +92,11 @@ class NotificationController extends Controller
                 'slug'		=> 'push-notification',
                 'custom_btn' => "<a href='" . route('admin.bulkpushnotification.create') ."' class='btn btn-primary'>Send Notification</a> " .
                     "<a href='" . route('admin.birthdaywishes.send') . "' class='btn btn-default' onclick=\"return confirm('Send birthday wishes to every member whose birthday is today?')\">Send Today's Birthday Wishes</a>",
-                'headers'	=> ['id', 'Title', "Text", 'Images', 'Sent to', 'Member ID', 'Phone', 'Member photo'],
+                'headers'	=> ['id', 'Date', 'Title', "Text", 'Images', 'Sent to', 'Member ID', 'Phone', 'Member photo'],
                 'action' => route('admin.bulkpushnotification.index'),
                 'columns' => json_encode([
                     ['data' => 'id', 'name' => 'id'],
+                    ['data' =>  'created_at', 'name'=> 'created_at'],
                     ['data' =>  'title', 'name'=> 'title'],
                     ['data' =>  'text', 'name'=> 'text'],
                     ['data' =>  'image', 'name'=> 'image'],

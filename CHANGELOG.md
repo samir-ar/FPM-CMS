@@ -6,6 +6,7 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ### Added
 
+- **Push Notification list: Date column (2026-12-06, LOCAL only, owner asked):** new "Date" column after id (`created_at`, format `2026-12-06 09:00`; old rows have it too). `NotificationController` + assertion in `PushNotificationListTest` (2 tests pass). Staging/production: after the owner checks it locally.
 - **Live stream API: no server error for a member without groups (2026-12-06, STAGING ONLY, not on production yet):** `ApiController::getLiveStream` uses `(array) request('groups')`; test `LiveStreamApiTest`. Goes to production with the store release that shows the live card (4.4.30). Staging CMS Live Streams = ONE row linked to group 81; use a YouTube **Unlisted** Share link (`https://youtube.com/live/<id>?feature=share`) or an AWS IVS `.m3u8`. IVS was tested and judged too expensive for 6,000-10,000 viewers (see OPERATIONAL_NOTES 2026-12-06).
 - **Production scheduler switched ON (2026-12-05, owner ran it):** `/etc/cron.d/fpm-laravel-scheduler` (`* * * * * www-data ... php8.2 artisan schedule:run`); birthday wishes now run daily 09:00 Beirut on production (once-a-year guard `last_birthday_wish_sent_at`). Any new `$schedule` line now runs on production too.
 - **Send Notification picture address fixed (2026-12-05 night, ON PRODUCTION 23:42):** the address missed `images/notification_images/`, so no phone (Android or iPhone) ever got a picture sent from this form.

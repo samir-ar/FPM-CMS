@@ -20,3 +20,11 @@ Owner decided to leave these until after the session.
 **3 December, owner decision: points 1 and 2 (backup, then delete the council results = item 7) are POSTPONED about 2 weeks (around 17 December).** The owner keeps the results as the record until the election is closed. Do not raise them again before then; nothing is backed up or deleted now.
 
 **3 December, point 3 (council settings) decided:** keep the "Can vote" ticks and the poll as they are. Instead the owner asked for a poll START TIME: the poll shows in the app once published, nobody can vote before "Opens at", with clear wording. Built and on staging (CMS OPERATIONAL_NOTES 2026-12-03); app Home tile fix waits for the next build; production later.
+
+**6 December 2026, owner: items 1, 2, 3, 4, 5 and 9 are DONE** (1 leading-zero sign-in fix, 2 server size, 3 store screenshots, 4 Firebase push instead of OneSignal, 5 "Can vote" ticks, 9 council poll settings). Still open: 6 production restart, 7 backup then delete council results (postponed to about 17 December), 8 push results page (not built), 10 delete private files, 11 "Apple is published" checklist (check if it still applies).
+
+**6 December 2026, owner: item 8 (push results page) is NOT NEEDED, dropped.** Owner also said push now goes through Firebase and OneSignal is being retired: waiting for all members to move to the latest app version (old versions still use OneSignal until they update).
+
+**6 December 2026, owner: item 10 (delete private files) DROPPED.**
+
+**6 December 2026, owner: item 11 ("Apple is published" checklist) DROPPED.** Open from the 11-item list: 6 (production restart) and 7 (back up, then delete council results, about 17 December).
