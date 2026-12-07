@@ -12,6 +12,7 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 - 2026-12-07 Referrals: status changes (connect-referrals-status): approve, decline (with reason), complete, hold, cancel,
   only the buttons FPM Connect offers.
 - 2026-12-07 Referrals: create, edit and add a file (connect-referrals-form / -create / -edit / -attach).
+- 2026-12-07 Referrals: e-mail the PDF (connect-referrals-email); needs the print permission; FPM Connect sends it.
 
 ### Added
 

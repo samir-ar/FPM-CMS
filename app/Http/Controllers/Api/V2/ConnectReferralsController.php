@@ -214,6 +214,42 @@ class ConnectReferralsController extends ConnectController
         return $name === '' ? 'file.' . strtolower($file->getClientOriginalExtension()) : mb_substr($name, -120);
     }
 
+    // E-mail the referral's PDF. FPM Connect writes, attaches and sends it; we only check the shape of what was typed.
+    public function email(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::UUID_V4,
+            'subject' => 'required|string|max:255',
+            'body' => 'required|string|max:10000',
+            'to' => 'required|array|min:1|max:10',
+            'to.*' => 'required|string|max:254|email:rfc',
+            'cc' => 'nullable|array|max:9',
+            'cc.*' => 'required|string|max:254|email:rfc',
+        ]);
+        // To and CC together: at most 10, and nobody twice
+        $v->after(function ($v) use ($request) {
+            $all = array_merge((array) $request->input('to', []), (array) $request->input('cc', []));
+            $lower = array_map(fn($a) => is_string($a) ? mb_strtolower($a) : '', $all);
+            if (count($all) > 10 || count(array_unique($lower)) !== count($all)) {
+                $v->errors()->add('to', 'too many or repeated addresses');
+            }
+        });
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            $data = [
+                'subject' => preg_replace('/\s+/u', ' ', $request->input('subject')),
+                'to' => array_values($request->input('to')),
+                'body' => $request->input('body'),
+            ];
+            if ($cc = array_values((array) $request->input('cc', []))) {
+                $data['cc'] = $cc;
+            }
+
+            return response()->json($referrals->act($memberId, (int) $request->input('id'), 'email', strtolower($request->input('idempotency_key')), $data), 201);
+        }, 'print', 'referrals');
+    }
+
     // an attachment or the PDF, streamed through the same checks (never a public link)
     public function file(Request $request, ConnectReferrals $referrals)
     {

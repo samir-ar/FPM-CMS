@@ -81,12 +81,12 @@ class ConnectReferrals extends ConnectReader
     /**
      * One comment, comment + transfer, or status change. A NEW single-use write pass for every attempt (never cached, never retried by us:
      * the app retries with the same idempotency key, so nothing is posted twice).
-     * @param string $action 'comment', 'transfer' or 'status'
+     * @param string $action 'comment', 'transfer', 'status' or 'email'
      */
     public function act(string $memberId, int $id, string $action, string $idempotencyKey, array $data): array
     {
         $token = $this->gateway->mintToken($memberId, 'referrals:write')['token'];
-        $path = '/api/v1/mobile/referrals/' . $id . '/' . (in_array($action, ['transfer', 'status'], true) ? $action : 'comment');
+        $path = '/api/v1/mobile/referrals/' . $id . '/' . (in_array($action, ['transfer', 'status', 'email'], true) ? $action : 'comment');
         $res = $this->gateway->write($path, $token, $idempotencyKey, json_encode($data, JSON_UNESCAPED_UNICODE));
         $status = $res->getStatusCode();
         $j = json_decode((string) $res->getBody(), true);
@@ -94,7 +94,7 @@ class ConnectReferrals extends ConnectReader
         if ($status === 201) {
             // a status change also brings the website's own Arabic confirmation (none on a replay)
             return ['referral_id' => $id, 'replayed' => (bool) ($j['replayed'] ?? false)]
-                + ($action === 'status' ? ['message' => is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null] : []);
+                + (in_array($action, ['status', 'email'], true) ? ['message' => is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null] : []);
         }
         $this->writeRefused($status, $j);
         throw new RuntimeException('FPM Connect answered ' . $status);
@@ -103,10 +103,10 @@ class ConnectReferrals extends ConnectReader
     // a known refusal of a write, with its short code (and FPM Connect's own Arabic reason when it gives one)
     private function writeRefused(int $status, $j): void
     {
-        if (in_array($status, [403, 404, 409, 413, 415, 422, 429, 503], true)) {
+        if (in_array($status, [403, 404, 409, 413, 415, 422, 429, 502, 503], true)) {
             $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
             $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.]{1,40}$/', $f)));
-            $note = $error === 'not_allowed' && is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null;
+            $note = in_array($error, ['not_allowed', 'mail_failed'], true) && is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null;
             throw new ConnectRefused($status, $error, $fields, $note);
         }
     }
@@ -190,6 +190,16 @@ class ConnectReferrals extends ConnectReader
                 'confirm' => $s['confirm'] ?? null,
             ])->values()->all(),
             'decline_reason_max' => (int) ($a['decline_reason_max'] ?? 1000),
+            // the draft FPM Connect offers for e-mailing the PDF; nothing when this member may not
+            'can_email' => (bool) ($a['can_email'] ?? false),
+            'email' => !empty($a['can_email']) && is_array($a['email'] ?? null) ? [
+                'subject' => (string) ($a['email']['subject'] ?? ''),
+                'body' => (string) ($a['email']['body'] ?? ''),
+                'sent_as' => is_string($a['email']['sent_as'] ?? null) ? $a['email']['sent_as'] : null,
+                'max_recipients' => (int) ($a['email']['max_recipients'] ?? 10),
+                'subject_max' => (int) ($a['email']['subject_max'] ?? 255),
+                'body_max' => (int) ($a['email']['body_max'] ?? 10000),
+            ] : null,
             'can_edit' => (bool) ($a['can_edit'] ?? false),
             'can_add_attachment' => (bool) ($a['can_add_attachment'] ?? false),
             'attachment_limits' => $this->fileLimits($a['attachment_limits'] ?? []),

@@ -329,4 +329,46 @@ class ConnectReferralsTest extends CouncilTestCase
         $this->assertCount(0, $this->sent);
         unlink($path);
     }
+
+    private function printer(): int
+    {
+        ConnectStaffAccess::create(['member_id' => '777000333', 'fpm_user_id' => 7, 'roles' => [],
+            'perms' => ['minutes' => [], 'referrals' => ['show' => true, 'view' => true, 'print' => true]]]);
+
+        return $this->makeAppUser('T Referral Printer', '777000333');
+    }
+
+    public function test_an_email_goes_with_a_one_line_subject_and_a_mail_failure_keeps_its_message()
+    {
+        $user = $this->printer();
+        $data = ['id' => 4, 'idempotency_key' => self::KEY, 'subject' => "a\nb", 'body' => 'x', 'to' => ['one@example.com'], 'cc' => []];
+        $this->useGateway([$this->pass(), new Response(201, [], json_encode(['message' => 'تم'])),
+            $this->pass(), new Response(502, [], json_encode(['error' => 'mail_failed', 'message' => 'فشل']))]);
+
+        [$code, $json] = $this->ask('email', $data, $user);
+        $this->assertSame(201, $code);
+        $this->assertSame('تم', $json['message']);
+        $write = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/api/v1/mobile/referrals/4/email', (string) $write->getUri());
+        $this->assertSame(['subject' => 'a b', 'to' => ['one@example.com'], 'body' => 'x'], json_decode((string) $write->getBody(), true));
+
+        [$code, $json] = $this->ask('email', $data, $user);
+        $this->assertSame(502, $code);
+        $this->assertSame('فشل', $json['message']);
+    }
+
+    public function test_email_needs_print_permission_and_clean_addresses()
+    {
+        $user = $this->printer();
+        $this->useGateway([]);
+        $ok = ['id' => 4, 'idempotency_key' => self::KEY, 'subject' => 's', 'body' => 'b', 'to' => ['one@example.com']];
+        [$code] = $this->ask('email', $ok, $this->staff);   // no print permission
+        $this->assertSame(403, $code);
+        $many = array_map(fn($i) => "a$i@example.com", range(1, 6));
+        foreach ([['to' => []], ['to' => ['not-an-address']], ['to' => ['one@example.com'], 'cc' => ['ONE@example.com']], ['to' => $many, 'cc' => $many], ['subject' => '']] as $bad) {
+            [$code] = $this->ask('email', array_merge($ok, $bad), $user);
+            $this->assertSame(422, $code);
+        }
+        $this->assertCount(0, $this->sent);
+    }
 }

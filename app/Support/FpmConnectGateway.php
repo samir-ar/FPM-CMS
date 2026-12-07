@@ -166,7 +166,7 @@ class FpmConnectGateway
         $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json'];
         if ($filePath === null) {
             $headers += ['Content-Type' => 'application/json'] + $this->sign('POST', $path, '', $body);
-            $options = ['body' => $body, 'timeout' => 30];
+            $options = ['body' => $body, 'timeout' => 60];   // an e-mail is sent inside the request
         } else {
             $bytes = (string) file_get_contents($filePath);
             $headers += $this->sign('POST', $path, '', '', null, null, self::multipartHash($body, $bytes));
