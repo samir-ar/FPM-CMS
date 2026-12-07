@@ -6,7 +6,7 @@ use App\Support\ConnectReferrals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-// Referrals in the app: view, comment, transfer, status changes (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
+// Referrals in the app: view, comment, transfer, status, create/edit/files (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
 // from the signed-in account, our table decides who may ask, FPM Connect checks the real permission again every time.
 class ConnectReferralsController extends ConnectController
 {
@@ -118,6 +118,100 @@ class ConnectReferralsController extends ConnectController
 
             return response()->json($referrals->act($memberId, (int) $request->input('id'), 'status', strtolower($request->input('idempotency_key')), $data), 201);
         }, 'detail', 'referrals');
+    }
+
+    // ---- create, edit, add a file. Our table must say "create"; FPM Connect checks every rule again. ----
+
+    const FILE_RULE = 'file|max:20480|mimes:pdf,doc,docx,jpg,jpeg,png';
+
+    const FIELDS = ['referral_type_id', 'subject', 'reference', 'local_department_id', 'transfer_to', 'needs_funding', 'political_event',
+        'needs_president_attendance', 'needs_logistics', 'logistics_details', 'event_location', 'contact_phone', 'event_datetime'];
+
+    public function formOptions(Request $request, ConnectReferrals $referrals)
+    {
+        return $this->guarded($request, Validator::make([], []), fn($memberId) => response()->json($referrals->formOptions($memberId)), 'create', 'referrals');
+    }
+
+    // multipart/form-data: "data" (JSON string), "idempotency_key", "file" (optional, one)
+    public function create(Request $request, ConnectReferrals $referrals)
+    {
+        return $this->saveReferral($request, $referrals, 'create');
+    }
+
+    // same shape plus "id": the whole referral is replaced (type and recipient cannot change)
+    public function edit(Request $request, ConnectReferrals $referrals)
+    {
+        return $this->saveReferral($request, $referrals, 'edit');
+    }
+
+    public function attach(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all() + ['file' => $request->file('file')], [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::UUID_V4,
+            'file' => 'required|' . self::FILE_RULE,
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            $file = $request->file('file');
+
+            return response()->json($referrals->save($memberId, 'attachments', (int) $request->input('id'), strtolower($request->input('idempotency_key')), [],
+                $file->getRealPath(), $this->cleanFileName($file)), 201);
+        }, 'create', 'referrals');
+    }
+
+    private function saveReferral(Request $request, ConnectReferrals $referrals, string $what)
+    {
+        $data = json_decode((string) $request->input('data'), true);
+        // only the fields FPM Connect knows; empty ones are left out (it refuses fields that do not apply)
+        $data = array_filter(array_intersect_key(is_array($data) ? $data : [], array_flip(self::FIELDS)), fn($x) => $x !== null && $x !== '');
+        if ($what === 'edit') {
+            unset($data['referral_type_id'], $data['transfer_to']);
+        }
+        $v = Validator::make($data + ['id' => $request->input('id'), 'idempotency_key' => $request->input('idempotency_key'), 'file' => $request->file('file')], [
+            'id' => $what === 'edit' ? 'required|integer|min:1' : 'nullable',
+            'idempotency_key' => self::UUID_V4,
+            'referral_type_id' => $what === 'create' ? 'required|integer|min:1' : 'nullable',
+            'subject' => 'required|string|max:5000',
+            'reference' => 'nullable|string|max:255',
+            'local_department_id' => 'nullable|integer|min:1',
+            'transfer_to' => 'nullable|integer|min:1',
+            'needs_funding' => 'nullable|boolean',
+            'political_event' => 'nullable|boolean',
+            'needs_president_attendance' => 'nullable|boolean',
+            'needs_logistics' => 'nullable|boolean',
+            'logistics_details' => 'nullable|string|max:5000',
+            'event_location' => 'nullable|string|max:255',
+            'contact_phone' => ['nullable', 'regex:/^[0-9+ ]{6,15}$/'],
+            'event_datetime' => 'nullable|date_format:Y-m-d H:i',
+            'file' => $what === 'create' ? 'nullable|' . self::FILE_RULE : 'prohibited',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals, $what, $data) {
+            foreach (['referral_type_id', 'local_department_id', 'transfer_to'] as $k) {
+                if (isset($data[$k])) {
+                    $data[$k] = (int) $data[$k];
+                }
+            }
+            foreach (['needs_funding', 'political_event', 'needs_president_attendance', 'needs_logistics'] as $k) {
+                if (isset($data[$k])) {
+                    $data[$k] = filter_var($data[$k], FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+            $file = $request->file('file');
+
+            return response()->json($referrals->save($memberId, $what, $what === 'edit' ? (int) $request->input('id') : null,
+                strtolower($request->input('idempotency_key')), $data, $file?->getRealPath(), $file ? $this->cleanFileName($file) : null), 201);
+        }, 'create', 'referrals');
+    }
+
+    // the name the website will show: no folders or control characters, the real ending kept
+    private function cleanFileName($file): string
+    {
+        $name = preg_replace('#[\x00-\x1F\\\\/:*?"<>|]+#u', '', (string) $file->getClientOriginalName());
+        $name = ltrim(trim((string) $name), '.');
+
+        return $name === '' ? 'file.' . strtolower($file->getClientOriginalExtension()) : mb_substr($name, -120);
     }
 
     // an attachment or the PDF, streamed through the same checks (never a public link)

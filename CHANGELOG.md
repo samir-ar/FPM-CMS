@@ -11,6 +11,7 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
   signed, one idempotency key per action. FPM Connect sends the e-mails.
 - 2026-12-07 Referrals: status changes (connect-referrals-status): approve, decline (with reason), complete, hold, cancel,
   only the buttons FPM Connect offers.
+- 2026-12-07 Referrals: create, edit and add a file (connect-referrals-form / -create / -edit / -attach).
 
 ### Added
 

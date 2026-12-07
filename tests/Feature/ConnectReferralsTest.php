@@ -31,7 +31,7 @@ class ConnectReferralsTest extends CouncilTestCase
         DB::table('connect_staff_access')->delete();
         Cache::flush();
         ConnectStaffAccess::create(['member_id' => '777000111', 'fpm_user_id' => 5, 'roles' => [],
-            'perms' => ['minutes' => [], 'referrals' => ['show' => true, 'view' => true, 'my' => true, 'print' => false]]]);
+            'perms' => ['minutes' => [], 'referrals' => ['show' => true, 'view' => true, 'my' => true, 'create' => true, 'print' => false]]]);
         ConnectStaffAccess::create(['member_id' => '777000222', 'fpm_user_id' => 6, 'roles' => [],
             'perms' => ['minutes' => [], 'referrals' => ['my' => true]]]);
         $this->staff = $this->makeAppUser('T Referral Staff', '777000111');
@@ -266,5 +266,67 @@ class ConnectReferralsTest extends CouncilTestCase
         [$code] = $this->ask('status', ['id' => 4, 'idempotency_key' => self::KEY, 'action' => 'hold'], $this->myOnly);
         $this->assertSame(403, $code);
         $this->assertCount(0, $this->sent);
+    }
+
+    private function askWithFile(string $method, array $data, \Illuminate\Http\UploadedFile $file = null): array
+    {
+        $r = Request::create('/x', 'POST', $data, [], $file ? ['file' => $file] : []);
+        $r->merge(['user' => AppUser::find($this->staff)]);
+        $res = app(ConnectReferralsController::class)->$method($r, app(ConnectReferrals::class));
+
+        return [$res->getStatusCode(), json_decode($res->getContent(), true)];
+    }
+
+    public function test_create_sends_only_known_filled_fields()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], json_encode(['referral_id' => 77, 'referral_number' => 'R-77', 'message' => 'تم']))]);
+        [$code, $json] = $this->askWithFile('create', ['idempotency_key' => self::KEY, 'data' => json_encode([
+            'referral_type_id' => '3', 'subject' => 'موضوع', 'reference' => '', 'needs_funding' => false, 'event_datetime' => '2026-12-20 18:00',
+            'status' => 'completed', 'member_id' => '1',
+        ])]);
+
+        $this->assertSame(201, $code);
+        $this->assertSame(77, $json['referral_id']);
+        $write = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/api/v1/mobile/referrals', (string) $write->getUri());
+        $this->assertSame(['referral_type_id' => 3, 'subject' => 'موضوع', 'needs_funding' => false, 'event_datetime' => '2026-12-20 18:00'],
+            json_decode((string) $write->getBody(), true));
+    }
+
+    public function test_a_file_goes_as_multipart_with_the_matching_signature_and_an_empty_object()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], '{"referral_id":4,"message":null}')]);
+        $path = tempnam(sys_get_temp_dir(), 'ref');
+        file_put_contents($path, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+        [$code] = $this->askWithFile('attach', ['id' => 4, 'idempotency_key' => self::KEY], new \Illuminate\Http\UploadedFile($path, '..\\تقرير.pdf', 'application/pdf', null, true));
+
+        $this->assertSame(201, $code);
+        $write = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/api/v1/mobile/referrals/4/attachments', (string) $write->getUri());
+        $this->assertStringContainsString('multipart/form-data', $write->getHeaderLine('Content-Type'));
+        $body = (string) $write->getBody();
+        $this->assertStringContainsString("\r\n\r\n{}\r\n", $body);
+        $this->assertStringContainsString('filename="تقرير.pdf"', $body);
+        $expected = app(FpmConnectGateway::class)->sign('POST', '/api/v1/mobile/referrals/4/attachments', '', '', (int) $write->getHeaderLine('X-Gateway-Timestamp'),
+            $write->getHeaderLine('X-Gateway-Nonce'), FpmConnectGateway::multipartHash('{}', file_get_contents($path)));
+        $this->assertSame($expected['X-Gateway-Signature'], $write->getHeaderLine('X-Gateway-Signature'));
+        unlink($path);
+    }
+
+    public function test_bad_forms_and_a_renamed_program_are_refused_here()
+    {
+        $this->useGateway([]);
+        foreach ([[], ['referral_type_id' => 3], ['referral_type_id' => 3, 'subject' => 'x', 'contact_phone' => 'abc'], ['referral_type_id' => 3, 'subject' => 'x', 'event_datetime' => 'tomorrow']] as $bad) {
+            [$code] = $this->askWithFile('create', ['idempotency_key' => self::KEY, 'data' => json_encode($bad)]);
+            $this->assertSame(422, $code);
+        }
+        $path = tempnam(sys_get_temp_dir(), 'ref');
+        file_put_contents($path, "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00" . str_repeat("\x00", 64));
+        [$code] = $this->askWithFile('attach', ['id' => 4, 'idempotency_key' => self::KEY], new \Illuminate\Http\UploadedFile($path, 'a.pdf', null, null, true));
+        $this->assertSame(422, $code);
+        [$code] = $this->ask('formOptions', [], $this->myOnly);   // no create permission
+        $this->assertSame(403, $code);
+        $this->assertCount(0, $this->sent);
+        unlink($path);
     }
 }

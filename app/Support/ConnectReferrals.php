@@ -6,7 +6,7 @@ use Carbon\Carbon;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
-// Referrals from FPM Connect for the app: view, comment, transfer, status changes (2026-12-07). Nothing is stored here. FPM Connect applies
+// Referrals from FPM Connect for the app: view, comment, transfer, status, create/edit/files (2026-12-07). Nothing is stored here. FPM Connect applies
 // the real permission and department rules; this class forwards and hands the app only the fields the screens show.
 // Times FPM Connect sends in UTC are turned into Beirut time here, so every phone shows the same clock.
 class ConnectReferrals extends ConnectReader
@@ -57,6 +57,9 @@ class ConnectReferrals extends ConnectReader
         $last = is_array($j['last_transfer'] ?? null) ? $j['last_transfer'] : null;
 
         return $this->row($j) + [
+            // the edit form needs the ids
+            'type_id' => (int) ($j['type']['id'] ?? 0),
+            'local_department_id' => isset($j['local_department']['id']) ? (int) $j['local_department']['id'] : null,
             'options' => collect(['needs_funding', 'political_event', 'needs_president_attendance', 'needs_logistics'])->mapWithKeys(fn($k) => [$k => (bool) ($j['options'][$k] ?? false)])->all(),
             'logistics_details' => $j['logistics_details'] ?? null,
             'event_location' => $j['event_location'] ?? null,
@@ -93,13 +96,77 @@ class ConnectReferrals extends ConnectReader
             return ['referral_id' => $id, 'replayed' => (bool) ($j['replayed'] ?? false)]
                 + ($action === 'status' ? ['message' => is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null] : []);
         }
-        if (in_array($status, [403, 404, 409, 422, 429, 503], true)) {
+        $this->writeRefused($status, $j);
+        throw new RuntimeException('FPM Connect answered ' . $status);
+    }
+
+    // a known refusal of a write, with its short code (and FPM Connect's own Arabic reason when it gives one)
+    private function writeRefused(int $status, $j): void
+    {
+        if (in_array($status, [403, 404, 409, 413, 415, 422, 429, 503], true)) {
             $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
             $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.]{1,40}$/', $f)));
             $note = $error === 'not_allowed' && is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null;
             throw new ConnectRefused($status, $error, $fields, $note);
         }
+    }
+
+    /** What the "new referral" form needs, exactly as FPM Connect offers it to this member. */
+    public function formOptions(string $memberId): array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/referrals/form-options');
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $units = fn($list) => collect($list ?? [])->map(fn($u) => ['id' => (int) ($u['id'] ?? 0), 'name' => (string) ($u['name'] ?? '')])->values()->all();
+        $ref = (array) ($j['reference'] ?? []);
+        $to = (array) ($j['recipient'] ?? []);
+
+        return [
+            'can_create' => (bool) ($j['can_create'] ?? false),
+            'types' => $units($j['types'] ?? []),
+            'activity_type_id' => (int) ($j['activity_type_id'] ?? 3),
+            'reference' => [
+                'mode' => (string) ($ref['mode'] ?? 'fixed'),
+                'name' => $ref['name'] ?? ($ref['parent_name'] ?? null),
+                'local_departments' => $units($ref['local_departments'] ?? []),
+                'departments' => array_values(array_map('strval', (array) ($ref['departments'] ?? []))),
+            ],
+            'recipient' => ['mode' => (string) ($to['mode'] ?? 'auto'), 'users' => $units($to['users'] ?? [])],
+            'referral_date' => $j['referral_date'] ?? null,
+            'limits' => $this->fileLimits($j['limits'] ?? []),
+        ];
+    }
+
+    /**
+     * Create ($id null), edit, or add a file. Like act(): a new single-use write pass each time, no retry by us.
+     * @param string $what 'create', 'edit' or 'attachments'
+     */
+    public function save(string $memberId, string $what, ?int $id, string $idempotencyKey, array $data, ?string $filePath = null, ?string $fileName = null): array
+    {
+        $token = $this->gateway->mintToken($memberId, 'referrals:write')['token'];
+        $path = '/api/v1/mobile/referrals' . ($what === 'create' ? '' : '/' . $id . '/' . ($what === 'edit' ? 'edit' : 'attachments'));
+        $res = $this->gateway->write($path, $token, $idempotencyKey, json_encode((object) $data, JSON_UNESCAPED_UNICODE), $filePath, $fileName);
+        $status = $res->getStatusCode();
+        $j = json_decode((string) $res->getBody(), true);
+
+        if ($status === 201) {
+            return [
+                'referral_id' => (int) ($j['referral_id'] ?? $id),
+                'replayed' => (bool) ($j['replayed'] ?? false),
+                'referral_number' => isset($j['referral_number']) ? (string) $j['referral_number'] : null,
+                'message' => is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null,
+            ];
+        }
+        $this->writeRefused($status, $j);
         throw new RuntimeException('FPM Connect answered ' . $status);
+    }
+
+    private function fileLimits($l): array
+    {
+        return [
+            'file_kb' => (int) ($l['file_kb'] ?? 0) ?: 20480,
+            'file_types' => array_values(array_map('strval', (array) ($l['file_types'] ?? []))),
+        ];
     }
 
     // what this member may do on this referral, and the only people FPM Connect lets them pick
@@ -123,6 +190,9 @@ class ConnectReferrals extends ConnectReader
                 'confirm' => $s['confirm'] ?? null,
             ])->values()->all(),
             'decline_reason_max' => (int) ($a['decline_reason_max'] ?? 1000),
+            'can_edit' => (bool) ($a['can_edit'] ?? false),
+            'can_add_attachment' => (bool) ($a['can_add_attachment'] ?? false),
+            'attachment_limits' => $this->fileLimits($a['attachment_limits'] ?? []),
         ];
     }
 

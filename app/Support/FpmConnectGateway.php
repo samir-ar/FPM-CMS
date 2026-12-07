@@ -152,10 +152,10 @@ class FpmConnectGateway
     }
 
     /**
-     * A JSON write to a mobile endpoint (referral comment / transfer): the single-use WRITE pass AND our signature, with the
-     * action's Idempotency-Key. Returns the raw response.
+     * A write to a mobile endpoint (referrals): the single-use WRITE pass AND our signature, with the action's
+     * Idempotency-Key. JSON body, or multipart ("data" + "file") when there is a file. Returns the raw response.
      */
-    public function write(string $path, string $token, string $idempotencyKey, string $body): \Psr\Http\Message\ResponseInterface
+    public function write(string $path, string $token, string $idempotencyKey, string $body, ?string $filePath = null, ?string $fileName = null): \Psr\Http\Message\ResponseInterface
     {
         if (!$this->configured() || !$this->addressAllowed()) {
             throw new RuntimeException('FPM Connect gateway is not configured for this address');
@@ -163,10 +163,17 @@ class FpmConnectGateway
         if (strpos($path, '/api/v1/mobile/') !== 0 || strpos($path, '..') !== false) {
             throw new RuntimeException('not a mobile path');
         }
-        $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json', 'Content-Type' => 'application/json']
-            + $this->sign('POST', $path, '', $body);
+        $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json'];
+        if ($filePath === null) {
+            $headers += ['Content-Type' => 'application/json'] + $this->sign('POST', $path, '', $body);
+            $options = ['body' => $body, 'timeout' => 30];
+        } else {
+            $bytes = (string) file_get_contents($filePath);
+            $headers += $this->sign('POST', $path, '', '', null, null, self::multipartHash($body, $bytes));
+            $options = ['multipart' => [['name' => 'data', 'contents' => $body], ['name' => 'file', 'contents' => $bytes, 'filename' => $fileName ?: 'file']], 'timeout' => 60];
+        }
         try {
-            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers, 'body' => $body, 'timeout' => 30]);
+            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers] + $options);
         } catch (GuzzleException $e) {
             throw new RuntimeException('FPM Connect is not reachable');
         }
