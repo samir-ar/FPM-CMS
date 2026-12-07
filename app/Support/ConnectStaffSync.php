@@ -72,20 +72,31 @@ class ConnectStaffSync
         $ambiguousIds = collect($ambiguous)->pluck('member_id')->map(fn($m) => MemberId::normalize($m))->all();
         foreach ($users as $u) {
             $memberId = MemberId::normalize($u['member_id'] ?? '');
-            // fail closed: only a clean, single, ACTIVE and ELIGIBLE account becomes access (FPM Connect already blocked
-            // admins, shared ids and accounts without an app permission: eligible=false)
+            // fail closed: only a clean, single, ACTIVE account that FPM Connect lets into the app becomes access
+            // (FPM Connect already blocked admins and shared ids). 'eligible' means minutes; 'abilities' names referrals.
             if ($memberId === '' || !ctype_digit($memberId) || isset($seen[$memberId]) || in_array($memberId, $ambiguousIds, true)) {
                 continue;
             }
-            if (($u['eligible'] ?? false) !== true || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
+            $minutes = ($u['eligible'] ?? false) === true;
+            $referrals = in_array('referrals:read', (array) ($u['abilities'] ?? []), true)
+                && (!empty($u['perms']['referrals']['show']) || !empty($u['perms']['referrals']['view']) || !empty($u['perms']['referrals']['my']));
+            if ((!$minutes && !$referrals) || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
                 continue;
+            }
+            // an area FPM Connect did not open stays closed, whatever the permission flags say
+            $perms = $u['perms'];
+            if (!$minutes) {
+                $perms['minutes'] = [];
+            }
+            if (!$referrals) {
+                $perms['referrals'] = [];
             }
             $seen[$memberId] = true;
             $clean[] = [
                 'member_id' => $memberId,
                 'fpm_user_id' => (int) $u['user_id'],
                 'roles' => array_values(array_map('strval', (array) ($u['roles'] ?? []))),
-                'perms' => $u['perms'],
+                'perms' => $perms,
                 'department_id' => isset($u['department_id']) ? (int) $u['department_id'] : null,
                 'local_department_id' => isset($u['local_department_id']) ? (int) $u['local_department_id'] : null,
             ];

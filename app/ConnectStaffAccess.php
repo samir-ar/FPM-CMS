@@ -35,7 +35,10 @@ class ConnectStaffAccess extends Model
                 'print' => $flag('minutes', 'print'),
             ],
             'referrals' => [
-                'view' => $flag('referrals', 'show') || $flag('referrals', 'view'),
+                // 'view' = the tile; 'list' = all referrals; 'detail' = open one (in FPM Connect "my referrals" needs only a login)
+                'view' => $flag('referrals', 'show') || $flag('referrals', 'view') || $flag('referrals', 'my'),
+                'list' => $flag('referrals', 'show'),
+                'detail' => $flag('referrals', 'view'),
                 'create' => $flag('referrals', 'create'),
                 'transfer' => $flag('referrals', 'transfer'),
                 'print' => $flag('referrals', 'print'),

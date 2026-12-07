@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\Carbon;
+use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
+
+// Referrals from FPM Connect for the app, VIEW ONLY (2026-12-07). Nothing is copied or stored here. FPM Connect applies
+// the real permission and department rules; this class forwards and hands the app only the fields the screens show.
+// Times FPM Connect sends in UTC are turned into Beirut time here, so every phone shows the same clock.
+class ConnectReferrals extends ConnectReader
+{
+    const ABILITY = 'referrals:read';
+    const CACHE_PREFIX = 'connect_pass_ref_';
+
+    /** @param string $scope 'all' or 'my' */
+    public function list(string $memberId, string $scope, array $query): array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/referrals' . ($scope === 'my' ? '/my' : ''), $query);
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $f = (array) ($j['filters'] ?? []);
+        $scopeFilter = is_array($f['scope'] ?? null) ? [
+            'param' => (string) ($f['scope']['param'] ?? ''),
+            'items' => collect($f['scope']['items'] ?? [])->map(fn($i) => ['value' => (string) ($i['value'] ?? ''), 'name' => (string) ($i['name'] ?? ''), 'group' => $i['group'] ?? null, 'parent_name' => $i['parent_name'] ?? null])->values()->all(),
+        ] : null;
+
+        return [
+            'requires_org_view' => (bool) ($j['requires_org_view'] ?? false),
+            'org_view' => $j['org_view'] ?? null,
+            'org_view_options' => collect($j['org_view_options'] ?? [])->map(fn($o) => ['value' => (string) ($o['value'] ?? ''), 'label' => (string) ($o['label'] ?? '')])->values()->all(),
+            'display_status' => (string) ($j['display_status'] ?? 'all'),
+            'statuses' => collect($f['display_statuses'] ?? [])->map(fn($s) => ['value' => (string) ($s['value'] ?? ''), 'label' => (string) ($s['label'] ?? ''), 'count' => (int) ($s['count'] ?? 0)])->values()->all(),
+            'types' => collect($f['types'] ?? [])->map(fn($t) => ['id' => (int) ($t['id'] ?? 0), 'name' => (string) ($t['name'] ?? '')])->values()->all(),
+            'years' => array_values(array_map('intval', (array) ($f['years'] ?? []))),
+            'months' => collect($f['months'] ?? [])->map(fn($m) => ['value' => (int) ($m['value'] ?? 0), 'label' => (string) ($m['label'] ?? '')])->values()->all(),
+            'scope' => $scopeFilter,
+            'items' => collect($j['data'] ?? [])->map(fn($r) => $this->row((array) $r))->values()->all(),
+            'page' => (int) ($j['current_page'] ?? 1),
+            'last_page' => (int) ($j['last_page'] ?? 1),
+            'total' => (int) ($j['total'] ?? 0),
+        ];
+    }
+
+    /** Null when the referral does not exist OR this member may not see it (FPM Connect answers the same for both). */
+    public function detail(string $memberId, int $id): ?array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/referrals/' . $id);
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $names = fn($v) => array_values(array_filter(array_map('strval', (array) $v)));
+        $approval = fn($a) => is_array($a) ? ['status' => (string) ($a['status'] ?? 'pending'), 'by_name' => $a['by_name'] ?? null, 'at' => $this->beirut($a['at'] ?? null), 'comment' => $a['comment'] ?? null] : null;
+        $last = is_array($j['last_transfer'] ?? null) ? $j['last_transfer'] : null;
+
+        return $this->row($j) + [
+            'options' => collect(['needs_funding', 'political_event', 'needs_president_attendance', 'needs_logistics'])->mapWithKeys(fn($k) => [$k => (bool) ($j['options'][$k] ?? false)])->all(),
+            'logistics_details' => $j['logistics_details'] ?? null,
+            'event_location' => $j['event_location'] ?? null,
+            'contact_phone' => $j['contact_phone'] ?? null,
+            'last_transfer' => $last ? ['from_name' => $last['from_name'] ?? null, 'to_name' => $last['to_name'] ?? null, 'at' => $this->beirut($last['at'] ?? null)] : null,
+            'transfers' => collect($j['transfers'] ?? [])->map(fn($t) => ['comment' => $t['comment'] ?? null, 'from_name' => $t['from_name'] ?? null, 'to_name' => $t['to_name'] ?? null, 'at' => $this->beirut($t['at'] ?? null)])->values()->all(),
+            'comments' => collect($j['comments'] ?? [])->map(fn($c) => ['body' => (string) ($c['body'] ?? ''), 'by_name' => $c['by_name'] ?? null, 'mentioned_names' => $names($c['mentioned_names'] ?? []), 'at' => $this->beirut($c['at'] ?? null)])->values()->all(),
+            'approvals' => [
+                'department' => $approval($j['approvals']['department'] ?? null),
+                'parent_ep' => $approval($j['approvals']['parent_ep'] ?? null),
+                'parent_da' => $approval($j['approvals']['parent_da'] ?? null),
+            ],
+            'attachments' => collect($j['attachments'] ?? [])->map(fn($a) => ['id' => (int) ($a['id'] ?? 0), 'name' => (string) ($a['name'] ?? '')])->values()->all(),
+            'can_print' => (bool) ($j['can_print'] ?? false),
+        ];
+    }
+
+    /** An attachment ($attachmentId) or the PDF (null) as a stream, or null when it does not exist / is hidden. */
+    public function download(string $memberId, int $id, ?int $attachmentId): ?ResponseInterface
+    {
+        $path = '/api/v1/mobile/referrals/' . $id . ($attachmentId === null ? '/pdf' : '/attachments/' . $attachmentId);
+        $res = $this->call($memberId, $path, [], true);
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        $this->refusals($res);
+        if ($res->getStatusCode() !== 200) {
+            throw new RuntimeException('FPM Connect answered ' . $res->getStatusCode());
+        }
+
+        return $res;
+    }
+
+    private function refusals(ResponseInterface $res): void
+    {
+        if ($res->getStatusCode() === 403) {
+            throw new ConnectNoAccess('permission refused');
+        }
+        if ($res->getStatusCode() === 422) {
+            throw new ConnectRefused(422, 'invalid_input');
+        }
+    }
+
+    private function row(array $r): array
+    {
+        return [
+            'id' => (int) ($r['id'] ?? 0),
+            'number' => (string) ($r['referral_number'] ?? ''),
+            'subject' => (string) ($r['subject'] ?? ''),
+            'reference' => $r['reference'] ?? null,
+            'type' => $r['type']['name'] ?? null,
+            'display_status' => (string) ($r['display_status'] ?? ''),
+            'status_label' => (string) ($r['display_status_label'] ?? ''),
+            'status_lines' => array_values(array_map('strval', (array) ($r['status_lines'] ?? []))),
+            'created_by' => $r['created_by_name'] ?? null,
+            'department' => $r['creator_department_name'] ?? null,
+            'local_department' => $r['local_department']['name'] ?? null,
+            'committee' => $r['committee_name'] ?? null,
+            'committee_parent' => $r['committee_parent_name'] ?? null,
+            'referral_date' => $r['referral_date'] ?? null,
+            'event_datetime' => $r['event_datetime'] ?? null,
+            'last_transfer_date' => $r['last_transfer_date'] ?? null,
+            'days_since_last_transfer' => isset($r['days_since_last_transfer']) ? (int) $r['days_since_last_transfer'] : null,
+            'attachments_count' => (int) ($r['attachments_count'] ?? 0),
+        ];
+    }
+
+    private function beirut($utc): ?string
+    {
+        if (!is_string($utc) || $utc === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($utc)->setTimezone('Asia/Beirut')->format('Y-m-d H:i');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+}

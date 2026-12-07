@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\ConnectStaffAccess;
+use App\Http\Controllers\Api\V2\ConnectReferralsController;
+use App\Support\ConnectReferrals;
+use App\Support\ConnectStaffSync;
+use App\Support\FpmConnectGateway;
+use App\V2\AppUser;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\NationalCouncil\CouncilTestCase;
+
+/** Referrals passed through from FPM Connect, view only (2026-12-07). */
+class ConnectReferralsTest extends CouncilTestCase
+{
+    private array $sent = [];
+    private int $staff;
+    private int $myOnly;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::table('connect_staff_access')->delete();
+        Cache::flush();
+        ConnectStaffAccess::create(['member_id' => '777000111', 'fpm_user_id' => 5, 'roles' => [],
+            'perms' => ['minutes' => [], 'referrals' => ['show' => true, 'view' => true, 'my' => true, 'print' => false]]]);
+        ConnectStaffAccess::create(['member_id' => '777000222', 'fpm_user_id' => 6, 'roles' => [],
+            'perms' => ['minutes' => [], 'referrals' => ['my' => true]]]);
+        $this->staff = $this->makeAppUser('T Referral Staff', '777000111');
+        $this->myOnly = $this->makeAppUser('T Referral Mine', '777000222');
+    }
+
+    protected function tearDown(): void
+    {
+        DB::table('connect_staff_access')->delete();
+        parent::tearDown();
+    }
+
+    private function useGateway(array $responses): void
+    {
+        $this->sent = [];
+        $stack = HandlerStack::create(new MockHandler($responses));
+        $stack->push(Middleware::history($this->sent));
+        app()->instance(FpmConnectGateway::class, new FpmConnectGateway(new Client(['handler' => $stack, 'http_errors' => false]), 'https://connect.test', 'unit-test-key'));
+    }
+
+    private function signed(array $json): Response
+    {
+        $body = json_encode($json);
+        $ts = (string) time();
+
+        return new Response(200, ['X-Gateway-Response-Timestamp' => $ts, 'X-Gateway-Response-Signature' => FpmConnectGateway::responseSignature('unit-test-key', $ts, $body)], $body);
+    }
+
+    private function pass(): Response
+    {
+        return $this->signed(['token' => 'ref-tok', 'expires_in' => 900]);
+    }
+
+    private function ask(string $method, array $data, ?int $userId): array
+    {
+        $r = Request::create('/x', 'POST', $data);
+        $r->merge(['user' => $userId === null ? null : AppUser::find($userId)]);
+        $res = app(ConnectReferralsController::class)->$method($r, app(ConnectReferrals::class));
+        if ($res instanceof \Symfony\Component\HttpFoundation\StreamedResponse) {
+            ob_start();
+            $res->sendContent();
+
+            return [$res->getStatusCode(), ob_get_clean(), $res];
+        }
+
+        return [$res->getStatusCode(), json_decode($res->getContent(), true), $res];
+    }
+
+    private function row(array $extra = []): array
+    {
+        return $extra + ['id' => 4, 'referral_number' => 'R-1', 'subject' => 'موضوع', 'type' => ['id' => 1, 'name' => 'نشاط'], 'display_status' => 'completed',
+            'display_status_label' => 'مكتمل', 'status_lines' => ['مكتمل'], 'created_by_name' => 'X', 'attachments_count' => 1, 'secret_field' => 'x'];
+    }
+
+    public function test_my_list_uses_a_referrals_pass_and_drops_parameters_of_the_full_list()
+    {
+        $this->useGateway([$this->pass(), new Response(200, [], json_encode(['data' => [$this->row()], 'current_page' => 1, 'last_page' => 1, 'total' => 1,
+            'filters' => ['display_statuses' => [['value' => 'all', 'label' => 'الكل', 'count' => 1]]]]))]);
+        [$code, $json] = $this->ask('index', ['scope' => 'my', 'year' => 2026, 'subject' => 'x', 'member_id' => '1'], $this->myOnly);
+
+        $this->assertSame(200, $code);
+        $this->assertSame('R-1', $json['items'][0]['number']);
+        $this->assertSame('الكل', $json['statuses'][0]['label']);
+        $this->assertArrayNotHasKey('secret_field', $json['items'][0]);
+        $this->assertSame(['member_id' => '777000222', 'ability' => 'referrals:read'], json_decode((string) $this->sent[0]['request']->getBody(), true));
+        $uri = (string) $this->sent[1]['request']->getUri();
+        $this->assertStringContainsString('/api/v1/mobile/referrals/my?subject=x', $uri);
+        $this->assertStringNotContainsString('year', $uri);
+        $this->assertStringNotContainsString('member_id', $uri);
+    }
+
+    public function test_the_full_list_the_detail_and_the_pdf_need_their_own_permission()
+    {
+        $this->useGateway([]);
+        [$a] = $this->ask('index', ['scope' => 'all'], $this->myOnly);
+        [$b] = $this->ask('detail', ['id' => 4], $this->myOnly);
+        [$c] = $this->ask('file', ['id' => 4, 'kind' => 'pdf'], $this->staff);   // no print permission
+        [$d] = $this->ask('index', [], null);
+        [$e] = $this->ask('index', [], $this->makeAppUser('T Stranger', '777000999'));
+
+        $this->assertSame([403, 403, 403, 403, 403], [$a, $b, $c, $d, $e]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_bad_input_is_refused_before_anything_is_sent()
+    {
+        $this->useGateway([]);
+        foreach ([['per_page' => 99], ['month' => 13], ['display_status' => 'x'], ['org_scope' => 'a:1'], ['subject' => str_repeat('a', 101)]] as $bad) {
+            [$code] = $this->ask('index', $bad + ['scope' => 'all'], $this->staff);
+            $this->assertSame(422, $code);
+        }
+        [$code] = $this->ask('detail', ['id' => '4/../5'], $this->staff);
+        $this->assertSame(422, $code);
+        [$code] = $this->ask('file', ['id' => 4, 'kind' => 'attachment'], $this->staff);
+        $this->assertSame(422, $code);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_the_detail_shows_beirut_time_and_a_hidden_referral_is_a_404()
+    {
+        $this->useGateway([$this->pass(), new Response(200, [], json_encode($this->row([
+            'transfers' => [['comment' => 'c', 'from_name' => 'A', 'to_name' => 'B', 'at' => '2026-12-01T10:00:00Z', 'from_user_id' => 3]],
+            'approvals' => ['department' => ['status' => 'approved', 'by_name' => 'Y', 'at' => '2026-06-01T10:00:00Z'], 'parent_ep' => null, 'parent_da' => null],
+            'attachments' => [['id' => 8, 'name' => 'a.pdf', 'path' => 'x']], 'can_print' => false,
+        ]))), new Response(404, [], '{"error":"not_found"}')]);
+
+        [$code, $json] = $this->ask('detail', ['id' => 4], $this->staff);
+        $this->assertSame(200, $code);
+        $this->assertSame('2026-12-01 12:00', $json['transfers'][0]['at']);   // winter, UTC+2
+        $this->assertSame('2026-06-01 13:00', $json['approvals']['department']['at']);   // summer, UTC+3
+        $this->assertArrayNotHasKey('from_user_id', $json['transfers'][0]);
+        $this->assertArrayNotHasKey('path', $json['attachments'][0]);
+
+        [$code] = $this->ask('detail', ['id' => 5], $this->staff);
+        $this->assertSame(404, $code);
+    }
+
+    public function test_an_attachment_is_streamed_and_a_refusal_from_FPM_Connect_stays_a_refusal()
+    {
+        $this->useGateway([$this->pass(), new Response(200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline'], 'PNG'), new Response(403, [], '{}')]);
+        [$code, $body, $res] = $this->ask('file', ['id' => 4, 'kind' => 'attachment', 'attachment_id' => 8], $this->staff);
+        $this->assertSame(200, $code);
+        $this->assertSame('PNG', $body);
+        $this->assertSame('attachment', $res->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('/api/v1/mobile/referrals/4/attachments/8', (string) $this->sent[1]['request']->getUri());
+
+        [$code] = $this->ask('detail', ['id' => 4], $this->staff);
+        $this->assertSame(403, $code);
+    }
+
+    public function test_the_sync_keeps_a_referrals_only_account_with_minutes_closed_and_skips_the_rest()
+    {
+        DB::table('connect_staff_access')->delete();
+        $u = fn($id, $member, $eligible, $abilities, $refs) => ['user_id' => $id, 'member_id' => $member, 'eligible' => $eligible, 'status' => 1,
+            'abilities' => $abilities, 'perms' => ['minutes' => ['show' => true], 'referrals' => $refs]];
+        $users = [
+            $u(1, '777000301', false, ['referrals:read'], ['my' => true]),   // referrals only
+            $u(2, '777000302', false, ['referrals:read'], []),                // can sign in, nothing to show
+            $u(3, '777000303', false, [], ['show' => true]),                  // blocked by FPM Connect
+            $u(4, '777000304', true, ['minutes:read'], ['show' => true]),     // minutes only
+        ];
+        $this->useGateway([$this->signed(['users' => $users, 'ambiguous' => [], 'total' => 4, 'ambiguous_total' => 0, 'generated_at' => 'now',
+            'checksum' => ConnectStaffSync::checksum($users, [])])]);
+
+        $out = app(ConnectStaffSync::class)->run('test');
+
+        $this->assertTrue($out['ok']);
+        $this->assertSame(['777000301', '777000304'], ConnectStaffAccess::orderBy('member_id')->pluck('member_id')->all());
+        $this->assertFalse(ConnectStaffAccess::visibleFor('777000301')['minutes']['view']);
+        $this->assertTrue(ConnectStaffAccess::visibleFor('777000301')['referrals']['view']);
+        $this->assertFalse(ConnectStaffAccess::visibleFor('777000304')['referrals']['view']);
+    }
+}

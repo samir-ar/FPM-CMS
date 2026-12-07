@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Api\V2;
+
+use App\Support\ConnectReferrals;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+// Referrals in the app, VIEW ONLY (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
+// from the signed-in account, our table decides who may ask, FPM Connect checks the real permission again every time.
+class ConnectReferralsController extends ConnectController
+{
+    // scope 'my' = referrals that concern this member (FPM Connect asks only a login); 'all' = the full list ("show" permission)
+    public function index(Request $request, ConnectReferrals $referrals)
+    {
+        $scope = $request->input('scope') === 'all' ? 'all' : 'my';
+        $v = Validator::make($request->all(), [
+            'scope' => 'nullable|in:all,my',
+            'page' => 'nullable|integer|min:1|max:100000',
+            'per_page' => 'nullable|integer|min:1|max:50',
+            'referral_number' => 'nullable|string|max:50',
+            'subject' => 'nullable|string|max:100',
+            'referral_type_id' => 'nullable|integer|min:1',
+            'department' => 'nullable|string|max:100',
+            'display_status' => 'nullable|in:all,pending_coordinator,rejected,waiting_secretariat,returned_for_review,waiting_event_manager,completed',
+            'org_view' => ['nullable', 'regex:/^[a-z_]{1,20}$/'],
+            'org_scope' => ['nullable', 'regex:/^(department|local):[0-9]{1,9}$/'],
+            'local_department_id' => 'nullable|integer|min:1',
+            'year' => 'nullable|integer|min:2000|max:2100',
+            'month' => 'nullable|integer|min:1|max:12',
+        ]);
+        $keys = ['page', 'per_page', 'referral_number', 'subject', 'referral_type_id', 'department', 'display_status'];
+        if ($scope === 'all') {   // FPM Connect refuses unknown parameters, so these never go with "my"
+            $keys = array_merge($keys, ['org_view', 'org_scope', 'local_department_id', 'year', 'month']);
+        }
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals, $scope, $keys) {
+            $q = array_filter($request->only($keys), fn($x) => $x !== null && $x !== '');
+
+            return response()->json($referrals->list($memberId, $scope, $q));
+        }, $scope === 'all' ? 'list' : 'view', 'referrals');
+    }
+
+    public function detail(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            $d = $referrals->detail($memberId, (int) $request->input('id'));
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'detail', 'referrals');
+    }
+
+    // an attachment or the PDF, streamed through the same checks (never a public link)
+    public function file(Request $request, ConnectReferrals $referrals)
+    {
+        $pdf = $request->input('kind') === 'pdf';
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1',
+            'kind' => 'required|in:attachment,pdf',
+            'attachment_id' => 'required_if:kind,attachment|nullable|integer|min:1',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals, $pdf) {
+            $res = $referrals->download($memberId, (int) $request->input('id'), $pdf ? null : (int) $request->input('attachment_id'));
+
+            return $res === null ? response()->json(['error' => 'not_found'], 404) : $this->streamFile($res);
+        }, $pdf ? 'print' : 'view', 'referrals');
+    }
+}

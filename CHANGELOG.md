@@ -4,6 +4,10 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-07 Referrals in the app, VIEW ONLY (server side): connect-referrals (my / all), connect-referrals-detail,
+  connect-referrals-file (attachment / PDF), passed through from FPM Connect with a referrals:read pass; nothing stored.
+  Staff sync now also keeps accounts that have referrals but no minutes. Staging only.
+
 ### Added
 
 - **Create Meeting Minutes from the app, CMS side (2026-12-07, LOCAL, not deployed):** API `connect-minutes-form` (committee, people, limits) and `connect-minutes-create` (multipart `data` JSON + `idempotency_key` + optional `file`; throttle 10/min). Needs `minutes.create` in our table, validates everything before sending, gets a NEW single-use `minutes:write` pass per attempt, signs the write (multipart body hash as FPM Connect documents), never retries by itself, passes only short error codes back (writes_disabled, idempotency_conflict, in_progress, too_many_attempts, file_too_large...). Matches FPM Connect c16f45e (not yet deployed there). 7 tests in `ConnectMinutesCreateTest`.

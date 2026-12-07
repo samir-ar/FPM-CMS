@@ -80,20 +80,27 @@ class ConnectController extends Controller
             if ($res === null) {
                 return response()->json(['error' => 'not_found'], 404);
             }
-            $type = $res->getHeaderLine('Content-Type') ?: 'application/octet-stream';
-            $body = $res->getBody();
 
-            return response()->stream(function () use ($body) {
-                while (!$body->eof()) {
-                    echo $body->read(8192);
-                }
-            }, 200, [
-                'Content-Type' => $type,
-                'Content-Disposition' => preg_match('/^attachment/i', $res->getHeaderLine('Content-Disposition')) ? $res->getHeaderLine('Content-Disposition') : 'attachment',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'no-store',
-            ]);
+            return $this->streamFile($res);
         });
+    }
+
+    // a file handed on from FPM Connect: always a download, never cached, never guessed at by the phone
+    protected function streamFile($res)
+    {
+        $type = $res->getHeaderLine('Content-Type') ?: 'application/octet-stream';
+        $body = $res->getBody();
+
+        return response()->stream(function () use ($body) {
+            while (!$body->eof()) {
+                echo $body->read(8192);
+            }
+        }, 200, [
+            'Content-Type' => $type,
+            'Content-Disposition' => preg_match('/^attachment/i', $res->getHeaderLine('Content-Disposition')) ? $res->getHeaderLine('Content-Disposition') : 'attachment',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     // ---- Create Meeting Minutes (2026-12-07). Our table must say "create"; FPM Connect checks everything again. ----
@@ -143,11 +150,11 @@ class ConnectController extends Controller
 
     // Fail closed: a guest, a member without Meeting Minutes access in our table, bad input, a refused pass, or any FPM Connect
     // trouble ends as a plain refusal / "unavailable" with no detail.
-    private function guarded(Request $request, $validator, callable $go, string $need = 'view')
+    protected function guarded(Request $request, $validator, callable $go, string $need = 'view', string $area = 'minutes')
     {
         $member = $request->user ?? null;
         $memberId = $member ? MemberId::normalize($member->member_id) : '';
-        $may = $memberId === '' ? [] : ConnectStaffAccess::visibleFor($memberId)['minutes'];
+        $may = $memberId === '' ? [] : ConnectStaffAccess::visibleFor($memberId)[$area];
         if (empty($may['view']) || empty($may[$need])) {
             return response()->json(['error' => 'no_access'], 403);
         }
@@ -161,7 +168,7 @@ class ConnectController extends Controller
         } catch (ConnectRefused $e) {
             return response()->json(['error' => $e->error, 'fields' => $e->fields], $e->status);
         } catch (\Throwable $e) {
-            Log::warning('FPM Connect minutes call failed: ' . get_class($e) . ': ' . mb_substr($e->getMessage(), 0, 120));
+            Log::warning('FPM Connect ' . $area . ' call failed: ' . get_class($e) . ': ' . mb_substr($e->getMessage(), 0, 120));
 
             return response()->json(['error' => 'unavailable', 'message' => 'الخدمة غير متاحة حالياً'], 503);
         }
