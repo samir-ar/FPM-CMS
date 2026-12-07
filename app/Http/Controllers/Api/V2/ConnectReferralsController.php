@@ -6,10 +6,12 @@ use App\Support\ConnectReferrals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-// Referrals in the app, VIEW ONLY (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
+// Referrals in the app: view, comment, comment + transfer (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
 // from the signed-in account, our table decides who may ask, FPM Connect checks the real permission again every time.
 class ConnectReferralsController extends ConnectController
 {
+    const UUID_V4 = ['required', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i'];
+
     // scope 'my' = referrals that concern this member (FPM Connect asks only a login); 'all' = the full list ("show" permission)
     public function index(Request $request, ConnectReferrals $referrals)
     {
@@ -49,6 +51,45 @@ class ConnectReferralsController extends ConnectController
             $d = $referrals->detail($memberId, (int) $request->input('id'));
 
             return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'detail', 'referrals');
+    }
+
+    // Comment (optionally naming people), and comment + transfer. FPM Connect decides whether this member may, on this
+    // referral, and which people may be named; it also sends the e-mails.
+    public function comment(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::UUID_V4,
+            'body' => 'required|string|max:5000',
+            'tagged_user_ids' => 'nullable|array|max:50',
+            'tagged_user_ids.*' => 'integer|min:1|distinct',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            $data = ['body' => $request->input('body')];
+            $tagged = array_map('intval', array_values((array) $request->input('tagged_user_ids', [])));
+            if ($tagged) {
+                $data['tagged_user_ids'] = $tagged;
+            }
+
+            return response()->json($referrals->act($memberId, (int) $request->input('id'), 'comment', strtolower($request->input('idempotency_key')), $data), 201);
+        }, 'detail', 'referrals');
+    }
+
+    public function transfer(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::UUID_V4,
+            'comment' => 'required|string|max:5000',
+            'transfer_to' => 'required|integer|min:1',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            $data = ['comment' => $request->input('comment'), 'transfer_to' => (int) $request->input('transfer_to')];
+
+            return response()->json($referrals->act($memberId, (int) $request->input('id'), 'transfer', strtolower($request->input('idempotency_key')), $data), 201);
         }, 'detail', 'referrals');
     }
 

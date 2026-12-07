@@ -144,6 +144,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('connect-referrals', 'ConnectReferralsController@index')->middleware('throttle:60,1');
         Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('throttle:60,1');
         Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('throttle:20,1');
+        Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('throttle:10,1');
+        Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('throttle:10,1');
 
         Route::post('event-checkin', 'ApiController@checkInMember');
         Route::post('checkin-events', 'ApiController@getCheckinEvents');

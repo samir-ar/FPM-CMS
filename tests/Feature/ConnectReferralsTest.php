@@ -184,4 +184,55 @@ class ConnectReferralsTest extends CouncilTestCase
         $this->assertTrue(ConnectStaffAccess::visibleFor('777000301')['referrals']['view']);
         $this->assertFalse(ConnectStaffAccess::visibleFor('777000304')['referrals']['view']);
     }
+
+    const KEY = '3f2b8c1e-9a47-4d2b-8c11-2a9d4e5f6a7b';
+
+    public function test_a_comment_uses_a_single_use_write_pass_a_signature_and_the_key()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], '{"referral_id":4,"action":"comment","replayed":false}'),
+            $this->pass(), new Response(201, [], '{"replayed":true}')]);
+        [$code, $json] = $this->ask('comment', ['id' => 4, 'idempotency_key' => self::KEY, 'body' => 'تعليق', 'tagged_user_ids' => [7], 'member_id' => '1'], $this->staff);
+
+        $this->assertSame(201, $code);
+        $this->assertFalse($json['replayed']);
+        $this->assertSame(['member_id' => '777000111', 'ability' => 'referrals:write'], json_decode((string) $this->sent[0]['request']->getBody(), true));
+        $write = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/api/v1/mobile/referrals/4/comment', (string) $write->getUri());
+        $this->assertSame(self::KEY, $write->getHeaderLine('Idempotency-Key'));
+        $this->assertNotSame('', $write->getHeaderLine('X-Gateway-Signature'));
+        $this->assertSame(['body' => 'تعليق', 'tagged_user_ids' => [7]], json_decode((string) $write->getBody(), true));
+
+        [, $again] = $this->ask('comment', ['id' => 4, 'idempotency_key' => self::KEY, 'body' => 'تعليق', 'tagged_user_ids' => [7]], $this->staff);
+        $this->assertTrue($again['replayed']);
+        $this->assertCount(4, $this->sent);   // a new pass for every attempt
+    }
+
+    public function test_FPM_Connects_own_refusal_reaches_the_app_and_a_failure_does_not_leak()
+    {
+        $data = ['id' => 4, 'idempotency_key' => self::KEY, 'comment' => 'x', 'transfer_to' => 7];
+        $this->useGateway([$this->pass(), new Response(403, [], json_encode(['error' => 'not_allowed', 'message' => '<b>الإحالة مكتملة</b>'])),
+            $this->pass(), new Response(500, [], 'internal https://connect.test trace')]);
+        [$code, $json] = $this->ask('transfer', $data, $this->staff);
+        $this->assertSame(403, $code);
+        $this->assertSame('الإحالة مكتملة', $json['message']);
+        $this->assertStringEndsWith('/api/v1/mobile/referrals/4/transfer', (string) $this->sent[1]['request']->getUri());
+
+        [$code, , $res] = $this->ask('transfer', $data, $this->staff);
+        $this->assertSame(503, $code);
+        $this->assertStringNotContainsString('connect.test', $res->getContent());
+    }
+
+    public function test_writes_need_view_permission_and_good_input()
+    {
+        $this->useGateway([]);
+        [$code] = $this->ask('comment', ['id' => 4, 'idempotency_key' => self::KEY, 'body' => 'x'], $this->myOnly);
+        $this->assertSame(403, $code);
+        foreach ([['body' => ''], ['body' => str_repeat('a', 5001)], ['body' => 'x', 'idempotency_key' => 'abc'], ['body' => 'x', 'tagged_user_ids' => [1, 1]]] as $bad) {
+            [$code] = $this->ask('comment', $bad + ['id' => 4, 'idempotency_key' => self::KEY], $this->staff);
+            $this->assertSame(422, $code);
+        }
+        [$code] = $this->ask('transfer', ['id' => 4, 'idempotency_key' => self::KEY, 'comment' => 'x'], $this->staff);
+        $this->assertSame(422, $code);
+        $this->assertCount(0, $this->sent);
+    }
 }

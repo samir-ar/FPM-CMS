@@ -6,7 +6,7 @@ use Carbon\Carbon;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
-// Referrals from FPM Connect for the app, VIEW ONLY (2026-12-07). Nothing is copied or stored here. FPM Connect applies
+// Referrals from FPM Connect for the app: view, comment, comment + transfer (2026-12-07). Nothing is stored here. FPM Connect applies
 // the real permission and department rules; this class forwards and hands the app only the fields the screens show.
 // Times FPM Connect sends in UTC are turned into Beirut time here, so every phone shows the same clock.
 class ConnectReferrals extends ConnectReader
@@ -71,6 +71,46 @@ class ConnectReferrals extends ConnectReader
             ],
             'attachments' => collect($j['attachments'] ?? [])->map(fn($a) => ['id' => (int) ($a['id'] ?? 0), 'name' => (string) ($a['name'] ?? '')])->values()->all(),
             'can_print' => (bool) ($j['can_print'] ?? false),
+            'actions' => $this->actions($j['actions'] ?? null),
+        ];
+    }
+
+    /**
+     * One comment, or comment + transfer. A NEW single-use write pass for every attempt (never cached, never retried by us:
+     * the app retries with the same idempotency key, so nothing is posted twice).
+     * @param string $action 'comment' or 'transfer'
+     */
+    public function act(string $memberId, int $id, string $action, string $idempotencyKey, array $data): array
+    {
+        $token = $this->gateway->mintToken($memberId, 'referrals:write')['token'];
+        $path = '/api/v1/mobile/referrals/' . $id . '/' . ($action === 'transfer' ? 'transfer' : 'comment');
+        $res = $this->gateway->write($path, $token, $idempotencyKey, json_encode($data, JSON_UNESCAPED_UNICODE));
+        $status = $res->getStatusCode();
+        $j = json_decode((string) $res->getBody(), true);
+
+        if ($status === 201) {
+            return ['referral_id' => $id, 'replayed' => (bool) ($j['replayed'] ?? false)];
+        }
+        if (in_array($status, [403, 404, 409, 422, 429, 503], true)) {
+            $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
+            $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.]{1,40}$/', $f)));
+            $note = $error === 'not_allowed' && is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null;
+            throw new ConnectRefused($status, $error, $fields, $note);
+        }
+        throw new RuntimeException('FPM Connect answered ' . $status);
+    }
+
+    // what this member may do on this referral, and the only people FPM Connect lets them pick
+    private function actions($a): array
+    {
+        $people = fn($list) => collect($list ?? [])->map(fn($p) => ['id' => (int) ($p['id'] ?? 0), 'name' => (string) ($p['name'] ?? ''), 'preferred' => (bool) ($p['preferred'] ?? false)])->values()->all();
+
+        return [
+            'can_comment' => (bool) ($a['can_comment'] ?? false),
+            'can_transfer' => (bool) ($a['can_transfer'] ?? false),
+            'comment_max' => (int) ($a['comment_max'] ?? 5000),
+            'transfer_targets' => $people($a['transfer_targets'] ?? []),
+            'tag_targets' => $people($a['tag_targets'] ?? []),
         ];
     }
 

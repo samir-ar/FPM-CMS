@@ -151,6 +151,27 @@ class FpmConnectGateway
         }
     }
 
+    /**
+     * A JSON write to a mobile endpoint (referral comment / transfer): the single-use WRITE pass AND our signature, with the
+     * action's Idempotency-Key. Returns the raw response.
+     */
+    public function write(string $path, string $token, string $idempotencyKey, string $body): \Psr\Http\Message\ResponseInterface
+    {
+        if (!$this->configured() || !$this->addressAllowed()) {
+            throw new RuntimeException('FPM Connect gateway is not configured for this address');
+        }
+        if (strpos($path, '/api/v1/mobile/') !== 0 || strpos($path, '..') !== false) {
+            throw new RuntimeException('not a mobile path');
+        }
+        $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json', 'Content-Type' => 'application/json']
+            + $this->sign('POST', $path, '', $body);
+        try {
+            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers, 'body' => $body, 'timeout' => 30]);
+        } catch (GuzzleException $e) {
+            throw new RuntimeException('FPM Connect is not reachable');
+        }
+    }
+
     private function request(string $method, string $path, string $body = '', string $query = ''): array
     {
         if (!$this->configured()) {

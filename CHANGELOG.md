@@ -7,6 +7,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 - 2026-12-07 Referrals in the app, VIEW ONLY (server side): connect-referrals (my / all), connect-referrals-detail,
   connect-referrals-file (attachment / PDF), passed through from FPM Connect with a referrals:read pass; nothing stored.
   Staff sync now also keeps accounts that have referrals but no minutes. Staging only.
+- 2026-12-07 Referrals: comment and comment + transfer (connect-referrals-comment / -transfer), single-use write pass,
+  signed, one idempotency key per action. FPM Connect sends the e-mails.
 
 ### Added
 

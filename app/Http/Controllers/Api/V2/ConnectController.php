@@ -166,7 +166,7 @@ class ConnectController extends Controller
         } catch (ConnectNoAccess $e) {
             return response()->json(['error' => 'no_access'], 403);
         } catch (ConnectRefused $e) {
-            return response()->json(['error' => $e->error, 'fields' => $e->fields], $e->status);
+            return response()->json(['error' => $e->error, 'fields' => $e->fields] + ($e->note === null ? [] : ['message' => $e->note]), $e->status);
         } catch (\Throwable $e) {
             Log::warning('FPM Connect ' . $area . ' call failed: ' . get_class($e) . ': ' . mb_substr($e->getMessage(), 0, 120));
 
