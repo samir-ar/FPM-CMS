@@ -139,6 +139,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('connect-minutes', 'ConnectController@minutes')->middleware('throttle:60,1');
         Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('throttle:60,1');
         Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('throttle:20,1');
+        Route::post('connect-minutes-form', 'ConnectController@minutesFormOptions')->middleware('throttle:30,1');
+        Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('throttle:10,1');
 
         Route::post('event-checkin', 'ApiController@checkInMember');
         Route::post('checkin-events', 'ApiController@getCheckinEvents');

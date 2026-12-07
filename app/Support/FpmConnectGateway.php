@@ -33,11 +33,11 @@ class FpmConnectGateway
     }
 
     /** The three signature headers for one request (public so a test can check them). */
-    public function sign(string $method, string $path, string $query = '', string $body = '', ?int $timestamp = null, ?string $nonce = null): array
+    public function sign(string $method, string $path, string $query = '', string $body = '', ?int $timestamp = null, ?string $nonce = null, ?string $bodyHash = null): array
     {
         $ts = (string) ($timestamp ?? time());
         $nonce = $nonce ?? bin2hex(random_bytes(16));   // 32 chars of [0-9a-f]: inside FPM Connect's 16-64 [A-Za-z0-9_-]
-        $payload = implode("\n", [strtoupper($method), $path, $query, $ts, $nonce, hash('sha256', $body)]);
+        $payload = implode("\n", [strtoupper($method), $path, $query, $ts, $nonce, $bodyHash ?? hash('sha256', $body)]);
 
         return [
             'X-Gateway-Timestamp' => $ts,
@@ -114,6 +114,43 @@ class FpmConnectGateway
         }
     }
 
+    /** The body hash FPM Connect expects for a multipart write (only the parts "data" and "file"). */
+    public static function multipartHash(string $data, string $fileBytes): string
+    {
+        return hash('sha256', "multipart\n" . hash('sha256', $data) . "\n" . hash('sha256', $fileBytes));
+    }
+
+    /**
+     * Create one Meeting Minutes: the member's single-use WRITE pass AND our signature, with the submission's Idempotency-Key.
+     * JSON body without a file, multipart ("data" + "file") with one. Returns the raw response.
+     */
+    public function createMinutes(string $token, string $idempotencyKey, string $data, ?string $filePath = null, ?string $fileName = null): \Psr\Http\Message\ResponseInterface
+    {
+        if (!$this->configured() || !$this->addressAllowed()) {
+            throw new RuntimeException('FPM Connect gateway is not configured for this address');
+        }
+        $path = '/api/v1/mobile/minutes';
+        $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json'];
+        $options = [];
+        if ($filePath === null) {
+            $headers += $this->sign('POST', $path, '', $data) + ['Content-Type' => 'application/json'];
+            $options['body'] = $data;
+        } else {
+            $bytes = (string) file_get_contents($filePath);
+            $headers += $this->sign('POST', $path, '', '', null, null, self::multipartHash($data, $bytes));
+            $options['multipart'] = [
+                ['name' => 'data', 'contents' => $data],
+                ['name' => 'file', 'contents' => $bytes, 'filename' => $fileName ?: 'file'],
+            ];
+            $options['timeout'] = 60;
+        }
+        try {
+            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers] + $options);
+        } catch (GuzzleException $e) {
+            throw new RuntimeException('FPM Connect is not reachable');
+        }
+    }
+
     private function request(string $method, string $path, string $body = '', string $query = ''): array
     {
         if (!$this->configured()) {
@@ -138,6 +175,9 @@ class FpmConnectGateway
             throw new RuntimeException('FPM Connect is not reachable');
         }
 
+        if ($res->getStatusCode() === 503 && str_contains((string) $res->getBody(), 'writes_disabled')) {
+            throw new ConnectRefused(503, 'writes_disabled');
+        }
         if ($res->getStatusCode() === 403 && str_contains((string) $res->getBody(), 'no_access')) {
             throw new ConnectNoAccess('no access');
         }

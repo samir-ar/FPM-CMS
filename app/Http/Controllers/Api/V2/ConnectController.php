@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V2;
 use App\ConnectStaffAccess;
 use App\Support\ConnectMinutes;
 use App\Support\ConnectNoAccess;
+use App\Support\ConnectRefused;
 use App\Support\MemberId;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -95,22 +96,70 @@ class ConnectController extends Controller
         });
     }
 
+    // ---- Create Meeting Minutes (2026-12-07). Our table must say "create"; FPM Connect checks everything again. ----
+
+    public function minutesFormOptions(Request $request, ConnectMinutes $minutes)
+    {
+        return $this->guarded($request, Validator::make([], []), fn($memberId) => response()->json($minutes->formOptions($memberId)), 'create');
+    }
+
+    // multipart/form-data: "data" (JSON string), "idempotency_key" (one per form submission, same on every retry), "file" (optional)
+    public function minutesCreate(Request $request, ConnectMinutes $minutes)
+    {
+        $data = json_decode((string) $request->input('data'), true);
+        $data = is_array($data) ? $data : [];
+        $v = Validator::make($data + ['idempotency_key' => $request->input('idempotency_key'), 'file' => $request->file('file')], [
+            'idempotency_key' => ['required', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i'],
+            'local_department_id' => 'nullable|integer|min:1',
+            'title' => 'required|string|max:255',
+            'location' => 'required|string|max:255',
+            'meeting_date' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:+1 year',
+            'agenda' => 'required|string|max:10000',
+            'content' => 'required|string|max:10000',
+            'guests' => 'nullable|string|max:2000',
+            'present' => 'required|array|min:1|max:500',
+            'present.*' => 'integer|min:1|distinct',
+            'excused' => 'nullable|array|max:500',
+            'excused.*.id' => 'required|integer|min:1|distinct',
+            'excused.*.excuse' => 'nullable|string|max:1000',
+            'file' => 'nullable|file|max:20480|mimes:pdf,doc,docx,jpg,jpeg,png',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $minutes, $data) {
+            // only the fields FPM Connect knows, in the shape it expects
+            $clean = [
+                'local_department_id' => isset($data['local_department_id']) ? (int) $data['local_department_id'] : null,
+                'title' => $data['title'], 'location' => $data['location'], 'meeting_date' => $data['meeting_date'],
+                'agenda' => $data['agenda'], 'content' => $data['content'], 'guests' => (string) ($data['guests'] ?? ''),
+                'present' => array_map('intval', array_values($data['present'])),
+                'excused' => array_map(fn($e) => ['id' => (int) $e['id'], 'excuse' => (string) ($e['excuse'] ?? '')], array_values($data['excused'] ?? [])),
+            ];
+            $file = $request->file('file');
+
+            return response()->json($minutes->create($memberId, strtolower($request->input('idempotency_key')), $clean,
+                $file?->getRealPath(), $file ? 'file.' . strtolower($file->getClientOriginalExtension()) : null), 201);
+        }, 'create');
+    }
+
     // Fail closed: a guest, a member without Meeting Minutes access in our table, bad input, a refused pass, or any FPM Connect
     // trouble ends as a plain refusal / "unavailable" with no detail.
-    private function guarded(Request $request, $validator, callable $go)
+    private function guarded(Request $request, $validator, callable $go, string $need = 'view')
     {
         $member = $request->user ?? null;
         $memberId = $member ? MemberId::normalize($member->member_id) : '';
-        if ($memberId === '' || !ConnectStaffAccess::visibleFor($memberId)['minutes']['view']) {
+        $may = $memberId === '' ? [] : ConnectStaffAccess::visibleFor($memberId)['minutes'];
+        if (empty($may['view']) || empty($may[$need])) {
             return response()->json(['error' => 'no_access'], 403);
         }
         if ($validator->fails()) {
-            return response()->json(['error' => 'invalid_input'], 422);
+            return response()->json(['error' => 'invalid_input', 'fields' => $validator->errors()->keys()], 422);
         }
         try {
             return $go($memberId);
         } catch (ConnectNoAccess $e) {
             return response()->json(['error' => 'no_access'], 403);
+        } catch (ConnectRefused $e) {
+            return response()->json(['error' => $e->error, 'fields' => $e->fields], $e->status);
         } catch (\Throwable $e) {
             Log::warning('FPM Connect minutes call failed: ' . get_class($e) . ': ' . mb_substr($e->getMessage(), 0, 120));
 

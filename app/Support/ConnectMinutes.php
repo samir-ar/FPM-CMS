@@ -82,6 +82,46 @@ class ConnectMinutes
         return $res;
     }
 
+    /** What the "new meeting" form needs: the committee, the people to tick, the limits. Read pass. */
+    public function formOptions(string $memberId): array
+    {
+        $j = $this->json($memberId, '/api/v1/mobile/minutes/form-options');
+        $people = fn($list) => collect($list ?? [])->map(fn($p) => ['id' => (int) ($p['id'] ?? 0), 'name' => (string) ($p['name'] ?? ''), 'post' => $p['post'] ?? null])->values()->all();
+        $unit = fn($u) => is_array($u) ? ['id' => (int) ($u['id'] ?? 0), 'name' => (string) ($u['name'] ?? '')] : null;
+
+        return [
+            'mode' => (string) ($j['mode'] ?? 'department'),
+            'department' => $unit($j['department'] ?? null),
+            'local_department' => $unit($j['local_department'] ?? null),
+            'local_departments' => collect($j['local_departments'] ?? [])->map($unit)->filter()->values()->all(),
+            'attendees' => $people($j['attendees'] ?? []),
+            'attendees_by_local_department' => (object) collect($j['attendees_by_local_department'] ?? [])->map($people)->all(),
+            'limits' => (object) ($j['limits'] ?? []),
+        ];
+    }
+
+    /**
+     * Create one meeting. A NEW single-use write pass for every attempt (never cached, never retried by us: the app retries
+     * with the same idempotency key, so nothing can be created twice).
+     */
+    public function create(string $memberId, string $idempotencyKey, array $data, ?string $filePath = null, ?string $fileName = null): array
+    {
+        $token = $this->gateway->mintToken($memberId, 'minutes:write')['token'];
+        $res = $this->gateway->createMinutes($token, $idempotencyKey, json_encode($data, JSON_UNESCAPED_UNICODE), $filePath, $fileName);
+        $status = $res->getStatusCode();
+        $j = json_decode((string) $res->getBody(), true);
+
+        if ($status === 201 && !empty($j['id'])) {
+            return ['id' => (int) $j['id'], 'replayed' => (bool) ($j['replayed'] ?? false), 'has_file' => (bool) ($j['has_file'] ?? false)];
+        }
+        if (in_array($status, [403, 409, 413, 415, 422, 429, 503], true)) {
+            $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : 'refused';
+            $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.]{1,40}$/', $f)));
+            throw new ConnectRefused($status, $error, $fields);
+        }
+        throw new RuntimeException('FPM Connect answered ' . $status);
+    }
+
     private function json(string $memberId, string $path, array $query = []): array
     {
         $res = $this->call($memberId, $path, $query);
