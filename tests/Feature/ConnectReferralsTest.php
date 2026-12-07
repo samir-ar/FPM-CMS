@@ -235,4 +235,36 @@ class ConnectReferralsTest extends CouncilTestCase
         $this->assertSame(422, $code);
         $this->assertCount(0, $this->sent);
     }
+
+    public function test_a_status_change_sends_only_the_fields_of_that_action()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], json_encode(['status' => 'x', 'message' => 'تم'])),
+            $this->pass(), new Response(201, [], '{}'), $this->pass(), new Response(403, [], '{"error":"not_offered"}')]);
+
+        [$code, $json] = $this->ask('status', ['id' => 4, 'idempotency_key' => self::KEY, 'action' => 'workflow_decline', 'reason' => 'سبب', 'member_id' => '1'], $this->staff);
+        $this->assertSame(201, $code);
+        $this->assertSame('تم', $json['message']);
+        $write = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/api/v1/mobile/referrals/4/status', (string) $write->getUri());
+        $this->assertSame(['action' => 'workflow_decline', 'reason' => 'سبب'], json_decode((string) $write->getBody(), true));
+
+        $this->ask('status', ['id' => 4, 'idempotency_key' => self::KEY, 'action' => 'secretariat_approve', 'reason' => 'ignored', 'push_to_calendar' => false], $this->staff);
+        $this->assertSame(['action' => 'secretariat_approve', 'push_to_calendar' => false], json_decode((string) $this->sent[3]['request']->getBody(), true));
+
+        [$code, $json] = $this->ask('status', ['id' => 4, 'idempotency_key' => self::KEY, 'action' => 'hold'], $this->staff);
+        $this->assertSame(403, $code);
+        $this->assertSame('not_offered', $json['error']);
+    }
+
+    public function test_a_wrong_status_action_or_a_decline_without_a_reason_is_refused_here()
+    {
+        $this->useGateway([]);
+        foreach ([['action' => 'delete'], ['action' => 'workflow_decline'], ['action' => 'workflow_decline', 'reason' => str_repeat('a', 1001)], ['action' => 'hold', 'push_to_calendar' => 'maybe']] as $bad) {
+            [$code] = $this->ask('status', $bad + ['id' => 4, 'idempotency_key' => self::KEY], $this->staff);
+            $this->assertSame(422, $code);
+        }
+        [$code] = $this->ask('status', ['id' => 4, 'idempotency_key' => self::KEY, 'action' => 'hold'], $this->myOnly);
+        $this->assertSame(403, $code);
+        $this->assertCount(0, $this->sent);
+    }
 }

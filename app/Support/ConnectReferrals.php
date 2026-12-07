@@ -6,7 +6,7 @@ use Carbon\Carbon;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
-// Referrals from FPM Connect for the app: view, comment, comment + transfer (2026-12-07). Nothing is stored here. FPM Connect applies
+// Referrals from FPM Connect for the app: view, comment, transfer, status changes (2026-12-07). Nothing is stored here. FPM Connect applies
 // the real permission and department rules; this class forwards and hands the app only the fields the screens show.
 // Times FPM Connect sends in UTC are turned into Beirut time here, so every phone shows the same clock.
 class ConnectReferrals extends ConnectReader
@@ -76,20 +76,22 @@ class ConnectReferrals extends ConnectReader
     }
 
     /**
-     * One comment, or comment + transfer. A NEW single-use write pass for every attempt (never cached, never retried by us:
+     * One comment, comment + transfer, or status change. A NEW single-use write pass for every attempt (never cached, never retried by us:
      * the app retries with the same idempotency key, so nothing is posted twice).
-     * @param string $action 'comment' or 'transfer'
+     * @param string $action 'comment', 'transfer' or 'status'
      */
     public function act(string $memberId, int $id, string $action, string $idempotencyKey, array $data): array
     {
         $token = $this->gateway->mintToken($memberId, 'referrals:write')['token'];
-        $path = '/api/v1/mobile/referrals/' . $id . '/' . ($action === 'transfer' ? 'transfer' : 'comment');
+        $path = '/api/v1/mobile/referrals/' . $id . '/' . (in_array($action, ['transfer', 'status'], true) ? $action : 'comment');
         $res = $this->gateway->write($path, $token, $idempotencyKey, json_encode($data, JSON_UNESCAPED_UNICODE));
         $status = $res->getStatusCode();
         $j = json_decode((string) $res->getBody(), true);
 
         if ($status === 201) {
-            return ['referral_id' => $id, 'replayed' => (bool) ($j['replayed'] ?? false)];
+            // a status change also brings the website's own Arabic confirmation (none on a replay)
+            return ['referral_id' => $id, 'replayed' => (bool) ($j['replayed'] ?? false)]
+                + ($action === 'status' ? ['message' => is_string($j['message'] ?? null) ? mb_substr(strip_tags($j['message']), 0, 300) : null] : []);
         }
         if (in_array($status, [403, 404, 409, 422, 429, 503], true)) {
             $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
@@ -111,6 +113,16 @@ class ConnectReferrals extends ConnectReader
             'comment_max' => (int) ($a['comment_max'] ?? 5000),
             'transfer_targets' => $people($a['transfer_targets'] ?? []),
             'tag_targets' => $people($a['tag_targets'] ?? []),
+            // the status buttons exactly as FPM Connect offers them, in its order
+            'status_actions' => collect($a['status_actions'] ?? [])->map(fn($s) => [
+                'key' => (string) ($s['key'] ?? ''),
+                'label' => (string) ($s['label'] ?? ''),
+                'needs_reason' => (bool) ($s['needs_reason'] ?? false),
+                'asks_calendar' => (bool) ($s['asks_calendar'] ?? false),
+                'calendar_question' => $s['calendar_question'] ?? null,
+                'confirm' => $s['confirm'] ?? null,
+            ])->values()->all(),
+            'decline_reason_max' => (int) ($a['decline_reason_max'] ?? 1000),
         ];
     }
 

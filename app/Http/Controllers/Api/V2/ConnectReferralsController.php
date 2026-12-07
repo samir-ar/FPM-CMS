@@ -6,7 +6,7 @@ use App\Support\ConnectReferrals;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-// Referrals in the app: view, comment, comment + transfer (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
+// Referrals in the app: view, comment, transfer, status changes (2026-12-07). Same rules as Meeting Minutes (ConnectController): the member id comes
 // from the signed-in account, our table decides who may ask, FPM Connect checks the real permission again every time.
 class ConnectReferralsController extends ConnectController
 {
@@ -90,6 +90,33 @@ class ConnectReferralsController extends ConnectController
             $data = ['comment' => $request->input('comment'), 'transfer_to' => (int) $request->input('transfer_to')];
 
             return response()->json($referrals->act($memberId, (int) $request->input('id'), 'transfer', strtolower($request->input('idempotency_key')), $data), 201);
+        }, 'detail', 'referrals');
+    }
+
+    const STATUS_ACTIONS = 'workflow_approve,workflow_decline,secretariat_approve,secretariat_decline,event_manager_approve,event_manager_decline,complete,hold,cancel';
+
+    // Approve, decline, complete, hold, cancel. FPM Connect refuses any action it did not offer on this referral.
+    public function status(Request $request, ConnectReferrals $referrals)
+    {
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::UUID_V4,
+            'action' => 'required|in:' . self::STATUS_ACTIONS,
+            'reason' => 'required_if:action,workflow_decline|nullable|string|max:1000',
+            'push_to_calendar' => 'nullable|boolean',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
+            // FPM Connect refuses a field that does not belong to the action, so only what applies is sent
+            $data = ['action' => $request->input('action')];
+            if ($data['action'] === 'workflow_decline') {
+                $data['reason'] = $request->input('reason');
+            }
+            if ($request->input('push_to_calendar') !== null) {
+                $data['push_to_calendar'] = $request->boolean('push_to_calendar');
+            }
+
+            return response()->json($referrals->act($memberId, (int) $request->input('id'), 'status', strtolower($request->input('idempotency_key')), $data), 201);
         }, 'detail', 'referrals');
     }
 
