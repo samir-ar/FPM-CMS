@@ -33,6 +33,9 @@ class Kernel extends ConsoleKernel
         //          ->hourly();
 
         $schedule->command('birthdays:send-wishes')->dailyAt('09:00');
+        // who may use Meeting Minutes / Referrals in the app, copied from FPM Connect (only where the gateway is set up)
+        $schedule->command('connect:sync-staff')->cron('0 7,13,19 * * *')
+            ->when(fn () => filled(config('services.fpm_connect.gateway_key')));
     }
 
     /**

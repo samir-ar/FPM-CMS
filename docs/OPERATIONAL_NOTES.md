@@ -1072,3 +1072,12 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-06 - Push Notification list: Date column
 - Owner asked for a date in the list. New column "Date" after id (`created_at`, `Y-m-d H:i`; old rows have it). Only `NotificationController.php` (md5 72558b4b -> dad69a38); test assertion in `PushNotificationListTest`. Commit 0d17dc1.
 - Staging applied 2026-12-06 (backup `/root/before_notifdate_20261206_NotificationController.php`). **PRODUCTION: APPLIED 2026-12-06 10:35** by the owner (package `cms_prod_notifdate_20261206.tar.gz`, sha256 a4e33face3afcae6708e17112271d9964568a5f9208a2620c47e1e20c370a1d2; backup `/root/notifdate_before_20261206.tar.gz`; NOTIFDATE-APPLIED, /tmp package deleted). Production == staging == GitHub.
+
+## 2026-12-08 FPM Workspace (Meeting Minutes + Referrals) - state and what production needs
+
+- On staging only. Viewing routes are app-signature protected; the write routes are login + permission + rate limit,
+  and FPM Connect checks each write again.
+- `connect:sync-staff` is scheduled 07:00 / 13:00 / 19:00 (needs the `schedule:run` cron, already on staging and
+  production). A permission change shows in the app after the next run and an app restart. Run it by hand to hurry.
+- Before production: the connect migrations, the FPM_CONNECT_* .env keys, API_HMAC_SECRET (already used by the
+  elections), and the production server IP on FPM Connect's allow-list. Then a new app build.

@@ -243,6 +243,10 @@ class ConnectReferrals extends ConnectReader
             'display_status' => (string) ($r['display_status'] ?? ''),
             'status_label' => (string) ($r['display_status_label'] ?? ''),
             'status_lines' => array_values(array_map('strval', (array) ($r['status_lines'] ?? []))),
+            // the website's own badges (text includes the concerned person); null = FPM Connect does not send them
+            'status_badges' => is_array($r['status_badges'] ?? null)
+                ? collect($r['status_badges'])->map(fn($b) => ['state' => (string) ($b['state'] ?? 'other'), 'label' => (string) ($b['label'] ?? '')])->values()->all()
+                : null,
             'created_by' => $r['created_by_name'] ?? null,
             'department' => $r['creator_department_name'] ?? null,
             'local_department' => $r['local_department']['name'] ?? null,

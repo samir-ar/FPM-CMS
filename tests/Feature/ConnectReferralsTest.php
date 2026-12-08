@@ -86,6 +86,18 @@ class ConnectReferralsTest extends CouncilTestCase
             'display_status_label' => 'مكتمل', 'status_lines' => ['مكتمل'], 'created_by_name' => 'X', 'attachments_count' => 1, 'secret_field' => 'x'];
     }
 
+    public function test_the_website_badges_are_passed_on_with_nothing_else()
+    {
+        $badges = [['state' => 'pending', 'stage' => 'x', 'stage_key' => 'secretariat', 'name' => 'N', 'label' => 'L (N)']];
+        $this->useGateway([$this->pass(), new Response(200, [], json_encode(['data' => [$this->row(['status_badges' => $badges]), $this->row(['id' => 5])],
+            'current_page' => 1, 'last_page' => 1, 'total' => 2]))]);
+        [$code, $json] = $this->ask('index', ['scope' => 'my'], $this->myOnly);
+
+        $this->assertSame(200, $code);
+        $this->assertSame([['state' => 'pending', 'label' => 'L (N)']], $json['items'][0]['status_badges']);
+        $this->assertNull($json['items'][1]['status_badges']);
+    }
+
     public function test_my_list_uses_a_referrals_pass_and_drops_parameters_of_the_full_list()
     {
         $this->useGateway([$this->pass(), new Response(200, [], json_encode(['data' => [$this->row()], 'current_page' => 1, 'last_page' => 1, 'total' => 1,

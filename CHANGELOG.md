@@ -4,6 +4,12 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-08 FPM Connect screens hardened: viewing requests need the app signature; staff access is refreshed from
+  FPM Connect automatically at 07:00, 13:00 and 19:00 (only where the gateway key is set). Staging only.
+
+- 2026-12-08 Referrals: pass on the website's status badges (state + text) from FPM Connect. On staging; badges arrive once
+  FPM Connect is deployed.
+
 - 2026-12-07 Referrals in the app, VIEW ONLY (server side): connect-referrals (my / all), connect-referrals-detail,
   connect-referrals-file (attachment / PDF), passed through from FPM Connect with a referrals:read pass; nothing stored.
   Staff sync now also keeps accounts that have referrals but no minutes. Staging only.
