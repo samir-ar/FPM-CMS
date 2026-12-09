@@ -1,3 +1,5 @@
+> STATUS 2026-12-09: this plan was built. The CMS side is ON PRODUCTION (see OPERATIONAL_NOTES 2026-12-06 to 2026-12-09); the app side ships in 4.4.30+230040149 (in store review). Parts of the text below are the original plan and are partly outdated.
+
 # Plan: FPM Connect Referrals and Meeting Minutes inside the mobile app
 
 Written 2026-12-07. NOTHING of the app/CMS part is built yet. The owner decides every step; no app build until he says "build".

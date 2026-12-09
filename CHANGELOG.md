@@ -4,6 +4,14 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-09 evening: release 4.4.30+230040149 in store review; open list updated in docs/AFTER_SESSION_TODO.md.
+
+- 2026-12-09 14:41 ON PRODUCTION: community post links (8 optional columns) + municipality button fix; backup `/root/community_links_before_20261209.tar.gz`.
+
+- 2026-12-09 FPM Connect SWITCHED ON on production: keys in .env, allow-list for 18.158.43.233, first staff sync = 100 members, 2 ambiguous.
+
+- 2026-12-09 ON PRODUCTION (code only, not switched on): FPM Connect package `cms_prod_fpm_connect_20261209.tar.gz` (18 files + table `connect_staff_access`), backup `/root/fpm_connect_before_20261209.tar.gz`. Still missing before it works: `FPM_CONNECT_*` keys in production .env, FPM Connect allow-list for 18.158.43.233, first `connect:sync-staff`.
+
 - 2026-12-09 Municipality "بلديتك" button: a member whose town belongs to a municipality stored under a combined name (e.g. "المتين - مشيخا") saw an empty list.
   `getMunicipalityMembers` now matches the combined name that lists the member's town (`municipalityNamesFor`). Server-only fix, no app build needed.
 

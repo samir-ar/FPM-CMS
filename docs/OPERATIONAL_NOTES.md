@@ -1100,3 +1100,27 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-09: Municipality button empty for multi-town municipalities (local only so far)
 - Cause: the app's "بلديتك" button sends the member's own town as the municipality name; municipalities serving several towns are stored under one combined name ("A - B", "A و B"), so the exact match found nothing. Fix: `ApiController::municipalityNamesFor()` (exact name first, else the combined name listing that town). Only ApiController.php changes; works for existing app builds.
 - 2026-12-09: municipality fix now also on STAGING (ApiController.php only).
+
+## 2026-12-09: FPM Connect code applied on PRODUCTION (not switched on)
+- Package `cms_prod_fpm_connect_20261209.tar.gz`, sha256 26035775cc2f4e48f6fd584825aa4b9f45bf471119e65be8870e741ea62dac24, 18 files (Connect controllers/support classes, SealedAppRequest + MemberThrottle middleware, Kernel aliases, config/services.php, routes/api.php, migration `create_connect_staff_access_table` run). Step 1 fingerprints all matched; output FPMCONNECT-APPLIED, no errors. Backup `/root/fpm_connect_before_20261209.tar.gz` (4 pre-existing files). Owner deletes the /tmp upload.
+- Production outgoing address: 18.158.43.233. Production already had API_HMAC_SECRET; it had NO FPM_CONNECT_* keys (checked by name only).
+- Open: FPM_CONNECT_BASE_URL / FPM_CONNECT_GATEWAY_KEY into production .env (owner, then `php8.2 artisan config:clear`); FPM Connect allow-list for 18.158.43.233; first `php8.2 artisan connect:sync-staff`; TWH token renewal (expires 10 Dec); test app build pointing at production. The scheduler runs connect:sync-staff 07:00/13:00/19:00 and may log a refusal until the keys exist.
+- Same day, earlier: community links + municipality fix package `cms_prod_community_links_municipality_20261209.tar.gz` (sha256 8a6a4bee...a600) was checked (Step 1 ok; ApiController.php was the 4 Dec version, so the 6 Dec live-stream guard line goes with it, owner agreed); Step 2 output not yet confirmed.
+
+## 2026-12-09 (afternoon): FPM Connect SWITCHED ON on production
+- Owner added FPM_CONNECT_BASE_URL + FPM_CONNECT_GATEWAY_KEY to production .env (same key and base URL as staging; fpm-connect confirmed there is one live FPM Connect and one gateway key). Backup of the old .env: /root/env_before_connect_20261209 (holds secrets, keep private). Verified by name + key length 64, no value shown.
+- FPM Connect allow-list (MOBILE_GATEWAY_IPS on the FPM Connect server) = 157.173.108.207,18.158.43.233 (owner did it).
+- First `php8.2 artisan connect:sync-staff` on production: "100 members, 2 ambiguous (no access)". Correction: the TWH token does NOT affect the gateway (only the website's TWH seat sync), so its 10 Dec expiry does not block Connect.
+- Open: test app build pointing at production (waiting for owner's 'build'); owner's live test on a test referral; delete /tmp uploads; community-links package Step 2 still unconfirmed.
+
+## 2026-12-09 14:41: community links + municipality fix applied on PRODUCTION
+- Package `cms_prod_community_links_municipality_20261209.tar.gz` (sha256 8a6a4bee...a600): output COMMUNITYLINKS-APPLIED, no errors, migration add_social_links_to_community_posts_table DONE. Backup `/root/community_links_before_20261209.tar.gz`. ApiController.php on production now includes the 6 Dec live-stream guard line (owner agreed).
+- SERVER SIDE COMPLETE: production now = GitHub for all of today's work. Only the Android/iOS builds remain.
+
+## 2026-12-09 15:00: full production vs GitHub check (owner's output)
+- Manifest of 871 code files (app, config, database, routes, resources, public/js, public/css, composer files) at commit f36a890 checked on production: DIFFERENT = 0, MISSING = 1 = `database/manual/electoral_districts_towns_20261123.sql` (the same one-off DBeaver script as on the 2026-11-23 check; expected, not code). Production code == GitHub. Owner deletes /tmp/prod_manifest_20261209.txt.
+- Before the store builds: CMS tests 483 pass (only the old ExampleTest fails), app tests 143 pass, analyze = style notes only.
+
+## 2026-12-09 evening: release 4.4.30+230040149
+- App built (Android aab + apk 2026-12-09, commit e0c57cf; iOS built by the owner on the Mac from ec6ff0c, ipa checked: 4.4.30 / 230040149 on the app and the ImageNotification extension, feature words present). Google Play SENT FOR REVIEW; iOS being uploaded. Both manual release. English store text written 2026-12-09.
+- Server needs nothing more for this release. After approval: CMS App Versions = 230040149. Full open list: `docs/AFTER_SESSION_TODO.md` (section 9 December).

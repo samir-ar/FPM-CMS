@@ -28,3 +28,19 @@ Owner decided to leave these until after the session.
 **6 December 2026, owner: item 10 (delete private files) DROPPED.**
 
 **6 December 2026, owner: item 11 ("Apple is published" checklist) DROPPED.** Open from the 11-item list: 6 (production restart) and 7 (back up, then delete council results, about 17 December).
+
+## Open list as of 9 December 2026 (evening)
+
+Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the whole server side are done and verified (production == GitHub, 871 files).
+
+**Owner:**
+1. When both stores approve: publish both by hand, then CMS > App Versions: Android and iOS Version = `230040149` (Force Update stays ticked). Then a smoke test (Home, Referrals and Minutes live, a community post with links, municipality button on a multi-town town, scanner camera button on a REAL phone: it was shipped untested).
+2. Live test of FPM Workspace on a TEST referral: create, comment, transfer, status, e-mail (real e-mails can go out); open a PDF/attachment; new meeting with a file.
+3. Renew the TWH token (expires 10 December). It only affects the website's TWH seat sync, not the app gateway.
+4. FPM Connect: set the role of user 202400199 back to DepartmentAdmin if not done.
+5. Keep private: `/root/*_before_*` backups on production and `/root/env_before_connect_20261209` (contains secrets).
+6. Item 6 (production restart, back up first) and item 7 (back up, then delete council results, about 17 December) from the list above are still open.
+
+**Me, only when asked:** remaining FPM Workspace gaps 2 (app signing secret can be extracted), 3 (a permitted user can copy data slowly within limits), 4 (no record of who viewed what) and a full security review; profile-photo routes still share one per-IP rate limit; `docs/FPM_CONNECT_IN_APP_PLAN.md` is partly outdated (the build is described in OPERATIONAL_NOTES 2026-12-06 to 2026-12-09).
+
+**Older, unchanged:** OneSignal is retiring as members update (cancel the plan when nobody needs it); live accounts 76, 123, 186, 187; shared-ID pairs 78/80 and 134/135; test meeting 423 to check/delete.
