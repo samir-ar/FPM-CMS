@@ -2189,6 +2189,26 @@ class ApiController extends Controller
         return response()->json($list);
     }
 
+    /**
+     * A municipality that serves several towns is stored under one combined name
+     * (e.g. "المتين - مشيخا", "النمورة و كفرجريف"). The "My municipality" button sends the member's own
+     * town ("المتين"), which matches no row by exact name and showed an empty list. So: use the exact
+     * name when it exists, otherwise every municipality of this قضاء whose combined name lists that town.
+     */
+    private function municipalityNamesFor(array $qadaNames, string $asked): array
+    {
+        $asked = trim($asked);
+        $all = \App\V2\MunicipalityMember::whereIn('qada', $qadaNames)->distinct()->pluck('municipality_name');
+        if ($all->contains($asked)) {
+            return [$asked];
+        }
+        $found = $all->filter(function ($name) use ($asked) {
+            $parts = preg_split('/\s*(?:-|–|،|,|\sو\s)\s*/u', (string) $name);
+            return in_array($asked, array_map('trim', $parts), true);
+        })->values()->all();
+        return $found ?: [$asked];
+    }
+
     // Returns all members for a given قضاء + municipality
     public function getMunicipalityMembers(Request $request)
     {
@@ -2205,8 +2225,11 @@ class ApiController extends Controller
             return $this->api_error_response('missing_parameters', 101, implode(', ', $validator->messages()->all()));
         }
 
-        $members = \App\V2\MunicipalityMember::whereIn('qada', $this->qadaVariants($request->qada))
-            ->where('municipality_name', $request->municipality)
+        $qadaNames = $this->qadaVariants($request->qada);
+        $names = $this->municipalityNamesFor($qadaNames, $request->municipality);
+
+        $members = \App\V2\MunicipalityMember::whereIn('qada', $qadaNames)
+            ->whereIn('municipality_name', $names)
             ->orderByRaw("CASE position WHEN 'رئيس' THEN 1 WHEN 'نائب رئيس' THEN 2 WHEN 'عضو' THEN 3 ELSE 4 END")
             ->orderBy('votes', 'desc')
             ->get()

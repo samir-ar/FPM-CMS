@@ -98,6 +98,9 @@ class CommunityController extends Controller
                 : null,
             'language' => $post->language,
             'business_description' => $post->business_description,
+            'links' => collect(CommunityPost::LINK_FIELDS)->mapWithKeys(function ($f) use ($post) {
+                return [$f => $post->{$f}];
+            })->all(),
             'image' => $post->image
                 ? $this->imageUrl(config('app.aws_bucket_project_name') . '/storage/images/community_posts/' . $post->image)
                 : null,
@@ -272,6 +275,11 @@ class CommunityController extends Controller
             return $this->api_error_response('missing_parameters', 101, implode(', ', $validator->messages()->all()));
         }
 
+        [$links, $linkErrors] = CommunityPost::cleanLinks($request->all());
+        if ($linkErrors) {
+            return $this->api_error_response('missing_parameters', 101, implode(', ', $linkErrors));
+        }
+
         $user = request('user');
 
         $post = new CommunityPost();
@@ -285,6 +293,7 @@ class CommunityController extends Controller
         $post->business_type_id = request('business_type_id');
         $post->language = request('language');
         $post->business_description = request('business_description');
+        $post->fill($links);
         $post->status = 'pending';
 
         if (request('image')) {
@@ -329,6 +338,11 @@ class CommunityController extends Controller
             return $this->api_error_response('missing_parameters', 101, implode(', ', $validator->messages()->all()));
         }
 
+        [$links, $linkErrors] = CommunityPost::cleanLinks($request->all());
+        if ($linkErrors) {
+            return $this->api_error_response('missing_parameters', 101, implode(', ', $linkErrors));
+        }
+
         $post->first_name = request('first_name');
         $post->last_name = request('last_name');
         $post->age = request('age');
@@ -338,6 +352,7 @@ class CommunityController extends Controller
         $post->business_type_id = request('business_type_id');
         $post->language = request('language');
         $post->business_description = request('business_description');
+        $post->fill($links);
         $post->status = 'pending';
 
         if (request('image')) {

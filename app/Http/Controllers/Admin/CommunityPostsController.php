@@ -122,6 +122,15 @@ class CommunityPostsController extends Controller
 
                         $this->drawHtml('select-box', 'Status', 'status', $post->status, ['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'], '', 'col-md-6 required'),
 
+                        $this->drawHtml('small_text', 'WhatsApp (number)', 'whatsapp', $post->whatsapp, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'Facebook', 'facebook', $post->facebook, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'Instagram', 'instagram', $post->instagram, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'LinkedIn', 'linkedin', $post->linkedin, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'X (Twitter)', 'twitter', $post->twitter, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'TikTok', 'tiktok', $post->tiktok, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'YouTube', 'youtube', $post->youtube, null, '', 'col-md-6'),
+                        $this->drawHtml('small_text', 'Website', 'website', $post->website, null, '', 'col-md-6'),
+
                         $this->drawHtml('text', 'Description', 'business_description', $post->business_description, null, '', 'col-md-12 no-ck'),
 
                         $this->drawHtml('image', 'Image', 'image', $post->image ? 'images/community_posts/' . $post->image : null, null, '', 'col-md-12'),
@@ -140,7 +149,13 @@ class CommunityPostsController extends Controller
             'status' => 'required|in:pending,approved,rejected',
         ]);
 
+        [$links, $linkErrors] = CommunityPost::cleanLinks($request->all());
+        if ($linkErrors) {
+            return back()->withInput()->withErrors($linkErrors);
+        }
+
         $post = CommunityPost::find($id);
+        $post->fill($links);
         $post->first_name = request('first_name');
         $post->last_name = request('last_name');
         $post->age = request('age');
