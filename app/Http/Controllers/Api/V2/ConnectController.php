@@ -144,8 +144,14 @@ class ConnectController extends Controller
             $file = $request->file('file');
 
             return response()->json($minutes->create($memberId, strtolower($request->input('idempotency_key')), $clean,
-                $file?->getRealPath(), $file ? 'file.' . strtolower($file->getClientOriginalExtension()) : null), 201);
+                $file?->getRealPath(), $file ? 'file.' . strtolower(pathinfo($this->sentName($request, $file), PATHINFO_EXTENSION)) : null), 201);
         }, 'create');
+    }
+
+    // the name the app signed ('sealed' middleware); the upload's own name is only the fallback
+    protected function sentName(Request $request, $file): string
+    {
+        return (string) ($request->input('file_name') ?? $file->getClientOriginalName());
     }
 
     // Fail closed: a guest, a member without Meeting Minutes access in our table, bad input, a refused pass, or any FPM Connect

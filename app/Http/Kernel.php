@@ -71,6 +71,8 @@ class Kernel extends HttpKernel
         'page-perm' => \App\Http\Middleware\CheckPagePermission::class,
         'any-full' => \App\Http\Middleware\RequireAnyFullPermission::class,
         'app-signature' => \App\Http\Middleware\VerifyAppSignature::class,
+        'sealed' => \App\Http\Middleware\SealedAppRequest::class,
+        'member-throttle' => \App\Http\Middleware\MemberThrottle::class,
         'ie-results-otp' => \App\Http\Middleware\EnsureInternalElectionResultsOtp::class,
     ];
 

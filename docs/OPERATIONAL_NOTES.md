@@ -1081,3 +1081,22 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
   production). A permission change shows in the app after the next run and an app restart. Run it by hand to hurry.
 - Before production: the connect migrations, the FPM_CONNECT_* .env keys, API_HMAC_SECRET (already used by the
   elections), and the production server IP on FPM Connect's allow-list. Then a new app build.
+
+## 2026-12-08: FPM Connect changes are signed and sealed (staging)
+
+- The 8 write routes: `my-auth-v2` + `fpm-auth` + `app-signature` + `sealed` (`SealedAppRequest`). The app sends one field
+  `payload` (JSON, lists included; `file_name` + `file_sha256` for a file); everything else in the request is thrown away.
+- Production needs `app/Http/Middleware/SealedAppRequest.php` and the `sealed` alias in `Kernel.php` with the routes.
+- Tested: `ConnectSealedWritesTest`; the app's real signing against a local server (all 8 accepted). NOT yet tried: a real
+  change from the phone through to FPM Connect.
+- FIXED same day: the Connect routes use `member-throttle:N` (`MemberThrottle`, per member and per action); production needs
+  that file and the alias too. Other `throttle:N,1` routes of the app API still share one counter per IP address.
+
+## 2026-12-09: Community post links (local only so far)
+- 8 optional link columns on `community_posts` (migration 2026_12_09_100000). Production/staging need: that migration, CommunityPost.php, CommunityController.php, CommunityPostsController.php. Old app builds simply do not send/show the links.
+- Links are cleaned server-side (`CommunityPost::cleanLinks`): only http/https web addresses, WhatsApp must be a phone number; anything else is refused with a message.
+- 2026-12-09: community post links now also on STAGING (migration run + 3 files). Production not touched.
+
+## 2026-12-09: Municipality button empty for multi-town municipalities (local only so far)
+- Cause: the app's "بلديتك" button sends the member's own town as the municipality name; municipalities serving several towns are stored under one combined name ("A - B", "A و B"), so the exact match found nothing. Fix: `ApiController::municipalityNamesFor()` (exact name first, else the combined name listing that town). Only ApiController.php changes; works for existing app builds.
+- 2026-12-09: municipality fix now also on STAGING (ApiController.php only).

@@ -156,7 +156,7 @@ class ConnectReferralsController extends ConnectController
             $file = $request->file('file');
 
             return response()->json($referrals->save($memberId, 'attachments', (int) $request->input('id'), strtolower($request->input('idempotency_key')), [],
-                $file->getRealPath(), $this->cleanFileName($file)), 201);
+                $file->getRealPath(), $this->cleanFileName($file, $this->sentName($request, $file))), 201);
         }, 'create', 'referrals');
     }
 
@@ -201,14 +201,14 @@ class ConnectReferralsController extends ConnectController
             $file = $request->file('file');
 
             return response()->json($referrals->save($memberId, $what, $what === 'edit' ? (int) $request->input('id') : null,
-                strtolower($request->input('idempotency_key')), $data, $file?->getRealPath(), $file ? $this->cleanFileName($file) : null), 201);
+                strtolower($request->input('idempotency_key')), $data, $file?->getRealPath(), $file ? $this->cleanFileName($file, $this->sentName($request, $file)) : null), 201);
         }, 'create', 'referrals');
     }
 
     // the name the website will show: no folders or control characters, the real ending kept
-    private function cleanFileName($file): string
+    private function cleanFileName($file, string $sent): string
     {
-        $name = preg_replace('#[\x00-\x1F\\\\/:*?"<>|]+#u', '', (string) $file->getClientOriginalName());
+        $name = preg_replace('#[\x00-\x1F\\\\/:*?"<>|]+#u', '', $sent);
         $name = ltrim(trim((string) $name), '.');
 
         return $name === '' ? 'file.' . strtolower($file->getClientOriginalExtension()) : mb_substr($name, -120);

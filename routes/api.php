@@ -135,27 +135,29 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('live-stream', 'ApiController@getLiveStream');
         // FPM Connect (Referrals + Meeting Minutes): what this signed-in member may see (2026-12-07)
         // viewing is also signed by the real app (like the elections), so a copied login token alone reads nothing.
-        // The writes below are not signed (file uploads and free text); FPM Connect checks each one again.
         Route::group(['middleware' => ['app-signature']], function () {
             Route::post('connect-access', 'ConnectController@access');
-            Route::post('connect-minutes-filters', 'ConnectController@minutesFilters')->middleware('throttle:60,1');
-            Route::post('connect-minutes', 'ConnectController@minutes')->middleware('throttle:60,1');
-            Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('throttle:60,1');
-            Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('throttle:20,1');
-            Route::post('connect-minutes-form', 'ConnectController@minutesFormOptions')->middleware('throttle:30,1');
-            Route::post('connect-referrals', 'ConnectReferralsController@index')->middleware('throttle:60,1');
-            Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('throttle:60,1');
-            Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('throttle:20,1');
-            Route::post('connect-referrals-form', 'ConnectReferralsController@formOptions')->middleware('throttle:30,1');
+            Route::post('connect-minutes-filters', 'ConnectController@minutesFilters')->middleware('member-throttle:60');
+            Route::post('connect-minutes', 'ConnectController@minutes')->middleware('member-throttle:60');
+            Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('member-throttle:60');
+            Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('member-throttle:20');
+            Route::post('connect-minutes-form', 'ConnectController@minutesFormOptions')->middleware('member-throttle:30');
+            Route::post('connect-referrals', 'ConnectReferralsController@index')->middleware('member-throttle:60');
+            Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('member-throttle:60');
+            Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('member-throttle:20');
+            Route::post('connect-referrals-form', 'ConnectReferralsController@formOptions')->middleware('member-throttle:30');
         });
-        Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('throttle:10,1');
-        Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('throttle:10,1');
-        Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('throttle:10,1');
-        Route::post('connect-referrals-status', 'ConnectReferralsController@status')->middleware('throttle:10,1');
-        Route::post('connect-referrals-create', 'ConnectReferralsController@create')->middleware('throttle:10,1');
-        Route::post('connect-referrals-edit', 'ConnectReferralsController@edit')->middleware('throttle:10,1');
-        Route::post('connect-referrals-attach', 'ConnectReferralsController@attach')->middleware('throttle:10,1');
-        Route::post('connect-referrals-email', 'ConnectReferralsController@email')->middleware('throttle:5,1');
+        // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
+        Route::group(['middleware' => ['app-signature', 'sealed']], function () {
+            Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('member-throttle:10');
+            Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('member-throttle:10');
+            Route::post('connect-referrals-status', 'ConnectReferralsController@status')->middleware('member-throttle:10');
+            Route::post('connect-referrals-create', 'ConnectReferralsController@create')->middleware('member-throttle:10');
+            Route::post('connect-referrals-edit', 'ConnectReferralsController@edit')->middleware('member-throttle:10');
+            Route::post('connect-referrals-attach', 'ConnectReferralsController@attach')->middleware('member-throttle:10');
+            Route::post('connect-referrals-email', 'ConnectReferralsController@email')->middleware('member-throttle:5');
+        });
 
         Route::post('event-checkin', 'ApiController@checkInMember');
         Route::post('checkin-events', 'ApiController@getCheckinEvents');

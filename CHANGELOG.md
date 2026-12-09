@@ -4,6 +4,19 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-09 Municipality "بلديتك" button: a member whose town belongs to a municipality stored under a combined name (e.g. "المتين - مشيخا") saw an empty list.
+  `getMunicipalityMembers` now matches the combined name that lists the member's town (`municipalityNamesFor`). Server-only fix, no app build needed.
+
+- 2026-12-09 FPM Community posts can carry 8 optional links (WhatsApp number, Facebook, Instagram, LinkedIn, X, TikTok, YouTube, Website):
+  new migration `2026_12_09_100000_add_social_links_to_community_posts_table`, `CommunityPost::cleanLinks()` (http/https only, WhatsApp = number),
+  API create/update accept them and `postToArray` returns `links`, CMS Review Community Post page shows all 8 fields.
+
+- 2026-12-08 FPM Connect per-minute limits are now per member and per action (they were one shared counter per internet
+  address). Staging only.
+
+- 2026-12-08 FPM Connect CHANGES (new meeting, comment, transfer, status, create, edit, attach, e-mail) now need the app
+  signature too, covering the whole content, recipients and file fingerprint ('sealed' middleware). Staging only.
+
 - 2026-12-08 FPM Connect screens hardened: viewing requests need the app signature; staff access is refreshed from
   FPM Connect automatically at 07:00, 13:00 and 19:00 (only where the gateway key is set). Staging only.
 
