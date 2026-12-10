@@ -1124,3 +1124,8 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 ## 2026-12-09 evening: release 4.4.30+230040149
 - App built (Android aab + apk 2026-12-09, commit e0c57cf; iOS built by the owner on the Mac from ec6ff0c, ipa checked: 4.4.30 / 230040149 on the app and the ImageNotification extension, feature words present). Google Play SENT FOR REVIEW; iOS being uploaded. Both manual release. English store text written 2026-12-09.
 - Server needs nothing more for this release. After approval: CMS App Versions = 230040149. Full open list: `docs/AFTER_SESSION_TODO.md` (section 9 December).
+
+## 2026-12-10: news/events vs daily active members
+- Owner asked how news posts and events affect daily active members. Data used: `user_activity_logs` (one row per app user per Beirut day, since 2026-09-24, counted as distinct member_id like the dashboard), `news`/`events`/`notifications` created_at (UTC, converted to Beirut, deleted rows excluded).
+- One-time Excel report: `content_vs_activity_report.php` (read-only, usage `php8.2 content_vs_activity_report.php /home/fpm/public_html /tmp/content_vs_activity.xlsx`). Sheets: Summary, Daily, Top days, Items. Owner ran it on production and downloaded the file. Production /tmp: delete `content_vs_activity_report.php` and `content_vs_activity.xlsx` (owner to confirm). Not correlation-proof; the app does not record which post a member opened.
+- New chart on the User Activity page (local only so far): active members (left scale) vs news + events created that day (right scale), Flot library (`public/bower_components/Flot/`, tracked in git). Morris cannot do two scales. Tooltip shows the news/events split. Next: staging, then production (2 files + check the 4 Flot files exist on production).

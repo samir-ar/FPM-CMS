@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-10 LOCAL ONLY (not on staging/production yet): User Activity page has a new chart "Daily Active Members vs News & Events Published - Last 30 Days" (two lines, two scales, Flot). Files: app/Http/Controllers/Admin/UserActivityController.php, resources/views/cms/user_activity/index.blade.php. Also a one-time read-only Excel report script (content_vs_activity_report.php, run by the owner on production from /tmp, output downloaded).
+
 - 2026-12-09 evening: release 4.4.30+230040149 in store review; open list updated in docs/AFTER_SESSION_TODO.md.
 
 - 2026-12-09 14:41 ON PRODUCTION: community post links (8 optional columns) + municipality button fix; backup `/root/community_links_before_20261209.tar.gz`.

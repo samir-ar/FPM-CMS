@@ -84,6 +84,34 @@ class UserActivityController extends Controller
             $trendChartData[] = ['day' => $label, 'active' => $count, 'date' => $date];
         }
 
+        // Daily active members next to what was published that day (news + events, counted on the
+        // day they were created in the CMS, Beirut time; deleted ones excluded). Same 30 days as above.
+        // Built as plain arrays here for the same Blade @json() reason as $trendChartData.
+        $windowStartUtc = Carbon::parse($today, config('app.timezone'))->subDays(29)->startOfDay()->setTimezone('UTC');
+        $newsPerDay = [];
+        $eventsPerDay = [];
+        foreach (DB::table('news')->whereNull('deleted_at')->where('created_at', '>=', $windowStartUtc)->pluck('created_at') as $createdAt) {
+            $day = Carbon::parse($createdAt, 'UTC')->setTimezone(config('app.timezone'))->toDateString();
+            $newsPerDay[$day] = ($newsPerDay[$day] ?? 0) + 1;
+        }
+        foreach (DB::table('events')->whereNull('deleted_at')->where('created_at', '>=', $windowStartUtc)->pluck('created_at') as $createdAt) {
+            $day = Carbon::parse($createdAt, 'UTC')->setTimezone(config('app.timezone'))->toDateString();
+            $eventsPerDay[$day] = ($eventsPerDay[$day] ?? 0) + 1;
+        }
+        $contentChartData = [];
+        foreach ($trendDates as $i => $date) {
+            $n = (int) ($newsPerDay[$date] ?? 0);
+            $e = (int) ($eventsPerDay[$date] ?? 0);
+            $contentChartData[] = [
+                'date' => $date,
+                'label' => $trendLabels[$i],
+                'active' => $trendValues[$i],
+                'news' => $n,
+                'events' => $e,
+                'published' => $n + $e,
+            ];
+        }
+
         // "Periodically active" trend — for each of the last 30 days, count everyone active at ANY
         // point in the trailing 30-day window ending that day (not just that exact day). This is what
         // correctly counts someone who opens the app every couple of weeks as "active" throughout their
@@ -205,7 +233,7 @@ class UserActivityController extends Controller
 
         return view('cms.user_activity.index', compact(
             'totalMembers', 'dau', 'newToday', 'wau', 'mau', 'yau', 'tenYearActive',
-            'trendLabels', 'trendValues', 'trendDates', 'trendChartData',
+            'trendLabels', 'trendValues', 'trendDates', 'trendChartData', 'contentChartData',
             'periodicLabels', 'periodicValues',
             'powerUsers', 'regularUsers', 'casualUsers',
             'mostEngaged', 'dormant'

@@ -124,6 +124,20 @@
 
 <div class="box box-default">
     <div class="box-header with-border">
+        <h3 class="box-title">Daily Active Members vs News &amp; Events Published — Last 30 Days</h3>
+    </div>
+    <div class="box-body">
+        <p class="text-muted">
+            Blue line = members active that day (left scale). Orange line = news posts + events created in the CMS that day (right scale).
+            Hover a day to see the split. Shows whether activity rises around publishing; it does not prove that publishing caused it.
+        </p>
+        <div id="content-vs-activity-chart" style="height: 280px;"></div>
+        <div id="content-vs-activity-tip" style="display:none; position:absolute; z-index:1000; background:#fff; border:1px solid #ccc; padding:6px 10px; font-size:12px; box-shadow:0 1px 4px rgba(0,0,0,.2);"></div>
+    </div>
+</div>
+
+<div class="box box-default">
+    <div class="box-header with-border">
         <h3 class="box-title">Periodically Active Members — Rolling 30-Day Window</h3>
     </div>
     <div class="box-body">
@@ -227,6 +241,7 @@
 @endsection
 
 @section('footer_resources')
+<script src="{{ url('bower_components/Flot/jquery.flot.js') }}"></script>
 <script>
     var activityModalMembers = [];
     var activityModalUrl = '';   // the list the popup is showing; its Excel file is this + '/export'
@@ -335,6 +350,37 @@
     function openActivityModalByDate(date, title) {
         openActivityModalFromUrl('{{ url('admin/user-activity/members-by-date') }}/' + date, title);
     }
+
+    $(function () {
+        var rows = @json($contentChartData);
+        var activeSeries = [], publishedSeries = [], ticks = [];
+        rows.forEach(function (r, i) {
+            activeSeries.push([i, r.active]);
+            publishedSeries.push([i, r.published]);
+            if (i % 2 === 0) { ticks.push([i, r.label]); }
+        });
+        var maxPublished = Math.max.apply(null, rows.map(function (r) { return r.published; }).concat([1]));
+        var plot = $.plot('#content-vs-activity-chart', [
+            { label: 'Active members', data: activeSeries, color: '#00c0ef', yaxis: 1, lines: { show: true }, points: { show: true } },
+            { label: 'News + events published', data: publishedSeries, color: '#f39c12', yaxis: 2, lines: { show: true }, points: { show: true } }
+        ], {
+            grid: { hoverable: true, borderWidth: 1, borderColor: '#f3f3f3', tickColor: '#f3f3f3' },
+            xaxis: { ticks: ticks, tickLength: 0 },
+            yaxes: [
+                { min: 0 },
+                { min: 0, max: Math.ceil(maxPublished * 1.2), position: 'right', tickDecimals: 0 }
+            ],
+            legend: { position: 'nw' }
+        });
+        var tip = $('#content-vs-activity-tip');
+        $('#content-vs-activity-chart').on('plothover', function (event, pos, item) {
+            if (!item) { tip.hide(); return; }
+            var r = rows[item.dataIndex];
+            tip.html('<strong>' + r.label + '</strong><br>Active members: ' + r.active +
+                '<br>News: ' + r.news + ' &nbsp; Events: ' + r.events)
+               .css({ top: item.pageY + 10, left: item.pageX + 10 }).show();
+        });
+    });
 
     $(function () {
         var dailyChart = Morris.Line({
