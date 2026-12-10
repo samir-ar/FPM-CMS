@@ -54,3 +54,4 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 - **Owner, cleanup on production:** delete `/tmp/cms_prod_activity_chart_20261210.tar.gz`, `/tmp/content_vs_activity_report.php`, `/tmp/content_vs_activity.xlsx`. Backup `/root/activity_chart_before_20261210.tar.gz` stays until the owner says.
 - Everything else from the 9 December list is unchanged (live referral test, TWH token, role of 202400199, private backups, items 6 and 7, the older opens).
 - **2026-12-10 10:48 ON PRODUCTION:** chart now has 3 lines (active members, news, events) with a hover popup. Extra /tmp file to delete: `/tmp/cms_prod_activity_chart2_20261210.tar.gz`.
+- **2026-12-10 10:54 ON PRODUCTION:** chart hover popup fixed. Extra /tmp file to delete: `/tmp/cms_prod_activity_chart3_20261210.tar.gz`. Owner to confirm the hover now works.
