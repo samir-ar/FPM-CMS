@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-10 (built + committed 6e28a7b, production Step 2 sent, output NOT yet seen): Administration > "FPM Connect Access" page with a "Refresh now" button (runs the same safe `connect:sync-staff` refresh, trigger `admin`; shows member count + last 10 refreshes; double-click guard 20 s; Super Admin only until given to other profiles). New: ConnectAccessController, resources/views/cms/connect_access/index.blade.php, migration 2026_12_10_100000_add_connect_access_page.php, 2 routes in routes/web.php, tests/Feature/ConnectAccessPageTest.php (3 tests). Package `cms_prod_connect_access_20261210.tar.gz` (sha256 d6a09de5...), production Step 1 matched (routes/web.php 2e8fbc02, 3 new files not there). Backup to be `/root/connect_access_before_20261210.tar.gz`.
+
 - 2026-12-10 11:20 ON PRODUCTION: User Activity chart now shows ONLY news and events (two lines, one scale, hover popup with date + news + events); the active-members line and right scale were removed at the owner's request. View only, package `cms_prod_activity_chart4_20261210.tar.gz` (sha256 8c22dffb...), backup `/root/activity_chart4_before_20261210.tar.gz`.
 
 - 2026-12-10 10:54 ON PRODUCTION: User Activity chart hover popup position fixed (popup moved to <body>; it was offset by the positioned chart box). View only, package `cms_prod_activity_chart3_20261210.tar.gz` (sha256 fe3530dd...), backup `/root/activity_chart3_before_20261210.tar.gz`.
