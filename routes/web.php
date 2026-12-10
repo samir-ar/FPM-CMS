@@ -143,6 +143,8 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('users/export', 'UsersController@export')->name('users.export')->middleware('page-perm:8,view');
     Route::get('users/installation-report', 'UsersController@installationReport')->name('users.installation-report')->middleware('page-perm:8,view');
     // Login limits: see / reset the app-login counters (code requests, wrong codes) for one member or for everybody
+    Route::get('connect-access', 'ConnectAccessController@index')->name('connect-access.index')->middleware(pagePermByUrl('admin.connect-access.index', 'view'));
+    Route::post('connect-access/refresh', 'ConnectAccessController@refresh')->name('connect-access.refresh')->middleware(pagePermByUrl('admin.connect-access.index', 'full'));
     Route::get('users/login-limits', 'LoginLimitsController@index')->name('users.login-limits')->middleware(pagePermByUrl('admin.users.login-limits', 'full'));
     Route::post('users/login-limits/reset-member', 'LoginLimitsController@resetMember')->name('users.login-limits.reset-member')->middleware(pagePermByUrl('admin.users.login-limits', 'full'));
     Route::post('users/login-limits/reset-all', 'LoginLimitsController@resetAll')->name('users.login-limits.reset-all')->middleware(pagePermByUrl('admin.users.login-limits', 'full'));
