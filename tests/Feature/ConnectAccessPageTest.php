@@ -58,4 +58,21 @@ class ConnectAccessPageTest extends CouncilTestCase
 
         $this->assertSame(1, DB::table('connect_staff_sync_runs')->count());
     }
+
+    public function test_the_page_lists_the_members_with_access_and_their_roles(): void
+    {
+        DB::table('connect_staff_access')->where('member_id', '987650001')->delete();
+        DB::table('connect_staff_access')->insert([
+            'member_id' => '987650001', 'fpm_user_id' => 9876, 'roles' => json_encode(['Event Planner']),
+            'perms' => json_encode(['minutes' => [], 'referrals' => ['show' => true, 'view' => true]]),
+            'synced_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        try {
+            $html = $this->actingAs($this->adminUser(), 'admin')->get(route('admin.connect-access.index', [], false))->assertOk()->getContent();
+            $this->assertStringContainsString('987650001', $html);
+            $this->assertStringContainsString('Event Planner', $html);
+        } finally {
+            DB::table('connect_staff_access')->where('member_id', '987650001')->delete();
+        }
+    }
 }

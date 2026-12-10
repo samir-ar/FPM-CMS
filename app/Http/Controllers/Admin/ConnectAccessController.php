@@ -21,9 +21,26 @@ class ConnectAccessController extends Controller
 
     public function index()
     {
+        $access = ConnectStaffAccess::orderBy('member_id')->get();
+        // names come from the party member list (fpm_users keeps the id as a number, so the clean id matches)
+        $names = DB::table('fpm_users')->whereIn('MemberId', $access->pluck('member_id')->all())->pluck('UserFullName', 'MemberId');
+        $rows = $access->map(function ($a) use ($names) {
+            $p = (array) $a->perms;
+            $on = fn($area, array $keys) => (bool) collect($keys)->first(fn($k) => !empty($p[$area][$k]));
+
+            return [
+                'member_id' => $a->member_id,
+                'name' => $names[$a->member_id] ?? $names[(int) $a->member_id] ?? '',
+                'roles' => implode(', ', (array) $a->roles),
+                'minutes' => $on('minutes', ['show', 'view']),
+                'referrals' => $on('referrals', ['show', 'view', 'my']),
+            ];
+        });
+
         return view('cms.connect_access.index')->with([
             'layout' => 'layouts.cms',
-            'members' => ConnectStaffAccess::count(),
+            'members' => $access->count(),
+            'rows' => $rows,
             'runs' => DB::table('connect_staff_sync_runs')->orderByDesc('id')->limit(10)->get(),
         ]);
     }

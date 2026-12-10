@@ -51,5 +51,34 @@
             </table>
         </div>
     </div>
+
+    <div class="box box-default">
+        <div class="box-header with-border"><h3 class="box-title">Members who have access ({{ $members }})</h3></div>
+        <div class="box-body">
+            <p class="text-muted">Their roles come from FPM Connect. "Minutes" and "Referrals" show what the app lets them open.</p>
+            <table id="connect-access-table" class="table table-bordered table-striped">
+                <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th></tr></thead>
+                <tbody>
+                @foreach ($rows as $row)
+                    <tr>
+                        <td>{{ $row['member_id'] }}</td>
+                        <td>{{ $row['name'] }}</td>
+                        <td>{{ $row['roles'] }}</td>
+                        <td>@if ($row['minutes'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
+                        <td>@if ($row['referrals'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
 </section>
+@endsection
+
+@section('footer_resources')
+<script>
+    $(function () {
+        $('#connect-access-table').DataTable({ pageLength: 25, order: [[1, 'asc']], lengthChange: false });
+    });
+</script>
 @endsection
