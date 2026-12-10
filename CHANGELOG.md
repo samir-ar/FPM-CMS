@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-10 11:20 ON PRODUCTION: User Activity chart now shows ONLY news and events (two lines, one scale, hover popup with date + news + events); the active-members line and right scale were removed at the owner's request. View only, package `cms_prod_activity_chart4_20261210.tar.gz` (sha256 8c22dffb...), backup `/root/activity_chart4_before_20261210.tar.gz`.
+
 - 2026-12-10 10:54 ON PRODUCTION: User Activity chart hover popup position fixed (popup moved to <body>; it was offset by the positioned chart box). View only, package `cms_prod_activity_chart3_20261210.tar.gz` (sha256 fe3530dd...), backup `/root/activity_chart3_before_20261210.tar.gz`.
 
 - 2026-12-10 10:48 ON PRODUCTION: User Activity chart changed to THREE lines (active members, news, events) with a hover popup (date + colored values); view file only, package `cms_prod_activity_chart2_20261210.tar.gz` (sha256 13b4c285...), backup `/root/activity_chart2_before_20261210.tar.gz`. Staging not updated.

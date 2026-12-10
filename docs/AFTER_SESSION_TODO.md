@@ -55,3 +55,4 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 - Everything else from the 9 December list is unchanged (live referral test, TWH token, role of 202400199, private backups, items 6 and 7, the older opens).
 - **2026-12-10 10:48 ON PRODUCTION:** chart now has 3 lines (active members, news, events) with a hover popup. Extra /tmp file to delete: `/tmp/cms_prod_activity_chart2_20261210.tar.gz`.
 - **2026-12-10 10:54 ON PRODUCTION:** chart hover popup fixed. Extra /tmp file to delete: `/tmp/cms_prod_activity_chart3_20261210.tar.gz`. Owner to confirm the hover now works.
+- **2026-12-10 11:20 ON PRODUCTION:** chart = news + events only (active-members line removed). Extra /tmp file to delete: `/tmp/cms_prod_activity_chart4_20261210.tar.gz`.
