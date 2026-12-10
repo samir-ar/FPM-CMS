@@ -124,15 +124,15 @@
 
 <div class="box box-default">
     <div class="box-header with-border">
-        <h3 class="box-title">Daily Active Members vs News &amp; Events Published — Last 30 Days</h3>
+        <h3 class="box-title">Daily Active Members, News and Events — Last 30 Days</h3>
     </div>
     <div class="box-body">
         <p class="text-muted">
-            Blue line = members active that day (left scale). Orange line = news posts + events created in the CMS that day (right scale).
-            Hover a day to see the split. Shows whether activity rises around publishing; it does not prove that publishing caused it.
+            Blue line = members active that day (left scale). Orange line = news posts created that day, purple line = events created that day (right scale).
+            Hover a day to see the numbers. Shows whether activity rises around publishing; it does not prove that publishing caused it.
         </p>
         <div id="content-vs-activity-chart" style="height: 280px;"></div>
-        <div id="content-vs-activity-tip" style="display:none; position:absolute; z-index:1000; background:#fff; border:1px solid #ccc; padding:6px 10px; font-size:12px; box-shadow:0 1px 4px rgba(0,0,0,.2);"></div>
+        <div id="content-vs-activity-tip" style="display:none; position:absolute; z-index:1000; background:rgba(255,255,255,.95); border:2px solid #ddd; border-radius:10px; padding:8px 12px; font-size:12px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.15); pointer-events:none;"></div>
     </div>
 </div>
 
@@ -353,33 +353,39 @@
 
     $(function () {
         var rows = @json($contentChartData);
-        var activeSeries = [], publishedSeries = [], ticks = [];
+        var activeSeries = [], newsSeries = [], eventsSeries = [], ticks = [];
         rows.forEach(function (r, i) {
             activeSeries.push([i, r.active]);
-            publishedSeries.push([i, r.published]);
+            newsSeries.push([i, r.news]);
+            eventsSeries.push([i, r.events]);
             if (i % 2 === 0) { ticks.push([i, r.label]); }
         });
-        var maxPublished = Math.max.apply(null, rows.map(function (r) { return r.published; }).concat([1]));
+        var maxContent = Math.max.apply(null, rows.map(function (r) { return Math.max(r.news, r.events); }).concat([1]));
         var plot = $.plot('#content-vs-activity-chart', [
             { label: 'Active members', data: activeSeries, color: '#00c0ef', yaxis: 1, lines: { show: true }, points: { show: true } },
-            { label: 'News + events published', data: publishedSeries, color: '#f39c12', yaxis: 2, lines: { show: true }, points: { show: true } }
+            { label: 'News', data: newsSeries, color: '#f39c12', yaxis: 2, lines: { show: true }, points: { show: true } },
+            { label: 'Events', data: eventsSeries, color: '#605ca8', yaxis: 2, lines: { show: true }, points: { show: true } }
         ], {
             grid: { hoverable: true, borderWidth: 1, borderColor: '#f3f3f3', tickColor: '#f3f3f3' },
             xaxis: { ticks: ticks, tickLength: 0 },
             yaxes: [
                 { min: 0 },
-                { min: 0, max: Math.ceil(maxPublished * 1.2), position: 'right', tickDecimals: 0 }
+                { min: 0, max: Math.ceil(maxContent * 1.2), position: 'right', tickDecimals: 0 }
             ],
             legend: { position: 'nw' }
         });
+        // Popup like the other charts: appears for the nearest day while the mouse is over the chart.
         var tip = $('#content-vs-activity-tip');
-        $('#content-vs-activity-chart').on('plothover', function (event, pos, item) {
-            if (!item) { tip.hide(); return; }
-            var r = rows[item.dataIndex];
-            tip.html('<strong>' + r.label + '</strong><br>Active members: ' + r.active +
-                '<br>News: ' + r.news + ' &nbsp; Events: ' + r.events)
-               .css({ top: item.pageY + 10, left: item.pageX + 10 }).show();
-        });
+        $('#content-vs-activity-chart').on('plothover', function (event, pos) {
+            var i = Math.round(pos.x);
+            if (isNaN(i) || i < 0 || i >= rows.length) { tip.hide(); return; }
+            var r = rows[i];
+            tip.html('<div style="font-weight:bold;margin-bottom:2px">' + r.label + '</div>' +
+                '<div style="color:#00c0ef">Active members: ' + r.active + '</div>' +
+                '<div style="color:#f39c12">News: ' + r.news + '</div>' +
+                '<div style="color:#605ca8">Events: ' + r.events + '</div>')
+               .css({ top: pos.pageY + 12, left: pos.pageX + 12 }).show();
+        }).on('mouseleave', function () { tip.hide(); });
     });
 
     $(function () {
