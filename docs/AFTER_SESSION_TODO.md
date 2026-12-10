@@ -44,3 +44,12 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 **Me, only when asked:** remaining FPM Workspace gaps 2 (app signing secret can be extracted), 3 (a permitted user can copy data slowly within limits), 4 (no record of who viewed what) and a full security review; profile-photo routes still share one per-IP rate limit; `docs/FPM_CONNECT_IN_APP_PLAN.md` is partly outdated (the build is described in OPERATIONAL_NOTES 2026-12-06 to 2026-12-09).
 
 **Older, unchanged:** OneSignal is retiring as members update (cancel the plan when nobody needs it); live accounts 76, 123, 186, 187; shared-ID pairs 78/80 and 134/135; test meeting 423 to check/delete.
+
+## Update 10 December 2026
+
+- **4.4.30+230040149 is PUBLISHED on Google Play and the App Store (owner, 2026-12-10).**
+- **Owner, still to do:** CMS > App Versions: Android and iOS Version = `230040149` (Force Update stays ticked) - not yet confirmed done. Then the smoke test (Home, Referrals and Minutes live, a community post with links, municipality button for a multi-town town, scanner camera button on a REAL Android phone).
+- **DONE 2026-12-10:** one-time Excel report "news / events / push vs daily active members" (script `content_vs_activity_report.php`, owner ran it on production and downloaded the file). Owner has NOT yet shared the Excel for me to read; offered, waiting.
+- **DONE 2026-12-10 10:41, ON PRODUCTION:** User Activity page has a new chart "Daily Active Members vs News & Events Published - Last 30 Days" (active members left scale, news + events created that day right scale, Flot). Staging does NOT have it. Owner to confirm it looks right.
+- **Owner, cleanup on production:** delete `/tmp/cms_prod_activity_chart_20261210.tar.gz`, `/tmp/content_vs_activity_report.php`, `/tmp/content_vs_activity.xlsx`. Backup `/root/activity_chart_before_20261210.tar.gz` stays until the owner says.
+- Everything else from the 9 December list is unchanged (live referral test, TWH token, role of 202400199, private backups, items 6 and 7, the older opens).
