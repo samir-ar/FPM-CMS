@@ -375,7 +375,8 @@
             legend: { position: 'nw' }
         });
         // Popup like the other charts: appears for the nearest day while the mouse is over the chart.
-        var tip = $('#content-vs-activity-tip');
+        // Moved to <body> so its position is measured from the page, not from the chart box (the box is positioned, which pushed the popup away from the mouse).
+        var tip = $('#content-vs-activity-tip').appendTo('body');
         $('#content-vs-activity-chart').on('plothover', function (event, pos) {
             var i = Math.round(pos.x);
             if (isNaN(i) || i < 0 || i >= rows.length) { tip.hide(); return; }
