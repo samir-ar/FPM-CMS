@@ -1132,3 +1132,4 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-12-10: release 4.4.30+230040149 PUBLISHED on both stores
 - Owner reported Google Play and App Store both published (Android first, iOS followed the same day). CMS App Versions (Android + iOS = 230040149, Force Update ticked) is the owner's next step, not confirmed yet. Then smoke test.
+- 10:48 follow-up ON PRODUCTION (`ACTIVITYCHART2-APPLIED`): chart now shows news and events as two separate lines (right scale) plus active members (left), hover popup only (owner chose no click window). Package cms_prod_activity_chart2_20261210.tar.gz sha256 13b4c285..., backup /root/activity_chart2_before_20261210.tar.gz. Owner to delete /tmp/cms_prod_activity_chart2_20261210.tar.gz too.

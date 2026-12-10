@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-10 10:48 ON PRODUCTION: User Activity chart changed to THREE lines (active members, news, events) with a hover popup (date + colored values); view file only, package `cms_prod_activity_chart2_20261210.tar.gz` (sha256 13b4c285...), backup `/root/activity_chart2_before_20261210.tar.gz`. Staging not updated.
+
 - 2026-12-10 10:41 ON PRODUCTION (directly, staging skipped on the owner's say): User Activity page has a new chart "Daily Active Members vs News & Events Published - Last 30 Days" (two lines, two scales, Flot). Files: app/Http/Controllers/Admin/UserActivityController.php, resources/views/cms/user_activity/index.blade.php. Also a one-time read-only Excel report script (content_vs_activity_report.php, run by the owner on production from /tmp, output downloaded). Package `cms_prod_activity_chart_20261210.tar.gz` (sha256 1510f97e...), backup `/root/activity_chart_before_20261210.tar.gz`.
 
 - 2026-12-09 evening: release 4.4.30+230040149 in store review; open list updated in docs/AFTER_SESSION_TODO.md.
