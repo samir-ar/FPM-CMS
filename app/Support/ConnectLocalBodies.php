@@ -16,7 +16,7 @@ class ConnectLocalBodies extends ConnectReader
     const MEMBER_KEYS = ['post', 'name', 'member_id', 'phone', 'registration_place', 'birth_date_age', 'current_address', 'activity',
         'specialization', 'current_work', 'first_membership_date', 'renewal_date'];
 
-    const ACTIONS = ['approve_coordinator', 'approve_parent', 'approve_follower', 'approve_secretariat', 'publish', 'edit_publish_date'];
+    const ACTIONS = ['approve_coordinator', 'approve_parent', 'approve_follower', 'approve_secretariat', 'publish', 'edit_publish_date', 'edit', 'pdf', 'word'];
 
     public function list(string $memberId): array
     {
