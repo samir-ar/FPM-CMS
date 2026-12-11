@@ -37,3 +37,6 @@ Source: read-only inventory from the fpm-connect session (counts from ITS local 
 - Items 5 and 8: confirm web-only / last.
 - TWH token renewal (owner is handling it; blocks member editing only).
 - Nothing is built, no store build, no production change until the owner says.
+
+## Decisions
+- 2026-12-11 owner: NO user guide in the app (item 7 dropped, nothing built). Next in order: item 4 Offices (read-only), only after the owner's OK.
