@@ -1,0 +1,39 @@
+# FPM Workspace: the remaining FPM Connect menu items (plan, 2026-12-11)
+
+Owner asked (2026-12-11): "can we do all of the remaining". Done already: Minutes, Referrals (incl. "referrals transferred to me" = My referrals switch).
+Source: read-only inventory from the fpm-connect session (counts from ITS local DB, older than production = rough sizes). NOTHING BUILT YET; the owner gives the go and the order.
+
+## Rules that apply to every item
+- No /api/v1 endpoint exists for any of these 8 items: each one is new work on FPM Connect first (new `perms` entry + token scope, e.g. committees:read), then our CMS pass-through + access check, then the app screen. Read first, then write (single-use write token, Idempotency-Key, the web's own rules per record).
+- Data stays in FPM Connect; our CMS stores none of it.
+- Privacy (items 1-6 hold personal data): reduced read view (name, post, unit); phone and member id only where the role needs them; no bulk export; no offline caching of personal fields on the device.
+- Member editing (items 1-4 writes) is BLOCKED until the external TWH member-API token is moved to config and renewed (an expired token silently saves nothing).
+
+## Items
+| # | Item | What | Who sees it | Size |
+|---|---|---|---|---|
+| 1 | هيئات الاقضية (district bodies) | 25 caza committees, ~1,459 seats, detail, history; web has edit + approval workflow | Secretariat, Admin, VP all; JudicialCommitteeFollower read-only; caza DepartmentAdmin/Secretariat Department own caza ("my department") | read-only MEDIUM; editing BIG |
+| 2 | اللجان المركزية (central committees) | ~90 departments, same controller/pattern as 1 (one API serves both) | Secretariat, Admin, VP; dept roles own committee | together with 1 |
+| 3 | هيئات محلية (local bodies) | ~1,298 bodies, ~3,408 seats, filters, print, photo per body, multi-step approval | staff + follower all; caza admin own caza; local admin own body | read-only MEDIUM (needs paging); approve/reject MEDIUM-BIG; create/edit BIG. Photo is a public /storage link: must be streamed through a checked route. "Local users" screen stays web-only |
+| 4 | مكاتب (offices/sectors) | ~3 sectors, ~31 mini-committees, ~29 seats | staff; central-committee dept roles only if the committee has an active sector | read-only QUICK |
+| 5 | استمارة معلومات شخصية | ~70-field personal form + PDF, ID/membership/signature files (served through a checked route); new, production count unknown | staff, HR reviewer, JC reviewer | MOST sensitive, BIG: LAST or web-only (status + PDF read-only at most) |
+| 6 | تواصل (Tawasoul case reports) | ~1,337 cases (citizen name, phone, description = third-party data), + followers (~206, keep web-only) | Admin, TawasoulAdmin, Secretariat, VP, Secretariat Viewer, Tawasoul (~25, own caza), DepartmentAdmin of a caza | read + quick outcome MEDIUM; create/edit MEDIUM. Agree the citizen-phone rule first. Export web-only |
+| 7 | دليل المستخدم (user guide) | static role-based text + "completed" flag | everyone | QUICK, static in the app |
+| 8 | Tools | users/roles/departments/TWH sync | Admin only (2 users) | KEEP WEB-ONLY (security-sensitive; gateway refuses service tokens for Admin/manage_all by design) |
+
+## Suggested order (fpm-connect's, Claude agrees)
+1. User guide (static, no server work).
+2. Offices, read-only.
+3. Tawasoul case reports: read + quick outcome, then create/edit (after the citizen-phone rule is agreed).
+4. District bodies + central committees, read-only (one API).
+5. Local bodies read-only, then approve/reject.
+6. Later, only after the TWH token is renewed: member editing for 1-4.
+7. Personal information form: read/PDF only, or web-only.
+8. Tools: web-only.
+
+## Open decisions for the owner
+- Go + order (default = the list above).
+- Tawasoul: which fields of a citizen (phone) the app shows, and to whom.
+- Items 5 and 8: confirm web-only / last.
+- TWH token renewal (owner is handling it; blocks member editing only).
+- Nothing is built, no store build, no production change until the owner says.
