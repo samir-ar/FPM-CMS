@@ -40,3 +40,4 @@ Source: read-only inventory from the fpm-connect session (counts from ITS local 
 
 ## Decisions
 - 2026-12-11 owner: NO user guide in the app (item 7 dropped, nothing built). Next in order: item 4 Offices (read-only), only after the owner's OK.
+- 2026-12-11 owner: START with item 1 (district bodies, read-only). fpm-connect sent the contract (ability committees:read; GET /api/v1/mobile/committees?kind=judicial|central, /{id}, /{id}/history, /my, /{id}/seats/{seat_id}/contact; per-record scope 404; published data only; 25 caza bodies north-to-south, ~90 central). OWNER RULE: the app matches the web exactly per role (member ID included where the web shows it on the page). fpm-connect asked to revise the per-role field table. Open: central committees 'my department' in the same release? Not built, no go for code yet.
