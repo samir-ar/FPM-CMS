@@ -42,6 +42,7 @@ class ConnectAccessController extends Controller
         return view('cms.connect_access.index')->with([
             'layout' => 'layouts.cms',
             'members' => $access->count(),
+            'blockedCount' => $blocked->count(),
             'rows' => $rows,
             'runs' => DB::table('connect_staff_sync_runs')->orderByDesc('id')->limit(10)->get(),
         ]);
@@ -65,6 +66,30 @@ class ConnectAccessController extends Controller
         return redirect()->route('admin.connect-access.index')->with('message', (string) $data['enabled'] === '1'
             ? "Workspace is ON again for member $id. They see it when they reopen the app (if FPM Connect allows)."
             : "Workspace is OFF for member $id. They stop seeing it when they reopen the app.");
+    }
+
+    // Switch the Workspace off / on for EVERY member currently in the access list (ON removes every switch, including old ones).
+    public function workspaceAll(Request $request)
+    {
+        $data = $request->validate(['enabled' => 'required|in:0,1']);
+        $adminId = optional($request->user())->id;
+        if ((string) $data['enabled'] === '1') {
+            $n = DB::table('connect_workspace_blocks')->count();
+            DB::table('connect_workspace_blocks')->delete();
+            $msg = "Workspace is ON again for everyone ($n switches removed). Members see it when they reopen the app (if FPM Connect allows).";
+        } else {
+            $ids = ConnectStaffAccess::pluck('member_id');
+            $have = DB::table('connect_workspace_blocks')->pluck('member_id')->flip();
+            $new = $ids->reject(fn($id) => isset($have[$id]))->map(fn($id) => ['member_id' => $id, 'blocked_by' => $adminId, 'created_at' => now(), 'updated_at' => now()])->values()->all();
+            foreach (array_chunk($new, 200) as $chunk) {
+                DB::table('connect_workspace_blocks')->insert($chunk);
+            }
+            $n = $ids->count();
+            $msg = "Workspace is OFF for all $n members in the list. New members who appear later are ON until you switch them.";
+        }
+        Log::info('connect_workspace_switch_all', ['enabled' => (string) $data['enabled'] === '1', 'members' => $n, 'admin_id' => $adminId, 'ip' => $request->ip()]);
+
+        return redirect()->route('admin.connect-access.index')->with('message', $msg);
     }
 
     public function refresh(Request $request)

@@ -55,6 +55,18 @@
     <div class="box box-default">
         <div class="box-header with-border"><h3 class="box-title">Members who have access ({{ $members }})</h3></div>
         <div class="box-body">
+            <p>
+                FPM Workspace is switched <strong>OFF</strong> for <strong>{{ $blockedCount }}</strong> of {{ $members }} members.
+            </p>
+            <form method="post" action="{{ route('admin.connect-access.workspace-all') }}" style="display:inline" onsubmit="return confirm('Switch the Workspace OFF for ALL {{ $members }} members in the list?');">
+                @csrf <input type="hidden" name="enabled" value="0">
+                <button type="submit" class="btn btn-danger"><i class="fa fa-power-off"></i> Turn all OFF</button>
+            </form>
+            <form method="post" action="{{ route('admin.connect-access.workspace-all') }}" style="display:inline" onsubmit="return confirm('Switch the Workspace ON again for everyone (removes every switch)?');">
+                @csrf <input type="hidden" name="enabled" value="1">
+                <button type="submit" class="btn btn-success"><i class="fa fa-check"></i> Turn all ON</button>
+            </form>
+            <hr>
             <p class="text-muted">Their roles come from FPM Connect. "Minutes" and "Referrals" show what the app lets them open. The <strong>Workspace</strong> switch hides the whole FPM Workspace in the app for that member, even if FPM Connect allows them.</p>
             <table id="connect-access-table" class="table table-bordered table-striped">
                 <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th><th>Workspace in the app</th></tr></thead>

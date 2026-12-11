@@ -105,4 +105,28 @@ class ConnectAccessPageTest extends CouncilTestCase
 
         DB::table('connect_staff_access')->where('member_id', '777000555')->delete();
     }
+
+    public function test_turn_all_off_and_on(): void
+    {
+        DB::table('connect_staff_access')->delete();
+        DB::table('connect_workspace_blocks')->delete();
+        foreach (['777000601', '777000602', '777000603'] as $i => $m) {
+            \App\ConnectStaffAccess::create(['member_id' => $m, 'fpm_user_id' => 60 + $i, 'roles' => [], 'perms' => ['minutes' => ['show' => true]]]);
+        }
+        DB::table('connect_workspace_blocks')->insert(['member_id' => '777000602', 'created_at' => now(), 'updated_at' => now()]);   // one already off
+        $admin = $this->adminUser();
+
+        $this->actingAs($admin, 'admin')->post(route('admin.connect-access.workspace-all', [], false), ['enabled' => 0])->assertSessionHas('message');
+        $this->assertSame(3, DB::table('connect_workspace_blocks')->count());
+        foreach (['777000601', '777000602', '777000603'] as $m) {
+            $this->assertFalse(\App\ConnectStaffAccess::visibleFor($m)['minutes']['view']);
+        }
+        $this->assertStringContainsString('3</strong> of 3', $this->actingAs($admin, 'admin')->get(route('admin.connect-access.index', [], false))->getContent());
+
+        $this->actingAs($admin, 'admin')->post(route('admin.connect-access.workspace-all', [], false), ['enabled' => 1]);
+        $this->assertSame(0, DB::table('connect_workspace_blocks')->count());
+        $this->assertTrue(\App\ConnectStaffAccess::visibleFor('777000601')['minutes']['view']);
+
+        DB::table('connect_staff_access')->delete();
+    }
 }
