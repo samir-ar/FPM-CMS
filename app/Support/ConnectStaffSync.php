@@ -80,7 +80,9 @@ class ConnectStaffSync
             $minutes = ($u['eligible'] ?? false) === true;
             $referrals = in_array('referrals:read', (array) ($u['abilities'] ?? []), true)
                 && (!empty($u['perms']['referrals']['show']) || !empty($u['perms']['referrals']['view']) || !empty($u['perms']['referrals']['my']));
-            if ((!$minutes && !$referrals) || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
+            $committees = in_array('committees:read', (array) ($u['abilities'] ?? []), true)
+                && (!empty($u['perms']['committees']['judicial']) || !empty($u['perms']['committees']['central']) || !empty($u['perms']['committees']['my']));
+            if ((!$minutes && !$referrals && !$committees) || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
                 continue;
             }
             // an area FPM Connect did not open stays closed, whatever the permission flags say
@@ -90,6 +92,9 @@ class ConnectStaffSync
             }
             if (!$referrals) {
                 $perms['referrals'] = [];
+            }
+            if (!$committees) {
+                $perms['committees'] = [];
             }
             $seen[$memberId] = true;
             $clean[] = [

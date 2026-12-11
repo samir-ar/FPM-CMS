@@ -146,6 +146,11 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('member-throttle:60');
             Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('member-throttle:20');
             Route::post('connect-referrals-form', 'ConnectReferralsController@formOptions')->middleware('member-throttle:30');
+            // District bodies + central committees, read only (2026-12-11)
+            Route::post('connect-committees', 'ConnectCommitteesController@index')->middleware('member-throttle:60');
+            Route::post('connect-committees-detail', 'ConnectCommitteesController@detail')->middleware('member-throttle:60');
+            Route::post('connect-committees-my', 'ConnectCommitteesController@mine')->middleware('member-throttle:60');
+            Route::post('connect-committees-history', 'ConnectCommitteesController@history')->middleware('member-throttle:60');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {

@@ -44,6 +44,13 @@ class ConnectStaffAccess extends Model
                 'print' => $flag('referrals', 'print'),
                 'my' => $flag('referrals', 'my'),
             ],
+            // District bodies + central committees (read only). 'view' = the tile; judicial / central / my = which door is open
+            'committees' => [
+                'view' => $flag('committees', 'judicial') || $flag('committees', 'central') || $flag('committees', 'my'),
+                'judicial' => $flag('committees', 'judicial'),
+                'central' => $flag('committees', 'central'),
+                'my' => $flag('committees', 'my'),
+            ],
         ];
     }
 }
