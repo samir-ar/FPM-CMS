@@ -78,6 +78,7 @@ class ConnectLocalBodies extends ConnectReader
             'status' => $s($j['status'] ?? null),
             'rejection_reason' => $s($j['rejection_reason'] ?? null),
             'notes' => $s($j['notes'] ?? null),
+            'published' => (bool) ($j['published'] ?? false),
             'date_published' => $s($j['date_published'] ?? null),
             'committee' => ['id' => (int) ($j['committee']['id'] ?? $committeeId), 'name' => (string) ($j['committee']['name'] ?? '')],
             'activity_staff_count' => isset($j['activity_staff_count']) ? (int) $j['activity_staff_count'] : null,
@@ -174,7 +175,8 @@ class ConnectLocalBodies extends ConnectReader
 
     private function member(array $m): array
     {
-        $out = ['member_row_id' => (int) ($m['member_row_id'] ?? 0)];
+        $out = ['member_row_id' => (int) ($m['member_row_id'] ?? 0),
+            'post_id' => isset($m['post_id']) ? (int) $m['post_id'] : null, 'form_post_id' => isset($m['form_post_id']) ? (int) $m['form_post_id'] : null];
         foreach (self::MEMBER_KEYS as $k) {
             if (array_key_exists($k, $m)) {
                 $out[$k] = $m[$k] === null ? null : (string) $m[$k];
