@@ -94,13 +94,14 @@ class ConnectCommitteesTest extends CouncilTestCase
     public function test_the_list_uses_a_committees_pass_and_hands_on_only_known_keys()
     {
         $this->useGateway([$this->pass(), new Response(200, [], json_encode(['kind' => 'judicial', 'data' => [
-            ['id' => 12, 'name' => 'هيئة قضاء عكار', 'order' => 1, 'seat_count' => 23, 'pending_count' => 2, 'circular_published' => true, 'circular_date' => '2026-11-20', 'secret' => 'x'],
+            ['id' => 12, 'name' => 'هيئة قضاء عكار', 'order' => 1, 'seat_count' => 23, 'pending_count' => 2, 'status' => 'published', 'circular_published' => true, 'circular_date' => '2026-11-20', 'secret' => 'x'],
         ]]))]);
         [$code, $json] = $this->ask('index', ['kind' => 'judicial', 'member_id' => '1'], $this->follower);
 
         $this->assertSame(200, $code);
         $this->assertSame(12, $json['data'][0]['id']);
         $this->assertSame(2, $json['data'][0]['pending_count']);
+        $this->assertSame('published', $json['data'][0]['status']);
         $this->assertArrayNotHasKey('secret', $json['data'][0]);
         $this->assertSame(['member_id' => '777000412', 'ability' => 'committees:read'], json_decode((string) $this->sent[0]['request']->getBody(), true));
         $uri = (string) $this->sent[1]['request']->getUri();

@@ -32,6 +32,7 @@ class ConnectCommittees extends ConnectReader
                 'order' => isset($b['order']) ? (int) $b['order'] : null,
                 'seat_count' => (int) ($b['seat_count'] ?? 0),
                 'pending_count' => (int) ($b['pending_count'] ?? 0),
+                'status' => isset($b['status']) ? (string) $b['status'] : null,   // pending_follower | pending | approved_secretariat | published
                 'circular_published' => (bool) ($b['circular_published'] ?? false),
                 'circular_date' => $b['circular_date'] ?? null,
             ])->values()->all(),
