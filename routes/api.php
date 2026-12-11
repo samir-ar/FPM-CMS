@@ -151,6 +151,11 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-committees-detail', 'ConnectCommitteesController@detail')->middleware('member-throttle:60');
             Route::post('connect-committees-my', 'ConnectCommitteesController@mine')->middleware('member-throttle:60');
             Route::post('connect-committees-history', 'ConnectCommitteesController@history')->middleware('member-throttle:60');
+            // Offices (sectors + mini-committees), read only (2026-12-11)
+            Route::post('connect-offices', 'ConnectOfficesController@index')->middleware('member-throttle:60');
+            Route::post('connect-offices-bodies', 'ConnectOfficesController@bodies')->middleware('member-throttle:60');
+            Route::post('connect-offices-body', 'ConnectOfficesController@body')->middleware('member-throttle:60');
+            Route::post('connect-offices-history', 'ConnectOfficesController@history')->middleware('member-throttle:60');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {

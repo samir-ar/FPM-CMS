@@ -51,6 +51,12 @@ class ConnectStaffAccess extends Model
                 'central' => $flag('committees', 'central'),
                 'my' => $flag('committees', 'my'),
             ],
+            // Offices (sectors + mini-committees), read only. 'view' = the tile; 'all' = staff (every committee with offices); 'my' = own committee
+            'offices' => [
+                'view' => $flag('offices', 'all') || $flag('offices', 'my'),
+                'all' => $flag('offices', 'all'),
+                'my' => $flag('offices', 'my'),
+            ],
         ];
     }
 }
