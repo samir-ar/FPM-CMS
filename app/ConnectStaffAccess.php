@@ -62,6 +62,9 @@ class ConnectStaffAccess extends Model
                 'view' => $flag('local_bodies', 'all') || $flag('local_bodies', 'my'),
                 'all' => $flag('local_bodies', 'all'),
                 'my' => $flag('local_bodies', 'my'),
+                'create' => $flag('local_bodies', 'create'),
+                'edit' => $flag('local_bodies', 'edit'),
+                'form' => $flag('local_bodies', 'create') || $flag('local_bodies', 'edit'),   // the form's helper lists (posts, free bodies, member lookup)
                 'write' => $flag('local_bodies', 'approve_coordinator') || $flag('local_bodies', 'approve_parent') || $flag('local_bodies', 'approve_follower')
                     || $flag('local_bodies', 'approve_secretariat') || $flag('local_bodies', 'publish'),
             ],

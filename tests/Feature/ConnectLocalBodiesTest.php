@@ -31,7 +31,7 @@ class ConnectLocalBodiesTest extends CouncilTestCase
         parent::setUp();
         DB::table('connect_staff_access')->delete();
         Cache::flush();
-        ConnectStaffAccess::create(['member_id' => '777000711', 'fpm_user_id' => 71, 'roles' => [], 'perms' => ['local_bodies' => ['all' => true, 'approve_secretariat' => true, 'publish' => true]]]);
+        ConnectStaffAccess::create(['member_id' => '777000711', 'fpm_user_id' => 71, 'roles' => [], 'perms' => ['local_bodies' => ['all' => true, 'approve_secretariat' => true, 'publish' => true, 'create' => true, 'edit' => true]]]);
         ConnectStaffAccess::create(['member_id' => '777000712', 'fpm_user_id' => 72, 'roles' => [], 'perms' => ['local_bodies' => ['my' => true]]]);
         $this->admin = $this->makeAppUser('T Cr Admin', '777000711');
         $this->reader = $this->makeAppUser('T Cr Reader', '777000712');
@@ -159,5 +159,103 @@ class ConnectLocalBodiesTest extends CouncilTestCase
         $this->assertTrue($json['published']);
         $this->assertSame(['date_published' => '2026-12-11'], json_decode((string) $this->sent[1]['request']->getBody(), true));
         $this->assertStringEndsWith('/local-bodies/7/publish', (string) $this->sent[1]['request']->getUri());
+    }
+
+    private function member(array $over = []): array
+    {
+        return $over + ['post_id' => 3, 'party_number' => '901500124', 'name' => 'عضو', 'phone' => '+96170000000'];
+    }
+
+    public function test_the_form_helpers_need_create_or_edit()
+    {
+        $this->useGateway([$this->pass(), new Response(200, [], json_encode(['data' => [['id' => 1, 'name' => 'منسق', 'order' => 1, 'repeatable' => false], ['id' => 2, 'name' => 'مستشار', 'repeatable' => true]]])),
+            new Response(200, [], json_encode(['name' => 'عضو', 'gender' => 'male', 'member_units' => [['id' => 5]], 'activity_staff_count' => 9, 'secret' => 'x'])),
+            new Response(404, [], '{"error":"member_not_found"}')]);
+        [, $posts] = $this->ask('posts', [], $this->admin);
+        [, $m] = $this->ask('lookup', ['party_number' => '901500124'], $this->admin);
+        [$nf, $e] = $this->ask('lookup', ['party_number' => '1'], $this->admin);
+
+        $this->assertTrue($posts['data'][1]['repeatable']);
+        $this->assertSame('عضو', $m['name']);
+        $this->assertSame([['id' => 5]], $m['member_units']);
+        $this->assertArrayNotHasKey('secret', $m);
+        $this->assertSame([404, 'member_not_found'], [$nf, $e['error']]);
+
+        $this->useGateway([]);
+        [$deny] = $this->ask('posts', [], $this->reader);
+        [$bad] = $this->ask('lookup', ['party_number' => 'a b'], $this->admin);
+        $this->assertSame([403, 422], [$deny, $bad]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_create_sends_the_members_with_a_write_pass()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], json_encode(['local_body_id' => 9, 'replayed' => false, 'status' => 'pending_coordinator', 'message' => 'تم', 'warnings' => ['مستشار']]))]);
+        [$code, $json] = $this->ask('create', ['committee_id' => 5, 'idempotency_key' => self::KEY, 'local_body_id' => 9, 'notes' => 'ن',
+            'members' => [$this->member(['bogus' => 'x'])]], $this->admin);
+
+        $this->assertSame(201, $code);
+        $this->assertSame(['مستشار'], $json['warnings']);
+        $w = $this->sent[1]['request'];
+        $this->assertSame('POST', $w->getMethod());
+        $this->assertStringEndsWith('/local-bodies/committees/5/bodies', (string) $w->getUri());
+        $body = json_decode((string) $w->getBody(), true);
+        $this->assertSame(9, $body['local_body_id']);
+        $this->assertArrayNotHasKey('bogus', $body['members'][0]);
+        $this->assertSame('901500124', $body['members'][0]['party_number']);
+    }
+
+    public function test_edit_is_a_put_with_the_pending_version_and_validates_members()
+    {
+        $this->useGateway([$this->pass(), new Response(409, [], '{"error":"stale_pending_version"}')]);
+        [$code, $json] = $this->ask('edit', ['committee_id' => 5, 'id' => 9, 'idempotency_key' => self::KEY, 'base_pending_version_id' => 4,
+            'members' => [$this->member(['id' => 77])]], $this->admin);
+        $this->assertSame([409, 'stale_pending_version'], [$code, $json['error']]);
+        $w = $this->sent[1]['request'];
+        $this->assertSame('PUT', $w->getMethod());
+        $this->assertStringEndsWith('/local-bodies/committees/5/bodies/9', (string) $w->getUri());
+        $this->assertSame(4, json_decode((string) $w->getBody(), true)['base_pending_version_id']);
+
+        $this->useGateway([]);
+        [$none] = $this->ask('edit', ['committee_id' => 5, 'id' => 9, 'idempotency_key' => self::KEY, 'members' => []], $this->admin);
+        [$noName] = $this->ask('create', ['committee_id' => 5, 'idempotency_key' => self::KEY, 'local_body_id' => 9, 'members' => [['post_id' => 1, 'party_number' => '1']]], $this->admin);
+        [$deny] = $this->ask('edit', ['committee_id' => 5, 'id' => 9, 'idempotency_key' => self::KEY, 'members' => [$this->member()]], $this->reader);
+        $this->assertSame([422, 422, 403], [$none, $noName, $deny]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_publish_with_circular_options_and_the_file_stream()
+    {
+        $this->useGateway([$this->pass(), new Response(201, [], json_encode(['published' => true, 'date_published' => '2026-12-11']))]);
+        [$code] = $this->ask('publish', ['id' => 7, 'idempotency_key' => self::KEY, 'date_published' => '2026-12-11',
+            'circular' => ['basis' => 'ب', 'wish' => 'him', 'to_ids' => ['department:5'], 'complete_body' => true, 'junk' => 1]], $this->admin);
+        $this->assertSame(201, $code);
+        $sent = json_decode((string) $this->sent[1]['request']->getBody(), true);
+        $this->assertSame('him', $sent['circular']['wish']);
+        $this->assertArrayNotHasKey('junk', $sent['circular']);
+
+        $this->useGateway([]);
+        [$badWish] = $this->ask('publish', ['id' => 7, 'idempotency_key' => self::KEY, 'date_published' => '2026-12-11', 'circular' => ['wish' => 'x']], $this->admin);
+        $this->assertSame(422, $badWish);
+
+        // the file: a plain read, then an unsaved-options preview as a signed POST with the read pass
+        $this->useGateway([$this->pass(), new Response(200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="c.pdf"'], '%PDF-fake'),
+            new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-preview')]);
+        $r = Request::create('/x', 'POST', ['id' => 7, 'kind' => 'pdf']);
+        $r->merge(['user' => AppUser::find($this->admin)]);
+        $res = app(ConnectLocalBodiesController::class)->circularFile($r, app(ConnectLocalBodies::class));
+        ob_start();
+        $res->sendContent();
+        $this->assertSame('%PDF-fake', ob_get_clean());
+        $this->assertStringContainsString('no-store', $res->headers->get('Cache-Control'));
+        $this->assertStringEndsWith('/local-bodies/7/circular.pdf', (string) $this->sent[1]['request']->getUri());
+
+        $r = Request::create('/x', 'POST', ['id' => 7, 'kind' => 'pdf', 'circular' => ['basis' => 'ب']]);
+        $r->merge(['user' => AppUser::find($this->admin)]);
+        app(ConnectLocalBodiesController::class)->circularFile($r, app(ConnectLocalBodies::class));
+        $p = $this->sent[2]['request'];
+        $this->assertSame('POST', $p->getMethod());
+        $this->assertSame(['circular' => ['basis' => 'ب']], json_decode((string) $p->getBody(), true));
+        $this->assertTrue($p->hasHeader('X-Gateway-Signature'));
     }
 }

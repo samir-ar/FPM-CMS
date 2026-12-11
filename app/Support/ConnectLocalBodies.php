@@ -84,12 +84,13 @@ class ConnectLocalBodies extends ConnectReader
             'activity_staff_count' => isset($j['activity_staff_count']) ? (int) $j['activity_staff_count'] : null,
             'noufous_staff_count' => isset($j['noufous_staff_count']) ? (int) $j['noufous_staff_count'] : null,
             'actions' => $this->actions($j['actions'] ?? []),
-            'members' => collect($j['members'] ?? [])->take(600)->map(fn($m) => $this->member((array) $m))->values()->all(),
+            'members' => collect($j['members'] ?? [])->take(600)->map(fn($m) => $this->memberRow((array) $m))->values()->all(),
             'pending_edit' => is_array($pe) ? [
                 'version' => (int) ($pe['version'] ?? 0),
+                'version_id' => isset($pe['version_id']) ? (int) $pe['version_id'] : null,   // sent back as base_pending_version_id on an edit
                 'created_at' => $s($pe['created_at'] ?? null),
                 'changed_by' => $s($pe['changed_by'] ?? null),
-                'rows' => collect($pe['rows'] ?? [])->take(600)->map(fn($r) => $this->member((array) $r) + [
+                'rows' => collect($pe['rows'] ?? [])->take(600)->map(fn($r) => $this->memberRow((array) $r) + [
                     'change' => (string) ($r['change'] ?? ''),
                     'replaces_name' => $s($r['replaces_name'] ?? null),
                     'replaces_post' => $s($r['replaces_post'] ?? null),
@@ -154,10 +155,139 @@ class ConnectLocalBodies extends ConnectReader
         ];
     }
 
-    private function write(string $memberId, string $path, string $key, array $data): array
+    /** The form's lists: the 15 posts, the free bodies of a caza, one member by party number, the circular prefill and recipients. */
+    public function posts(string $memberId): array
+    {
+        $j = $this->listOf($this->call($memberId, '/api/v1/mobile/local-bodies/posts'));
+
+        return collect($j)->map(fn($p) => ['id' => (int) ($p['id'] ?? 0), 'name' => (string) ($p['name'] ?? ''), 'order' => (int) ($p['order'] ?? 0), 'repeatable' => (bool) ($p['repeatable'] ?? false)])->values()->all();
+    }
+
+    /** Null when the caza is out of scope. */
+    public function available(string $memberId, int $committeeId): ?array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/local-bodies/committees/' . $committeeId . '/available');
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        $this->refusals($res);
+
+        return collect($this->listOf($res))->map(fn($b) => ['id' => (int) ($b['id'] ?? 0), 'name' => (string) ($b['name'] ?? '')])->values()->all();
+    }
+
+    const LOOKUP_KEYS = ['name', 'gender', 'phone', 'registration_place', 'birth_date_age', 'specialization', 'current_work', 'current_address', 'activity',
+        'first_membership_date', 'renewal_date'];
+
+    /** Null when the member is not found. A lookup that fails upstream is a 502 refusal. */
+    public function lookup(string $memberId, string $party): ?array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/local-bodies/members/' . rawurlencode($party));
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        if ($res->getStatusCode() === 502) {
+            throw new ConnectRefused(502, 'lookup_unavailable', [], null);
+        }
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $out = ['party_number' => $party];
+        foreach (self::LOOKUP_KEYS as $k) {
+            if (array_key_exists($k, $j)) {
+                $out[$k] = $j[$k] === null ? null : (string) $j[$k];
+            }
+        }
+        $out['member_units'] = $j['member_units'] ?? [];   // sent back untouched on a new / replacement person
+        foreach (['activity_staff_count', 'noufous_staff_count'] as $k) {
+            $out[$k] = isset($j[$k]) ? (int) $j[$k] : null;
+        }
+
+        return $out;
+    }
+
+    const CIRCULAR_KEYS = ['basis', 'to_text', 'to_ids', 'cc_text', 'cc_ids', 'wish', 'complete_body', 'delegate', 'pending_members'];
+
+    /** Null when the body is out of scope. */
+    public function circularPreset(string $memberId, int $id): ?array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/local-bodies/' . $id . '/circular-preset');
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $j = is_array($j['circular'] ?? null) ? $j['circular'] : $j;
+
+        return array_intersect_key($j, array_flip(self::CIRCULAR_KEYS));
+    }
+
+    public function circularRecipients(string $memberId): array
+    {
+        return collect($this->listOf($this->call($memberId, '/api/v1/mobile/local-bodies/circular-recipients')))
+            ->map(fn($r) => ['id' => (string) ($r['id'] ?? ''), 'name' => (string) ($r['name'] ?? ''), 'group' => isset($r['group']) ? (string) $r['group'] : null])->values()->all();
+    }
+
+    /** The circular as a PDF or Word stream (a preview with unsaved options when $circular is given), or null when missing / out of scope. */
+    public function circularFile(string $memberId, int $id, string $kind, ?array $circular): ?ResponseInterface
+    {
+        $path = '/api/v1/mobile/local-bodies/' . $id . '/circular.' . ($kind === 'docx' ? 'docx' : 'pdf');
+        $res = $circular === null ? $this->call($memberId, $path, [], true) : $this->callPost($memberId, $path, json_encode(['circular' => $circular], JSON_UNESCAPED_UNICODE), true);
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        if ($res->getStatusCode() === 409) {
+            throw new ConnectRefused(409, 'not_approved', [], null);
+        }
+        if ($res->getStatusCode() === 403) {
+            throw new ConnectNoAccess('permission refused');
+        }
+        if ($res->getStatusCode() !== 200) {
+            throw new RuntimeException('FPM Connect answered ' . $res->getStatusCode());
+        }
+
+        return $res;
+    }
+
+    /** Create (activate) a body in a caza. */
+    public function create(string $memberId, int $committeeId, string $key, array $data): array
+    {
+        return $this->formResult($this->write($memberId, '/api/v1/mobile/local-bodies/committees/' . $committeeId . '/bodies', $key, $data), 'create');
+    }
+
+    /** Edit a body: goes to a pending version for approval. */
+    public function edit(string $memberId, int $committeeId, int $id, string $key, array $data): array
+    {
+        return $this->formResult($this->write($memberId, '/api/v1/mobile/local-bodies/committees/' . $committeeId . '/bodies/' . $id, $key, $data, 'PUT'), 'edit');
+    }
+
+    private function formResult(array $j, string $action): array
+    {
+        return [
+            'local_body_id' => (int) ($j['local_body_id'] ?? 0), 'action' => $action, 'replayed' => (bool) ($j['replayed'] ?? false),
+            'status' => isset($j['status']) ? (string) $j['status'] : null, 'message' => isset($j['message']) ? (string) $j['message'] : null,
+            'warnings' => collect((array) ($j['warnings'] ?? []))->map(fn($w) => is_array($w) ? (string) ($w['message'] ?? json_encode($w, JSON_UNESCAPED_UNICODE)) : (string) $w)->values()->all(),
+        ];
+    }
+
+    // a list that may come bare or wrapped in data / posts / ...
+    private function listOf(ResponseInterface $res): array
+    {
+        if ($res->getStatusCode() === 403) {
+            throw new ConnectNoAccess('permission refused');
+        }
+        $j = $this->decode($res);
+        foreach (['data', 'posts', 'bodies', 'recipients'] as $k) {
+            if (isset($j[$k]) && is_array($j[$k])) {
+                return $j[$k];
+            }
+        }
+
+        return array_values(array_filter($j, 'is_array'));
+    }
+
+    private function write(string $memberId, string $path, string $key, array $data, string $method = 'POST'): array
     {
         $token = $this->gateway->mintToken($memberId, 'local_bodies:write')['token'];
-        $res = $this->gateway->write($path, $token, $key, json_encode($data, JSON_UNESCAPED_UNICODE));
+        $res = $this->gateway->write($path, $token, $key, json_encode($data, JSON_UNESCAPED_UNICODE), null, null, $method);
         $status = $res->getStatusCode();
         $j = json_decode((string) $res->getBody(), true);
         $j = is_array($j) ? $j : [];
@@ -167,13 +297,14 @@ class ConnectLocalBodies extends ConnectReader
         }
         if (in_array($status, [403, 404, 409, 422, 429, 502, 503], true)) {
             $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
-            $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.]{1,40}$/', $f)));
-            throw new ConnectRefused($status, $error, $fields, null);
+            $raw = isset($j['fields']) ? (array) $j['fields'] : array_keys((array) ($j['errors'] ?? []));
+            $fields = array_values(array_filter($raw, fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.*-]{1,60}$/', $f)));
+            throw new ConnectRefused($status, $error, array_slice($fields, 0, 20), null);
         }
         throw new RuntimeException('FPM Connect answered ' . $status);
     }
 
-    private function member(array $m): array
+    private function memberRow(array $m): array
     {
         $out = ['member_row_id' => (int) ($m['member_row_id'] ?? 0),
             'post_id' => isset($m['post_id']) ? (int) $m['post_id'] : null, 'form_post_id' => isset($m['form_post_id']) ? (int) $m['form_post_id'] : null];

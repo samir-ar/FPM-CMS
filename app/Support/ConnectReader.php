@@ -55,6 +55,20 @@ abstract class ConnectReader
         throw new ConnectNoAccess('pass refused');
     }
 
+    // the same, as a signed POST that changes nothing (preview)
+    protected function callPost(string $memberId, string $path, string $body, bool $stream = false): ResponseInterface
+    {
+        $res = null;
+        foreach ([false, true] as $fresh) {
+            $res = $this->gateway->mobilePost($path, $this->pass($memberId, $fresh), $body, $stream);
+            if ($res->getStatusCode() !== 401) {
+                return $res;
+            }
+        }
+        Cache::forget($this->cacheKey($memberId));
+        throw new ConnectNoAccess('pass refused');
+    }
+
     private function pass(string $memberId, bool $fresh): string
     {
         $key = $this->cacheKey($memberId);

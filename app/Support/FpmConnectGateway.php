@@ -155,7 +155,7 @@ class FpmConnectGateway
      * A write to a mobile endpoint (referrals): the single-use WRITE pass AND our signature, with the action's
      * Idempotency-Key. JSON body, or multipart ("data" + "file") when there is a file. Returns the raw response.
      */
-    public function write(string $path, string $token, string $idempotencyKey, string $body, ?string $filePath = null, ?string $fileName = null): \Psr\Http\Message\ResponseInterface
+    public function write(string $path, string $token, string $idempotencyKey, string $body, ?string $filePath = null, ?string $fileName = null, string $method = 'POST'): \Psr\Http\Message\ResponseInterface
     {
         if (!$this->configured() || !$this->addressAllowed()) {
             throw new RuntimeException('FPM Connect gateway is not configured for this address');
@@ -165,15 +165,35 @@ class FpmConnectGateway
         }
         $headers = ['Authorization' => 'Bearer ' . $token, 'Idempotency-Key' => $idempotencyKey, 'Accept' => 'application/json'];
         if ($filePath === null) {
-            $headers += ['Content-Type' => 'application/json'] + $this->sign('POST', $path, '', $body);
+            $headers += ['Content-Type' => 'application/json'] + $this->sign($method, $path, '', $body);
             $options = ['body' => $body, 'timeout' => 60];   // an e-mail is sent inside the request
         } else {
             $bytes = (string) file_get_contents($filePath);
-            $headers += $this->sign('POST', $path, '', '', null, null, self::multipartHash($body, $bytes));
+            $headers += $this->sign($method, $path, '', '', null, null, self::multipartHash($body, $bytes));
             $options = ['multipart' => [['name' => 'data', 'contents' => $body], ['name' => 'file', 'contents' => $bytes, 'filename' => $fileName ?: 'file']], 'timeout' => 60];
         }
         try {
-            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers] + $options);
+            return $this->http->request($method, $this->baseUrl . $path, ['headers' => $headers] + $options);
+        } catch (GuzzleException $e) {
+            throw new RuntimeException('FPM Connect is not reachable');
+        }
+    }
+
+    /**
+     * A read-pass POST that changes nothing (the circular PDF/Word PREVIEW with unsaved options): the member's read pass AND our
+     * signature, JSON body. Returns the raw response (streamed when asked).
+     */
+    public function mobilePost(string $path, string $token, string $body, bool $stream = false): \Psr\Http\Message\ResponseInterface
+    {
+        if (!$this->configured() || !$this->addressAllowed()) {
+            throw new RuntimeException('FPM Connect gateway is not configured for this address');
+        }
+        if (strpos($path, '/api/v1/mobile/') !== 0 || strpos($path, '..') !== false) {
+            throw new RuntimeException('not a mobile path');
+        }
+        $headers = ['Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json', 'Content-Type' => 'application/json'] + $this->sign('POST', $path, '', $body);
+        try {
+            return $this->http->request('POST', $this->baseUrl . $path, ['headers' => $headers, 'body' => $body, 'stream' => $stream, 'timeout' => 60]);
         } catch (GuzzleException $e) {
             throw new RuntimeException('FPM Connect is not reachable');
         }
