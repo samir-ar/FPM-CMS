@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-12 FPM Connect: Local bodies complete as the web: create (POST committees/{c}/bodies), edit (PUT, pending version, base_pending_version_id), form helpers (posts, free bodies, member lookup), circular options on publish, circular preset + recipients, circular PDF/Word stream and unsaved-options preview (signed POST with the read pass). Gateway `write()` takes a method (PUT). Staging patched (backup /root/local_bodies2_before_20261212.tar.gz); reads tested on staging + emulator; NO write sent to the live host. 92 Connect tests pass.
+
 - 2026-12-11 FPM Connect: Local bodies (هيئات محلية) reads + approval decisions + publish (ConnectLocalBodies, ConnectLocalBodiesController; routes connect-local-bodies, -list, -body, -history; sealed writes -decision, -publish; flags local_bodies {view, all, my, write} in ConnectStaffAccess/ConnectStaffSync). Pass-through only; FPM Connect decides stage and buttons. 5 tests. NOT on staging yet; waits for FPM Connect's local-bodies API. Create/edit, circular options, PDF/Word: contract received, not built.
 
 - 2026-12-11 FPM Connect: Tawasoul case reports (ConnectCaseReports + ConnectCaseReportsController, routes connect-case-reports, -detail, -outcome (sealed write), flags case_reports {view, quick_outcome, filter_committee} in ConnectStaffAccess/ConnectStaffSync). Pass-through only: nothing stored, FPM Connect decides scope and who may close a case. 6 tests (83 Connect tests pass). NOT on staging yet; waits for FPM Connect's case-reports API.
