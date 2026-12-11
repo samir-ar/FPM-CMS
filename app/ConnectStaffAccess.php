@@ -19,10 +19,18 @@ class ConnectStaffAccess extends Model
         return $id === '' ? null : static::where('member_id', $id)->first();
     }
 
-    // What the app may show. Everything false when there is no row (fail closed).
+    /** True when an admin switched the whole Workspace off for this member (FPM Connect Access page). */
+    public static function workspaceBlocked($memberId): bool
+    {
+        $id = MemberId::normalize($memberId);
+
+        return $id !== '' && \Illuminate\Support\Facades\DB::table('connect_workspace_blocks')->where('member_id', $id)->exists();
+    }
+
+    // What the app may show. Everything false when there is no row (fail closed) or when the admin switched the Workspace off.
     public static function visibleFor($memberId): array
     {
-        $row = static::forMember($memberId);
+        $row = static::workspaceBlocked($memberId) ? null : static::forMember($memberId);
         $p = $row ? (array) $row->perms : [];
         $flag = fn($area, $k) => (bool) ($p[$area][$k] ?? false);
 

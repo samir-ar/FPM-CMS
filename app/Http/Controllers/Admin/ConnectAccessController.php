@@ -24,7 +24,8 @@ class ConnectAccessController extends Controller
         $access = ConnectStaffAccess::orderBy('member_id')->get();
         // names come from the party member list (fpm_users keeps the id as a number, so the clean id matches)
         $names = DB::table('fpm_users')->whereIn('MemberId', $access->pluck('member_id')->all())->pluck('UserFullName', 'MemberId');
-        $rows = $access->map(function ($a) use ($names) {
+        $blocked = DB::table('connect_workspace_blocks')->pluck('member_id')->flip();
+        $rows = $access->map(function ($a) use ($names, $blocked) {
             $p = (array) $a->perms;
             $on = fn($area, array $keys) => (bool) collect($keys)->first(fn($k) => !empty($p[$area][$k]));
 
@@ -32,6 +33,7 @@ class ConnectAccessController extends Controller
                 'member_id' => $a->member_id,
                 'name' => $names[$a->member_id] ?? $names[(int) $a->member_id] ?? '',
                 'roles' => implode(', ', (array) $a->roles),
+                'blocked' => isset($blocked[$a->member_id]),
                 'minutes' => $on('minutes', ['show', 'view']),
                 'referrals' => $on('referrals', ['show', 'view', 'my']),
             ];
@@ -43,6 +45,26 @@ class ConnectAccessController extends Controller
             'rows' => $rows,
             'runs' => DB::table('connect_staff_sync_runs')->orderByDesc('id')->limit(10)->get(),
         ]);
+    }
+
+    // Switch the whole Workspace off / on for one member. Only for members who are in our access list.
+    public function workspace(Request $request)
+    {
+        $data = $request->validate(['member_id' => ['required', 'regex:/^[0-9]{1,32}$/'], 'enabled' => 'required|in:0,1']);
+        $id = $data['member_id'];
+        if (!ConnectStaffAccess::where('member_id', $id)->exists() && !DB::table('connect_workspace_blocks')->where('member_id', $id)->exists()) {
+            return redirect()->route('admin.connect-access.index')->with('error', 'That member is not in the list.');
+        }
+        if ((string) $data['enabled'] === '1') {
+            DB::table('connect_workspace_blocks')->where('member_id', $id)->delete();
+        } else {
+            DB::table('connect_workspace_blocks')->updateOrInsert(['member_id' => $id], ['blocked_by' => optional($request->user())->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        Log::info('connect_workspace_switch', ['member_id' => $id, 'enabled' => (string) $data['enabled'] === '1', 'admin_id' => optional($request->user())->id, 'ip' => $request->ip()]);
+
+        return redirect()->route('admin.connect-access.index')->with('message', (string) $data['enabled'] === '1'
+            ? "Workspace is ON again for member $id. They see it when they reopen the app (if FPM Connect allows)."
+            : "Workspace is OFF for member $id. They stop seeing it when they reopen the app.");
     }
 
     public function refresh(Request $request)

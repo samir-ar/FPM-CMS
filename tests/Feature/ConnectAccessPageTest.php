@@ -75,4 +75,34 @@ class ConnectAccessPageTest extends CouncilTestCase
             DB::table('connect_staff_access')->where('member_id', '987650001')->delete();
         }
     }
+
+    public function test_the_workspace_switch_hides_everything_and_survives_a_refresh(): void
+    {
+        DB::table('connect_staff_access')->where('member_id', '777000555')->delete();
+        DB::table('connect_workspace_blocks')->delete();
+        \App\ConnectStaffAccess::create(['member_id' => '777000555', 'fpm_user_id' => 5, 'roles' => [], 'perms' => ['minutes' => ['show' => true], 'offices' => ['all' => true]]]);
+        $admin = $this->adminUser();
+
+        $this->assertTrue(\App\ConnectStaffAccess::visibleFor('777000555')['minutes']['view']);
+
+        $this->actingAs($admin, 'admin')->post(route('admin.connect-access.workspace', [], false), ['member_id' => '777000555', 'enabled' => 0])
+            ->assertRedirect(route('admin.connect-access.index', [], false));
+        $v = \App\ConnectStaffAccess::visibleFor('777000555');
+        $this->assertFalse($v['minutes']['view']);
+        $this->assertFalse($v['offices']['view']);
+        $html = $this->actingAs($admin, 'admin')->get(route('admin.connect-access.index', [], false))->getContent();
+        $this->assertStringContainsString('Turn on', $html);
+
+        // the access row itself is untouched, so a refresh from FPM Connect cannot undo the switch
+        $this->assertSame(1, DB::table('connect_staff_access')->where('member_id', '777000555')->count());
+
+        $this->actingAs($admin, 'admin')->post(route('admin.connect-access.workspace', [], false), ['member_id' => '777000555', 'enabled' => 1]);
+        $this->assertTrue(\App\ConnectStaffAccess::visibleFor('777000555')['minutes']['view']);
+
+        $this->actingAs($admin, 'admin')->post(route('admin.connect-access.workspace', [], false), ['member_id' => '999999999', 'enabled' => 0])
+            ->assertSessionHas('error');
+        $this->assertSame(0, DB::table('connect_workspace_blocks')->count());
+
+        DB::table('connect_staff_access')->where('member_id', '777000555')->delete();
+    }
 }

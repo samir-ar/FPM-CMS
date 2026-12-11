@@ -55,9 +55,9 @@
     <div class="box box-default">
         <div class="box-header with-border"><h3 class="box-title">Members who have access ({{ $members }})</h3></div>
         <div class="box-body">
-            <p class="text-muted">Their roles come from FPM Connect. "Minutes" and "Referrals" show what the app lets them open.</p>
+            <p class="text-muted">Their roles come from FPM Connect. "Minutes" and "Referrals" show what the app lets them open. The <strong>Workspace</strong> switch hides the whole FPM Workspace in the app for that member, even if FPM Connect allows them.</p>
             <table id="connect-access-table" class="table table-bordered table-striped">
-                <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th></tr></thead>
+                <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th><th>Workspace in the app</th></tr></thead>
                 <tbody>
                 @foreach ($rows as $row)
                     <tr>
@@ -66,6 +66,20 @@
                         <td>{{ $row['roles'] }}</td>
                         <td>@if ($row['minutes'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
                         <td>@if ($row['referrals'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
+                        <td>
+                            <form method="post" action="{{ route('admin.connect-access.workspace') }}" class="form-inline" onsubmit="return confirm('{{ $row['blocked'] ? 'Switch the Workspace ON again for this member?' : 'Switch the Workspace OFF for this member?' }}');">
+                                @csrf
+                                <input type="hidden" name="member_id" value="{{ $row['member_id'] }}">
+                                <input type="hidden" name="enabled" value="{{ $row['blocked'] ? 1 : 0 }}">
+                                @if ($row['blocked'])
+                                    <span class="label label-danger">OFF</span>
+                                    <button type="submit" class="btn btn-xs btn-success">Turn on</button>
+                                @else
+                                    <span class="label label-success">ON</span>
+                                    <button type="submit" class="btn btn-xs btn-danger">Turn off</button>
+                                @endif
+                            </form>
+                        </td>
                     </tr>
                 @endforeach
                 </tbody>
