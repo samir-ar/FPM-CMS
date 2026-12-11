@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-11 FPM Connect: Local bodies (هيئات محلية) reads + approval decisions + publish (ConnectLocalBodies, ConnectLocalBodiesController; routes connect-local-bodies, -list, -body, -history; sealed writes -decision, -publish; flags local_bodies {view, all, my, write} in ConnectStaffAccess/ConnectStaffSync). Pass-through only; FPM Connect decides stage and buttons. 5 tests. NOT on staging yet; waits for FPM Connect's local-bodies API. Create/edit, circular options, PDF/Word: contract received, not built.
+
 - 2026-12-11 FPM Connect: Tawasoul case reports (ConnectCaseReports + ConnectCaseReportsController, routes connect-case-reports, -detail, -outcome (sealed write), flags case_reports {view, quick_outcome, filter_committee} in ConnectStaffAccess/ConnectStaffSync). Pass-through only: nothing stored, FPM Connect decides scope and who may close a case. 6 tests (83 Connect tests pass). NOT on staging yet; waits for FPM Connect's case-reports API.
 
 - 2026-12-11 FPM Connect: Offices (مكاتب) read-only (ConnectOffices, ConnectOfficesController, routes connect-offices*, flags in ConnectStaffAccess/ConnectStaffSync), tested end to end on STAFF STAGING with FPM Connect 70d5013 (staff, own-committee, no-access accounts) and on the emulator. FIX: the gateway class was built by Laravel with a Guzzle client that throws on 401/403, so an expired saved pass or a refusal showed as "FPM Connect is not reachable"; AppServiceProvider now binds it by hand (test ConnectGatewayBindingTest). Staging only; production gets both with the rest of the batch.
