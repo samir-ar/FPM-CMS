@@ -57,6 +57,12 @@ class ConnectStaffAccess extends Model
                 'all' => $flag('offices', 'all'),
                 'my' => $flag('offices', 'my'),
             ],
+            // Tawasoul case reports. 'view' = the tile; 'quick_outcome' = may close a case (TawasoulAdmin); 'filter_committee' = committee filter
+            'case_reports' => [
+                'view' => $flag('case_reports', 'view'),
+                'quick_outcome' => $flag('case_reports', 'quick_outcome'),
+                'filter_committee' => $flag('case_reports', 'filter_committee'),
+            ],
         ];
     }
 }
