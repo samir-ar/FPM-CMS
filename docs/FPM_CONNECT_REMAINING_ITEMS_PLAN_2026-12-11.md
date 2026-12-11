@@ -47,3 +47,19 @@ Source: read-only inventory from the fpm-connect session (counts from ITS local 
 - 2026-12-11 (night) item 6 TAWASOUL: on STAGING CMS and tested on the emulator READ-ONLY with live data (staff account: tile, list 1499 with status counts, committee filter, 'تمت' filter, detail with full description). Quick outcome NOT tested end to end (writes hit the live FPM Connect; owner must choose a record). Staging CMS points at the LIVE FPM Connect.
 
 - 2026-12-11 item 3 LOCAL BODIES: contract v1 (read + decisions + publish) from fpm-connect, design only. OWNER: 'do it as web' = everything incl. create/edit, circular options, PDF/Word; notes have no web screen so no action. Built so far: CMS 0e90b23 (reads, decision, publish) + app screens (reads, buttons, history). Contract for create/edit/circular/PDF received (limits 600 members, 512 KB body): NOT built; waits for the owner's go on the photo question and fpm-connect build. Nothing on staging yet (fpm-connect API not live).
+
+## STATUS 2026-12-12 (end of day)
+| # | Item | State |
+|---|------|-------|
+| 1 | District bodies + central committees (read) | built, on STAGING |
+| 2 | (see earlier rows) | as before |
+| 3 | LOCAL BODIES, complete as the web (read, approve/reject per stage, publish + circular options, create, edit, circular PDF/Word + preview) | built (CMS + app), on STAGING; fpm-connect API LIVE on production; emulator READ-ONLY tested; NO write tested (live host); photo upload NOT built |
+| 4 | Offices (read) | done on staging |
+| 5 | Personal-info form | not started (last / web-only) |
+| 6 | Tawasoul (list, detail, quick outcome TawasoulAdmin) | on staging, read tested; quick outcome fake-tested only |
+| - | Extra: FPM Connect Access page on STAGING + per-member Workspace ON/OFF + Turn all OFF/ON; app re-checks access every 30 s; menu entry when ANY area is open | done on staging |
+| - | Member editing | blocked on TWH token renewal |
+
+OPEN ASKS FOR THE OWNER (one at a time): (1) name ONE body + action to test the live writes (decision/publish/create/edit) and the Tawasoul quick outcome; (2) CMS App Versions 230040149 + smoke test; (3) delete production /tmp files; (4) optional committees route check on production; (5) mobile gateway IP allow-list; (6) browser checks security items #12-14; (7) tablet sound check of the news video.
+
+ONE PRODUCTION PUSH (only when the owner says, after all items): CMS files (committees, offices, Tawasoul, local bodies, gateway fix in AppServiceProvider, Access page + switch) + migration 2026_12_12_100000_create_connect_workspace_blocks_table (the 2026_12_10 page migration is already on production) + routes/web.php + then the app build (no store build until "build"). Also run connect:sync-staff afterwards.
