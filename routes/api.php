@@ -156,6 +156,11 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-offices-bodies', 'ConnectOfficesController@bodies')->middleware('member-throttle:60');
             Route::post('connect-offices-body', 'ConnectOfficesController@body')->middleware('member-throttle:60');
             Route::post('connect-offices-history', 'ConnectOfficesController@history')->middleware('member-throttle:60');
+            // Local bodies (هيئات محلية): reads (2026-12-11); the decisions and publish are writes below
+            Route::post('connect-local-bodies', 'ConnectLocalBodiesController@index')->middleware('member-throttle:60');
+            Route::post('connect-local-bodies-list', 'ConnectLocalBodiesController@bodies')->middleware('member-throttle:60');
+            Route::post('connect-local-bodies-body', 'ConnectLocalBodiesController@body')->middleware('member-throttle:60');
+            Route::post('connect-local-bodies-history', 'ConnectLocalBodiesController@history')->middleware('member-throttle:60');
             // Tawasoul case reports (list, detail; the quick outcome is a write and sits with the other writes below)
             Route::post('connect-case-reports', 'ConnectCaseReportsController@index')->middleware('member-throttle:60');
             Route::post('connect-case-reports-detail', 'ConnectCaseReportsController@detail')->middleware('member-throttle:60');
@@ -163,6 +168,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            Route::post('connect-local-bodies-decision', 'ConnectLocalBodiesController@decision')->middleware('member-throttle:10');
+            Route::post('connect-local-bodies-publish', 'ConnectLocalBodiesController@publish')->middleware('member-throttle:10');
             Route::post('connect-case-reports-outcome', 'ConnectCaseReportsController@outcome')->middleware('member-throttle:10');
             Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('member-throttle:10');
             Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('member-throttle:10');

@@ -57,6 +57,14 @@ class ConnectStaffAccess extends Model
                 'all' => $flag('offices', 'all'),
                 'my' => $flag('offices', 'my'),
             ],
+            // Local bodies (هيئات محلية): 'view' = the tile; 'write' = may approve/reject at a stage or publish (the buttons per record come from FPM Connect)
+            'local_bodies' => [
+                'view' => $flag('local_bodies', 'all') || $flag('local_bodies', 'my'),
+                'all' => $flag('local_bodies', 'all'),
+                'my' => $flag('local_bodies', 'my'),
+                'write' => $flag('local_bodies', 'approve_coordinator') || $flag('local_bodies', 'approve_parent') || $flag('local_bodies', 'approve_follower')
+                    || $flag('local_bodies', 'approve_secretariat') || $flag('local_bodies', 'publish'),
+            ],
             // Tawasoul case reports. 'view' = the tile; 'quick_outcome' = may close a case (TawasoulAdmin); 'filter_committee' = committee filter
             'case_reports' => [
                 'view' => $flag('case_reports', 'view'),
