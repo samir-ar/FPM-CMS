@@ -151,6 +151,16 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-committees-detail', 'ConnectCommitteesController@detail')->middleware('member-throttle:60');
             Route::post('connect-committees-my', 'ConnectCommitteesController@mine')->middleware('member-throttle:60');
             Route::post('connect-committees-history', 'ConnectCommitteesController@history')->middleware('member-throttle:60');
+            Route::post('connect-committees-pending', 'ConnectCommitteesController@pending')->middleware('member-throttle:60');
+            Route::post('connect-committees-my-history', 'ConnectCommitteesController@myHistory')->middleware('member-throttle:60');
+            Route::post('connect-committees-drafts', 'ConnectCommitteesController@drafts')->middleware('member-throttle:60');
+            Route::post('connect-committees-rating-requests', 'ConnectCommitteesController@ratingRequests')->middleware('member-throttle:60');
+            Route::post('connect-committees-posts', 'ConnectCommitteesController@posts')->middleware('member-throttle:60');
+            Route::post('connect-committees-create-posts', 'ConnectCommitteesController@createPosts')->middleware('member-throttle:60');
+            Route::post('connect-committees-member', 'ConnectCommitteesController@member')->middleware('member-throttle:120');
+            Route::post('connect-committees-circular-preset', 'ConnectCommitteesController@circularPreset')->middleware('member-throttle:60');
+            Route::post('connect-committees-circular-recipients', 'ConnectCommitteesController@circularRecipients')->middleware('member-throttle:60');
+            Route::post('connect-committees-circular-file', 'ConnectCommitteesController@circularFile')->middleware('member-throttle:20');
             // Offices (sectors + mini-committees), read only (2026-12-11)
             Route::post('connect-offices', 'ConnectOfficesController@index')->middleware('member-throttle:60');
             Route::post('connect-offices-bodies', 'ConnectOfficesController@bodies')->middleware('member-throttle:60');
@@ -174,6 +184,14 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            Route::post('connect-committees-decision', 'ConnectCommitteesController@decision')->middleware('member-throttle:10');
+            Route::post('connect-committees-edit', 'ConnectCommitteesController@edit')->middleware('member-throttle:10');
+            Route::post('connect-committees-edit-my', 'ConnectCommitteesController@editMy')->middleware('member-throttle:10');
+            Route::post('connect-committees-draft-decision', 'ConnectCommitteesController@draftDecision')->middleware('member-throttle:10');
+            Route::post('connect-committees-create', 'ConnectCommitteesController@create')->middleware('member-throttle:10');
+            Route::post('connect-committees-publish', 'ConnectCommitteesController@publish')->middleware('member-throttle:10');
+            Route::post('connect-committees-rating-send', 'ConnectCommitteesController@ratingSend')->middleware('member-throttle:10');
+            Route::post('connect-committees-rate', 'ConnectCommitteesController@rate')->middleware('member-throttle:10');
             Route::post('connect-local-bodies-decision', 'ConnectLocalBodiesController@decision')->middleware('member-throttle:10');
             Route::post('connect-local-bodies-create', 'ConnectLocalBodiesController@create')->middleware('member-throttle:10');
             Route::post('connect-local-bodies-edit', 'ConnectLocalBodiesController@edit')->middleware('member-throttle:10');

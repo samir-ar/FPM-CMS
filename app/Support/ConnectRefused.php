@@ -8,7 +8,7 @@ use RuntimeException;
 // tell the member what to do. Never carries addresses or keys. $note is FPM Connect's own Arabic refusal, shown as is.
 class ConnectRefused extends RuntimeException
 {
-    public function __construct(public int $status, public string $error, public array $fields = [], public ?string $note = null)
+    public function __construct(public int $status, public string $error, public array $fields = [], public ?string $note = null, public array $extra = [])
     {
         parent::__construct('FPM Connect refused: ' . $error);
     }

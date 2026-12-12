@@ -58,6 +58,20 @@ class ConnectStaffAccess extends Model
                 'judicial' => $flag('committees', 'judicial'),
                 'central' => $flag('committees', 'central'),
                 'my' => $flag('committees', 'my'),
+                // writes (2026-12-12): the button may show; FPM Connect checks every call again
+                'decide' => $flag('committees', 'approve_follower') || $flag('committees', 'approve_secretariat'),
+                'edit' => $flag('committees', 'edit'),
+                'edit_my' => $flag('committees', 'edit_my'),
+                'review_drafts' => $flag('committees', 'review_drafts'),
+                'create' => $flag('committees', 'create'),
+                'publish' => $flag('committees', 'publish'),
+                'send_to_rating' => $flag('committees', 'send_to_rating'),
+                'rate' => $flag('committees', 'rate'),
+                'change_active' => $flag('committees', 'change_active'),
+                'form' => $flag('committees', 'edit') || $flag('committees', 'edit_my') || $flag('committees', 'create'),
+                'write' => $flag('committees', 'approve_follower') || $flag('committees', 'approve_secretariat') || $flag('committees', 'edit')
+                    || $flag('committees', 'edit_my') || $flag('committees', 'review_drafts') || $flag('committees', 'create') || $flag('committees', 'publish')
+                    || $flag('committees', 'send_to_rating') || $flag('committees', 'rate'),
             ],
             // Offices (sectors + mini-committees), read only. 'view' = the tile; 'all' = staff (every committee with offices); 'my' = own committee
             'offices' => [
