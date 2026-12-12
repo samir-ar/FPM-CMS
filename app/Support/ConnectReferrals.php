@@ -141,7 +141,7 @@ class ConnectReferrals extends ConnectReader
      * Create ($id null), edit, or add a file. Like act(): a new single-use write pass each time, no retry by us.
      * @param string $what 'create', 'edit' or 'attachments'
      */
-    public function save(string $memberId, string $what, ?int $id, string $idempotencyKey, array $data, ?string $filePath = null, ?string $fileName = null): array
+    public function save(string $memberId, string $what, ?int $id, string $idempotencyKey, array $data, $filePath = null, ?string $fileName = null): array
     {
         $token = $this->gateway->mintToken($memberId, 'referrals:write')['token'];
         $path = '/api/v1/mobile/referrals' . ($what === 'create' ? '' : '/' . $id . '/' . ($what === 'edit' ? 'edit' : 'attachments'));
@@ -166,6 +166,12 @@ class ConnectReferrals extends ConnectReader
         return [
             'file_kb' => (int) ($l['file_kb'] ?? 0) ?: 20480,
             'file_types' => array_values(array_map('strval', (array) ($l['file_types'] ?? []))),
+            // several files at once (Round 3 part 3): only true when FPM Connect has the switch on; while off the app sends one file
+            'multi_file' => (bool) ($l['multi_file'] ?? false),
+            'files_per_request' => max(1, (int) ($l['files_per_request'] ?? 1)),
+            'files_total_kb' => (int) ($l['files_total_kb'] ?? 0) ?: 40960,
+            'max_attachments' => (int) ($l['max_attachments'] ?? 0) ?: 20,
+            'add_window_minutes' => (int) ($l['add_window_minutes'] ?? 0),
         ];
     }
 

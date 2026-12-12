@@ -120,6 +120,12 @@ class FpmConnectGateway
         return hash('sha256', "multipart\n" . hash('sha256', $data) . "\n" . hash('sha256', $fileBytes));
     }
 
+    /** Several files (files[]): the same line, one hash per file in the order the parts are sent (Round 3 part 3). */
+    public static function multipartHashMany(string $data, array $fileBytes): string
+    {
+        return hash('sha256', "multipart\n" . hash('sha256', $data) . implode('', array_map(fn($b) => "\n" . hash('sha256', (string) $b), array_values($fileBytes))));
+    }
+
     /**
      * Create one Meeting Minutes: the member's single-use WRITE pass AND our signature, with the submission's Idempotency-Key.
      * JSON body without a file, multipart ("data" + "file") with one. Returns the raw response.
@@ -155,7 +161,8 @@ class FpmConnectGateway
      * A write to a mobile endpoint (referrals): the single-use WRITE pass AND our signature, with the action's
      * Idempotency-Key. JSON body, or multipart ("data" + "file") when there is a file. Returns the raw response.
      */
-    public function write(string $path, string $token, string $idempotencyKey, string $body, ?string $filePath = null, ?string $fileName = null, string $method = 'POST'): \Psr\Http\Message\ResponseInterface
+    /** @param string|array|null $filePath one file path, or a list of ['path' => ..., 'name' => ...] sent as files[] */
+    public function write(string $path, string $token, string $idempotencyKey, string $body, $filePath = null, ?string $fileName = null, string $method = 'POST'): \Psr\Http\Message\ResponseInterface
     {
         if (!$this->configured() || !$this->addressAllowed()) {
             throw new RuntimeException('FPM Connect gateway is not configured for this address');
@@ -167,6 +174,14 @@ class FpmConnectGateway
         if ($filePath === null) {
             $headers += ['Content-Type' => 'application/json'] + $this->sign($method, $path, '', $body);
             $options = ['body' => $body, 'timeout' => 60];   // an e-mail is sent inside the request
+        } elseif (is_array($filePath)) {
+            $bytes = array_map(fn($f) => (string) file_get_contents($f['path']), array_values($filePath));
+            $headers += $this->sign($method, $path, '', '', null, null, self::multipartHashMany($body, $bytes));
+            $parts = [['name' => 'data', 'contents' => $body]];
+            foreach (array_values($filePath) as $i => $f) {
+                $parts[] = ['name' => 'files[]', 'contents' => $bytes[$i], 'filename' => $f['name'] ?: 'file'];
+            }
+            $options = ['multipart' => $parts, 'timeout' => 120];
         } else {
             $bytes = (string) file_get_contents($filePath);
             $headers += $this->sign($method, $path, '', '', null, null, self::multipartHash($body, $bytes));

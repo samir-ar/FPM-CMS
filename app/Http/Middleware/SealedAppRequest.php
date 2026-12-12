@@ -24,15 +24,38 @@ class SealedAppRequest
 
         $files = $request->allFiles();
         $file = $files['file'] ?? null;
-        if (array_diff(array_keys($files), ['file'])) {
+        $many = $files['files'] ?? null;
+        if (array_diff(array_keys($files), ['file', 'files']) || ($file !== null && $many !== null)) {
             return $this->refuse();
         }
-        if ($file === null) {
+        if ($many !== null) {
+            // several files (referrals, Round 3 part 3): a plain list, each covered by its sha256 + name in "file_list", in the same order
+            $list = $data['file_list'] ?? null;
+            if (!is_array($many) || array_keys($many) !== range(0, count($many) - 1) || !is_array($list) || array_keys($list) !== range(0, count($list) - 1) || count($list) !== count($many)) {
+                return $this->refuse();
+            }
+            $bad = [];
+            foreach ($many as $i => $f) {
+                if (!$f instanceof UploadedFile || !is_string($list[$i]['sha256'] ?? null) || !is_string($list[$i]['name'] ?? null)) {
+                    return $this->refuse();
+                }
+                if (!$f->isValid()) {
+                    $bad[] = 'files.' . $i;
+                } elseif (!hash_equals((string) hash_file('sha256', $f->getRealPath()), $list[$i]['sha256'])) {
+                    return $this->refuse();
+                }
+            }
+            if ($bad) {
+                return response()->json(['error' => 'invalid_input', 'fields' => $bad], 422);
+            }
+            unset($data['file_sha256'], $data['file_name']);
+        } elseif ($file === null) {
             if (isset($data['file_sha256'])) {
                 return $this->refuse();
             }
-            unset($data['file_name']);
+            unset($data['file_name'], $data['file_list']);
         } else {
+            unset($data['file_list']);
             if (!$file instanceof UploadedFile) {
                 return $this->refuse();
             }

@@ -146,18 +146,52 @@ class ConnectReferralsController extends ConnectController
 
     public function attach(Request $request, ConnectReferrals $referrals)
     {
-        $v = Validator::make($request->all() + ['file' => $request->file('file')], [
+        $rules = [
             'id' => 'required|integer|min:1',
             'idempotency_key' => self::UUID_V4,
-            'file' => 'required|' . self::FILE_RULE,
-        ]);
+            'file' => 'nullable|required_without:files|' . self::FILE_RULE,
+            'files' => 'nullable|required_without:file|array|min:1|max:5',
+            'files.*' => self::FILE_RULE,
+        ];
+        $v = Validator::make($request->all() + ['file' => $request->file('file'), 'files' => $request->file('files')], $rules);
 
         return $this->guarded($request, $v, function ($memberId) use ($request, $referrals) {
-            $file = $request->file('file');
+            if ($tooBig = $this->filesTooLarge($request)) {
+                return $tooBig;
+            }
+            [$path, $name] = $this->uploads($request);
 
-            return response()->json($referrals->save($memberId, 'attachments', (int) $request->input('id'), strtolower($request->input('idempotency_key')), [],
-                $file->getRealPath(), $this->cleanFileName($file, $this->sentName($request, $file))), 201);
+            return response()->json($referrals->save($memberId, 'attachments', (int) $request->input('id'), strtolower($request->input('idempotency_key')), [], $path, $name), 201);
         }, 'create', 'referrals');
+    }
+
+    // up to 40 MB together (FPM Connect checks again); one file keeps the old single-file path
+    private function filesTooLarge(Request $request)
+    {
+        $total = 0;
+        foreach ((array) $request->file('files') as $f) {
+            $total += $f->getSize();
+        }
+
+        return $total > 40 * 1024 * 1024 ? response()->json(['error' => 'files_too_large', 'fields' => []], 413) : null;
+    }
+
+    // [path or list, name]: one file as before, or a list of ['path','name'] for files[] (names are the signed ones)
+    private function uploads(Request $request): array
+    {
+        $many = $request->file('files');
+        if (is_array($many)) {
+            $names = (array) $request->input('file_list', []);
+            $list = [];
+            foreach (array_values($many) as $i => $f) {
+                $list[] = ['path' => $f->getRealPath(), 'name' => $this->cleanFileName($f, (string) ($names[$i]['name'] ?? $f->getClientOriginalName()))];
+            }
+
+            return [$list, null];
+        }
+        $file = $request->file('file');
+
+        return $file ? [$file->getRealPath(), $this->cleanFileName($file, $this->sentName($request, $file))] : [null, null];
     }
 
     private function saveReferral(Request $request, ConnectReferrals $referrals, string $what)
@@ -168,7 +202,7 @@ class ConnectReferralsController extends ConnectController
         if ($what === 'edit') {
             unset($data['referral_type_id'], $data['transfer_to']);
         }
-        $v = Validator::make($data + ['id' => $request->input('id'), 'idempotency_key' => $request->input('idempotency_key'), 'file' => $request->file('file')], [
+        $v = Validator::make($data + ['id' => $request->input('id'), 'idempotency_key' => $request->input('idempotency_key'), 'file' => $request->file('file'), 'files' => $request->file('files')], [
             'id' => $what === 'edit' ? 'required|integer|min:1' : 'nullable',
             'idempotency_key' => self::UUID_V4,
             'referral_type_id' => $what === 'create' ? 'required|integer|min:1' : 'nullable',
@@ -184,7 +218,9 @@ class ConnectReferralsController extends ConnectController
             'event_location' => 'nullable|string|max:255',
             'contact_phone' => ['nullable', 'regex:/^[0-9+ ]{6,15}$/'],
             'event_datetime' => 'nullable|date_format:Y-m-d H:i',
-            'file' => $what === 'create' ? 'nullable|' . self::FILE_RULE : 'prohibited',
+            'file' => $what === 'create' ? 'nullable|prohibits:files|' . self::FILE_RULE : 'prohibited',
+            'files' => $what === 'create' ? 'nullable|array|min:1|max:5' : 'prohibited',
+            'files.*' => self::FILE_RULE,
         ]);
 
         return $this->guarded($request, $v, function ($memberId) use ($request, $referrals, $what, $data) {
@@ -198,10 +234,13 @@ class ConnectReferralsController extends ConnectController
                     $data[$k] = filter_var($data[$k], FILTER_VALIDATE_BOOLEAN);
                 }
             }
-            $file = $request->file('file');
+            if ($tooBig = $this->filesTooLarge($request)) {
+                return $tooBig;
+            }
+            [$path, $name] = $this->uploads($request);
 
             return response()->json($referrals->save($memberId, $what, $what === 'edit' ? (int) $request->input('id') : null,
-                strtolower($request->input('idempotency_key')), $data, $file?->getRealPath(), $file ? $this->cleanFileName($file, $this->sentName($request, $file)) : null), 201);
+                strtolower($request->input('idempotency_key')), $data, $path, $name), 201);
         }, 'create', 'referrals');
     }
 

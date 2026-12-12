@@ -168,4 +168,82 @@ class ConnectSealedWritesTest extends CouncilTestCase
         $this->assertNotSame(429, $this->post('/api/v2/connect-referrals-email', ['payload' => $payload],
             ['token' => 'T-SEALED-TOKEN-0002'] + $this->headers('connect-referrals-email', $payload))->getStatusCode());
     }
+
+    // ---- several files (referrals, Round 3 part 3, 2026-12-12) ----
+
+    private function pdf(string $name, string $text): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n%$text\n");
+    }
+
+    private function listOf(array $files, array $names): array
+    {
+        $out = [];
+        foreach ($files as $i => $f) {
+            $out[] = ['sha256' => hash_file('sha256', $f->getRealPath()), 'name' => $names[$i]];
+        }
+
+        return $out;
+    }
+
+    public function test_several_files_go_on_as_files_in_order_with_the_matching_signature()
+    {
+        $a = $this->pdf('a.pdf', 'one');
+        $b = $this->pdf('b.pdf', 'two');
+        $payload = json_encode(['id' => 4, 'idempotency_key' => self::KEY, 'file_list' => $this->listOf([$a, $b], ['أول.pdf', 'ثاني.pdf'])], JSON_UNESCAPED_UNICODE);
+        $this->post('/api/v2/connect-referrals-attach', ['payload' => $payload, 'files' => [$a, $b]], $this->headers('connect-referrals-attach', $payload))->assertStatus(201);
+
+        $w = $this->sent[1]['request'];
+        $body = (string) $w->getBody();
+        $this->assertSame(2, substr_count($body, 'name="files[]"'));
+        $this->assertStringNotContainsString('name="file"', $body);
+        $this->assertLessThan(strpos($body, 'ثاني.pdf'), strpos($body, 'أول.pdf'));
+        $expected = app(FpmConnectGateway::class)->sign('POST', '/api/v1/mobile/referrals/4/attachments', '', '', (int) $w->getHeaderLine('X-Gateway-Timestamp'),
+            $w->getHeaderLine('X-Gateway-Nonce'), FpmConnectGateway::multipartHashMany('{}', [file_get_contents($a->getRealPath()), file_get_contents($b->getRealPath())]));
+        $this->assertSame($expected['X-Gateway-Signature'], $w->getHeaderLine('X-Gateway-Signature'));
+    }
+
+    public function test_the_signature_line_for_several_files_is_the_documented_one()
+    {
+        $this->assertSame(hash('sha256', "multipart\n" . hash('sha256', 'D') . "\n" . hash('sha256', 'F1') . "\n" . hash('sha256', 'F2')), FpmConnectGateway::multipartHashMany('D', ['F1', 'F2']));
+        $this->assertSame(FpmConnectGateway::multipartHash('D', 'F1'), FpmConnectGateway::multipartHashMany('D', ['F1']));
+    }
+
+    public function test_a_wrong_fingerprint_or_mixed_file_and_files_or_a_named_entry_is_refused()
+    {
+        $a = $this->pdf('a.pdf', 'one');
+        $b = $this->pdf('b.pdf', 'two');
+        $good = $this->listOf([$a, $b], ['a.pdf', 'b.pdf']);
+        $bad = $good;
+        $bad[1]['sha256'] = hash('sha256', 'other');
+        foreach ([[['file_list' => $bad], ['files' => [$a, $b]]], [['file_list' => $good, 'file_sha256' => $good[0]['sha256'], 'file_name' => 'a.pdf'], ['file' => $a, 'files' => [$a, $b]]],
+            [['file_list' => $good], ['files' => ['x' => $a, 'y' => $b]]], [['file_list' => [$good[0]]], ['files' => [$a, $b]]]] as [$extra, $files]) {
+            $payload = json_encode(['id' => 4, 'idempotency_key' => self::KEY] + $extra);
+            $this->post('/api/v2/connect-referrals-attach', ['payload' => $payload] + $files, $this->headers('connect-referrals-attach', $payload))->assertStatus(403);
+        }
+        $this->assertSame([], $this->sent);
+    }
+
+    public function test_a_bad_file_in_the_list_is_named_by_its_position()
+    {
+        $a = $this->pdf('a.pdf', 'one');
+        $b = UploadedFile::fake()->createWithContent('b.exe', "MZ\x90\x00\x03");
+        $payload = json_encode(['id' => 4, 'idempotency_key' => self::KEY, 'file_list' => $this->listOf([$a, $b], ['a.pdf', 'b.exe'])]);
+        $res = $this->post('/api/v2/connect-referrals-attach', ['payload' => $payload, 'files' => [$a, $b]], $this->headers('connect-referrals-attach', $payload));
+        $res->assertStatus(422);
+        $this->assertSame(['files.1'], $res->json('fields'));
+        $this->assertSame([], $this->sent);
+    }
+
+    public function test_more_than_five_files_are_refused_here_and_edit_takes_no_files()
+    {
+        $files = array_map(fn($i) => $this->pdf("f$i.pdf", "n$i"), range(1, 6));
+        $payload = json_encode(['id' => 4, 'idempotency_key' => self::KEY, 'file_list' => $this->listOf($files, array_map(fn($i) => "f$i.pdf", range(1, 6)))]);
+        $this->post('/api/v2/connect-referrals-attach', ['payload' => $payload, 'files' => $files], $this->headers('connect-referrals-attach', $payload))->assertStatus(422);
+
+        $a = $this->pdf('a.pdf', 'one');
+        $p2 = json_encode(['id' => 4, 'idempotency_key' => self::KEY, 'data' => 'x', 'subject' => 'موضوع', 'file_list' => $this->listOf([$a], ['a.pdf'])]);
+        $this->post('/api/v2/connect-referrals-edit', ['payload' => $p2, 'files' => [$a]], $this->headers('connect-referrals-edit', $p2))->assertStatus(422);
+        $this->assertSame([], $this->sent);
+    }
 }
