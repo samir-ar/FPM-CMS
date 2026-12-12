@@ -20,7 +20,7 @@ class ConnectSealedWritesTest extends CouncilTestCase
     private const TOKEN = 'T-SEALED-TOKEN-0001';
     private const KEY = '11111111-2222-4333-8444-555555555555';
     private const WRITES = ['connect-minutes-create', 'connect-referrals-comment', 'connect-referrals-transfer', 'connect-referrals-status',
-        'connect-referrals-create', 'connect-referrals-edit', 'connect-referrals-attach', 'connect-referrals-email'];
+        'connect-referrals-create', 'connect-referrals-edit', 'connect-referrals-attach', 'connect-referrals-email', 'connect-applications-create', 'connect-applications-edit', 'connect-applications-upload', 'connect-applications-clear-signature'];
 
     private array $sent = [];
     private string $member;
@@ -245,5 +245,23 @@ class ConnectSealedWritesTest extends CouncilTestCase
         $p2 = json_encode(['id' => 4, 'idempotency_key' => self::KEY, 'data' => 'x', 'subject' => 'موضوع', 'file_list' => $this->listOf([$a], ['a.pdf'])]);
         $this->post('/api/v2/connect-referrals-edit', ['payload' => $p2, 'files' => [$a]], $this->headers('connect-referrals-edit', $p2))->assertStatus(422);
         $this->assertSame([], $this->sent);
+    }
+
+    public function test_a_personal_info_form_keeps_its_nested_shape_through_the_seal()
+    {
+        $row = ConnectStaffAccess::where('member_id', ltrim($this->member, '0'))->first();
+        $row->perms = $row->perms + ['applications' => ['view' => true, 'create' => true]];
+        $row->save();
+        $payload = json_encode(['idempotency_key' => self::KEY, 'member_id' => '55', 'application_date' => '2026-12-01', 'position_applied' => ' منسق ', 'concerned' => 'd-3',
+            'fields' => ['full_name' => 'فلان', 'email' => ''], 'rows' => ['edu' => [['school' => 'ث', 'level' => '', 'from_api' => true]]], 'languages' => ['ar'], 'interests' => []], JSON_UNESCAPED_UNICODE);
+        $this->post('/api/v2/connect-applications-create', ['payload' => $payload, 'fields' => ['full_name' => 'thief']], $this->headers('connect-applications-create', $payload))->assertStatus(201);
+
+        $got = json_decode($this->forwarded(), true);
+        $this->assertSame('منسق', $got['position_applied']);
+        $this->assertSame('فلان', $got['fields']['full_name']);
+        $this->assertNull($got['fields']['email']);
+        $this->assertTrue($got['rows']['edu'][0]['from_api']);
+        $this->assertNull($got['rows']['edu'][0]['level']);
+        $this->assertSame([], $got['interests']);
     }
 }

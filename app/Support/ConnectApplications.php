@@ -147,4 +147,77 @@ class ConnectApplications extends ConnectReader
 
         return $res;
     }
+
+    // ---- writes (Round 4 part 2, 2026-12-13): create, edit, a file, clear the signature ----
+
+    const BODY_KEYS = ['application_date', 'position_applied', 'concerned', 'fields', 'rows', 'languages', 'interests'];
+    const UPLOAD_KINDS = ['photo', 'id-card', 'membership-card', 'signature'];
+
+    /** The whole form, as the web saves it: a part left out is CLEARED, so the app always sends every key. */
+    public function create(string $memberId, string $key, array $data): array
+    {
+        return $this->saved($this->write($memberId, '/api/v1/mobile/applications', $key, $this->body($data, true), 'POST'));
+    }
+
+    public function update(string $memberId, int $id, string $key, array $data): array
+    {
+        return $this->saved($this->write($memberId, '/api/v1/mobile/applications/' . $id, $key, $this->body($data, false), 'PUT'));
+    }
+
+    public function uploadFile(string $memberId, int $id, string $kind, string $key, string $filePath, string $fileName): array
+    {
+        return $this->fileSaved($this->write($memberId, '/api/v1/mobile/applications/' . $id . '/files/' . $kind, $key, [], 'POST', $filePath, $fileName));
+    }
+
+    public function clearSignature(string $memberId, int $id, string $key): array
+    {
+        return $this->fileSaved($this->write($memberId, '/api/v1/mobile/applications/' . $id . '/files/signature', $key, null, 'DELETE'));
+    }
+
+    // only the known keys, an empty map stays an object ({} not [])
+    private function body(array $d, bool $withMember): array
+    {
+        $out = [];
+        if ($withMember) {
+            $out['member_id'] = (string) ($d['member_id'] ?? '');
+        }
+        foreach (self::BODY_KEYS as $k) {
+            $v = $d[$k] ?? null;
+            $out[$k] = in_array($k, ['fields', 'rows'], true) ? ((array) $v === [] ? new \stdClass : $v) : (in_array($k, ['languages', 'interests'], true) ? array_values((array) $v) : $v);
+        }
+
+        return $out;
+    }
+
+    private function saved(array $j): array
+    {
+        return ['id' => (int) ($j['id'] ?? 0), 'file_number' => isset($j['file_number']) ? (string) $j['file_number'] : null, 'replayed' => (bool) ($j['replayed'] ?? false)];
+    }
+
+    private function fileSaved(array $j): array
+    {
+        return ['id' => (int) ($j['id'] ?? 0), 'kind' => (string) ($j['kind'] ?? ''), 'replayed' => (bool) ($j['replayed'] ?? false), 'has_file' => (bool) ($j['has_file'] ?? false)];
+    }
+
+    private function write(string $memberId, string $path, string $key, $data, string $method, ?string $filePath = null, ?string $fileName = null): array
+    {
+        $token = $this->gateway->mintToken($memberId, 'applications:write')['token'];
+        $json = $data === null ? '' : json_encode($data === [] ? new \stdClass : $data, JSON_UNESCAPED_UNICODE);
+        $res = $this->gateway->write($path, $token, $key, $json, $filePath, $fileName, $method);
+        $status = $res->getStatusCode();
+        $j = json_decode((string) $res->getBody(), true);
+        $j = is_array($j) ? $j : [];
+
+        if ($status === 200 || $status === 201) {
+            return $j;
+        }
+        if (in_array($status, [403, 404, 409, 413, 415, 422, 429, 502, 503], true)) {
+            $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
+            $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.*-]{1,80}$/', $f)));
+            // a form already exists for this member: the id (or null when this account cannot open it) lets the app offer to open it
+            $extra = $error === 'already_exists' ? ['existing_id' => isset($j['existing_id']) ? (int) $j['existing_id'] : null] : [];
+            throw new ConnectRefused($status, $error, array_slice($fields, 0, 30), null, $extra);
+        }
+        throw new RuntimeException('FPM Connect answered ' . $status);
+    }
 }

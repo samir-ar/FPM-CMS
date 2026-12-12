@@ -168,4 +168,100 @@ class ConnectApplicationsTest extends CouncilTestCase
         [$bad] = $this->ask('file', ['id' => 9, 'kind' => '../etc'], $this->reader);
         $this->assertSame(422, $bad);
     }
+
+    // ---- writes (Round 4 part 2) ----
+
+    private function form(array $over = []): array
+    {
+        return $over + ['idempotency_key' => self::KEY, 'member_id' => '55', 'application_date' => '2026-12-01', 'position_applied' => 'منسق', 'concerned' => 'd-3',
+            'fields' => ['full_name' => 'فلان', 'email' => null], 'rows' => ['edu' => [['school' => 'ث', 'from_api' => true]]], 'languages' => ['ar'], 'interests' => []];
+    }
+
+    public function test_create_sends_the_whole_form_json_and_keeps_the_register_flag()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'file_number' => 'F9', 'replayed' => false], 201)]);
+        [$code, $j] = $this->ask('create', $this->form(['junk' => 'x']), $this->admin);
+        $this->assertSame([201, 9, 'F9'], [$code, $j['id'], $j['file_number']]);
+        $this->assertSame('applications:write', json_decode((string) $this->sent[0]['request']->getBody(), true)['ability']);
+    }
+
+    public function test_the_write_is_a_post_with_every_key_and_no_unknown_keys()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'file_number' => 'F9', 'replayed' => false], 201)]);
+        $this->ask('create', $this->form(['junk' => 'x']), $this->admin);
+        $w = $this->sent[1]['request'];
+        $this->assertSame('POST', $w->getMethod());
+        $this->assertStringEndsWith('/api/v1/mobile/applications', (string) $w->getUri());
+        $b = json_decode((string) $w->getBody(), true);
+        $this->assertSame(['member_id', 'application_date', 'position_applied', 'concerned', 'fields', 'rows', 'languages', 'interests'], array_keys($b));
+        $this->assertTrue($b['rows']['edu'][0]['from_api']);
+    }
+
+    public function test_edit_is_a_put_without_member_id_and_empty_parts_stay_objects()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'file_number' => 'F9', 'replayed' => true], 201)]);
+        [$code, $j] = $this->ask('edit', $this->form(['id' => 9, 'fields' => [], 'rows' => []]), $this->reader);
+        $this->assertSame([201, true], [$code, $j['replayed']]);
+        $w = $this->sent[1]['request'];
+        $this->assertSame('PUT', $w->getMethod());
+        $this->assertStringEndsWith('/api/v1/mobile/applications/9', (string) $w->getUri());
+        $this->assertStringContainsString('"fields":{}', (string) $w->getBody());
+        $this->assertStringNotContainsString('member_id', (string) $w->getBody());
+    }
+
+    public function test_a_missing_part_is_refused_here_and_create_needs_the_create_flag()
+    {
+        $this->useGateway([]);
+        $bad = $this->form();
+        unset($bad['rows']);
+        [$c1, $j1] = $this->ask('create', $bad, $this->admin);
+        [$c2] = $this->ask('create', $this->form(), $this->reader);
+        [$c3] = $this->ask('create', $this->form(['concerned' => 'x;1']), $this->admin);
+        $this->assertSame([422, 403, 422], [$c1, $c2, $c3]);
+        $this->assertContains('rows', $j1['fields']);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_already_exists_hands_back_the_existing_id()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['error' => 'already_exists', 'existing_id' => 4], 409), $this->pass(), $this->signed(['error' => 'already_exists', 'existing_id' => null], 409)]);
+        [$c, $j] = $this->ask('create', $this->form(), $this->admin);
+        $this->assertSame([409, 'already_exists', 4], [$c, $j['error'], $j['existing_id']]);
+        [, $j2] = $this->ask('create', $this->form(), $this->admin);
+        $this->assertNull($j2['existing_id']);
+    }
+
+    public function test_field_errors_pass_through_with_their_names()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['error' => 'invalid_input', 'fields' => ['fields.email', 'rows.work']], 422)]);
+        [$c, $j] = $this->ask('edit', $this->form(['id' => 9]), $this->admin);
+        $this->assertSame([422, ['fields.email', 'rows.work']], [$c, $j['fields']]);
+    }
+
+    public function test_a_file_goes_as_multipart_to_its_kind_and_a_bad_kind_is_refused()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'kind' => 'photo', 'replayed' => false, 'has_file' => true], 201)]);
+        $path = tempnam(sys_get_temp_dir(), 'ap');
+        file_put_contents($path, "\x89PNG\r\n\x1a\n" . str_repeat('a', 200));
+        $r = Request::create('/x', 'POST', ['id' => 9, 'kind' => 'photo', 'idempotency_key' => self::KEY, 'file_name' => 'me.png'], [], ['file' => new \Illuminate\Http\UploadedFile($path, 'me.png', 'image/png', null, true)]);
+        $r->merge(['user' => AppUser::find($this->admin)]);
+        $res = app(ConnectApplicationsController::class)->uploadFile($r, app(ConnectApplications::class));
+        $this->assertSame(201, $res->getStatusCode());
+        $w = $this->sent[1]['request'];
+        $this->assertStringEndsWith('/applications/9/files/photo', (string) $w->getUri());
+        $this->assertStringContainsString('multipart/form-data', $w->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('filename="file.png"', (string) $w->getBody());
+        [$bad] = $this->ask('uploadFile', ['id' => 9, 'kind' => 'hr-signature', 'idempotency_key' => self::KEY], $this->admin);
+        $this->assertSame(422, $bad);
+        unlink($path);
+    }
+
+    public function test_the_signature_can_be_cleared_with_a_delete()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'kind' => 'signature', 'replayed' => false, 'has_file' => false], 201)]);
+        [$c, $j] = $this->ask('clearSignature', ['id' => 9, 'idempotency_key' => self::KEY], $this->admin);
+        $this->assertSame([201, false], [$c, $j['has_file']]);
+        $this->assertSame('DELETE', $this->sent[1]['request']->getMethod());
+        $this->assertStringEndsWith('/applications/9/files/signature', (string) $this->sent[1]['request']->getUri());
+    }
 }
