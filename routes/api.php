@@ -190,6 +190,11 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-case-reports-towns', 'ConnectCaseReportsController@towns')->middleware('member-throttle:60');
             Route::post('connect-case-reports-edit-form', 'ConnectCaseReportsController@editForm')->middleware('member-throttle:60');
             Route::post('connect-case-reports-export', 'ConnectCaseReportsController@exportFile')->middleware('member-throttle:10');
+            Route::post('connect-case-followers', 'ConnectCaseReportsController@followers')->middleware('member-throttle:60');
+            Route::post('connect-case-followers-export', 'ConnectCaseReportsController@followersExport')->middleware('member-throttle:10');
+            Route::post('connect-case-followers-form', 'ConnectCaseReportsController@followersForm')->middleware('member-throttle:60');
+            Route::post('connect-case-followers-towns', 'ConnectCaseReportsController@followersTowns')->middleware('member-throttle:60');
+            Route::post('connect-case-followers-edit-form', 'ConnectCaseReportsController@followersEditForm')->middleware('member-throttle:60');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
@@ -219,6 +224,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-case-reports-outcome', 'ConnectCaseReportsController@outcome')->middleware('member-throttle:10');
             Route::post('connect-case-reports-create', 'ConnectCaseReportsController@create')->middleware('member-throttle:10');
             Route::post('connect-case-reports-edit', 'ConnectCaseReportsController@edit')->middleware('member-throttle:10');
+            Route::post('connect-case-followers-create', 'ConnectCaseReportsController@followersCreate')->middleware('member-throttle:10');
+            Route::post('connect-case-followers-edit', 'ConnectCaseReportsController@followersEdit')->middleware('member-throttle:10');
             Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('member-throttle:10');
             Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('member-throttle:10');
             Route::post('connect-referrals-status', 'ConnectReferralsController@status')->middleware('member-throttle:10');

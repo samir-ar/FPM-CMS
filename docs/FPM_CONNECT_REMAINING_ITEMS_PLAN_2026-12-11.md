@@ -83,3 +83,5 @@ ONE PRODUCTION PUSH (only when the owner says, after all items): CMS files (comm
 - 2026-12-12 Round 3 part 1 (minutes edit / delete / signed copy / edit form / monthly counts) BUILT on our side: CMS 122 Connect tests, app 16 minutes tests. Fake-answer tests only. Next from fpm-connect: Round 3 part 2 (Tawasoul), then referrals 5 attachments, then Round 4.
 
 - 2026-12-12: Round 3 part 2a (Tawasoul add/edit/form-options/towns/edit-form/export) BUILT on our side (CMS + app), fake-answer tests only, nothing deployed. Next from fpm-connect: part 2b (followers module + followers export).
+
+- 2026-12-12: Round 3 part 2b (Tawasoul town followers: list, export, form-options, towns, edit-form, add, edit; flags under perms.case_reports.followers -> area `case_followers`) CMS half BUILT (fpm-connect commit 1d71101b), fake-answer tests only (136 Connect tests pass). App half next.

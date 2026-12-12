@@ -105,6 +105,17 @@ class ConnectStaffAccess extends Model
                 'form' => $flag('case_reports', 'create') || $flag('case_reports', 'edit'),
                 'export' => $flag('case_reports', 'export'),
             ],
+            // Tawasoul town followers: flags live one level down (perms.case_reports.followers); no case_reports view = all closed
+            'case_followers' => (function () use ($p, $flag) {
+                $f = (array) ($p['case_reports']['followers'] ?? []);
+                $on = $flag('case_reports', 'view') && !empty($f['view']);
+                $k = fn($n) => $on && !empty($f[$n]);
+
+                return [
+                    'view' => $on, 'create' => $k('create'), 'edit' => $k('edit'), 'filter_department' => $k('filter_department'),
+                    'export' => $k('export'), 'form' => $k('create') || $k('edit'),
+                ];
+            })(),
         ];
     }
 }

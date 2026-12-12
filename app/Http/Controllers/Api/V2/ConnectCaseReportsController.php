@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V2;
 
+use App\Support\ConnectCaseFollowers;
 use App\Support\ConnectCaseReports;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -142,5 +143,82 @@ class ConnectCaseReportsController extends ConnectController
         $v = Validator::make($request->all(), self::bodyRules() + ['id' => 'required|integer|min:1']);
 
         return $this->guarded($request, $v, fn($memberId) => response()->json($reports->update($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')), self::bodyData($request)), 201), 'edit', 'case_reports');
+    }
+
+    // ---- town followers (Round 3 part 2b, 2026-12-12) ----
+
+    public function followers(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), ['department_id' => ['nullable', 'string', 'regex:/^(all|\d{1,9})$/'], 'page' => 'nullable|integer|min:1|max:5000', 'per_page' => 'nullable|integer|min:1|max:50']);
+
+        return $this->guarded($request, $v, fn($m) => response()->json($f->list($m, array_filter($request->only(['department_id', 'page', 'per_page']), fn($x) => $x !== null && $x !== ''))), 'view', 'case_followers');
+    }
+
+    public function followersExport(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), ['department_id' => ['nullable', 'string', 'regex:/^(all|\d{1,9})$/']]);
+
+        return $this->guarded($request, $v, fn($m) => $this->streamFile($f->export($m, array_filter($request->only(['department_id']), fn($x) => $x !== null && $x !== ''))), 'export', 'case_followers');
+    }
+
+    public function followersForm(Request $request, ConnectCaseFollowers $f)
+    {
+        return $this->guarded($request, Validator::make([], []), fn($m) => response()->json($f->formOptions($m)), 'form', 'case_followers');
+    }
+
+    public function followersTowns(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), ['department_id' => 'required|integer|min:1', 'follower_id' => 'nullable|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($m) use ($request, $f) {
+            $d = $f->towns($m, (int) $request->input('department_id'), $request->filled('follower_id') ? (int) $request->input('follower_id') : null);
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'form', 'case_followers');
+    }
+
+    public function followersEditForm(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($m) use ($request, $f) {
+            $d = $f->editForm($m, (int) $request->input('id'));
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'edit', 'case_followers');
+    }
+
+    private static function followerRules(): array
+    {
+        return ['idempotency_key' => self::UUID_V4, 'department_id' => 'nullable|integer|min:1', 'town_ids' => 'required|array|min:1|max:200', 'town_ids.*' => 'integer|min:1|distinct',
+            'follower' => 'nullable|string|max:255', 'phone' => 'nullable|string|max:50', 'local_follower' => 'nullable|string|max:2000'];
+    }
+
+    // an edit replaces all three texts, so a missing one is sent as '' (cleared, as on the web)
+    private static function followerData(Request $request): array
+    {
+        $d = ['town_ids' => array_values(array_map('intval', (array) $request->input('town_ids', [])))];
+        if ($request->filled('department_id')) {
+            $d['department_id'] = (int) $request->input('department_id');
+        }
+        foreach (['follower', 'phone', 'local_follower'] as $k) {
+            $d[$k] = trim((string) $request->input($k, ''));
+        }
+
+        return $d;
+    }
+
+    public function followersCreate(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), self::followerRules());
+
+        return $this->guarded($request, $v, fn($m) => response()->json($f->create($m, strtolower($request->input('idempotency_key')), self::followerData($request)), 201), 'create', 'case_followers');
+    }
+
+    public function followersEdit(Request $request, ConnectCaseFollowers $f)
+    {
+        $v = Validator::make($request->all(), array_merge(self::followerRules(), ['id' => 'required|integer|min:1']));
+
+        return $this->guarded($request, $v, fn($m) => response()->json($f->update($m, (int) $request->input('id'), strtolower($request->input('idempotency_key')), self::followerData($request)), 201), 'edit', 'case_followers');
     }
 }
