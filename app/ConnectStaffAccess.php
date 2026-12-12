@@ -41,6 +41,7 @@ class ConnectStaffAccess extends Model
                 'edit' => $flag('minutes', 'edit'),
                 'delete' => $flag('minutes', 'delete'),
                 'print' => $flag('minutes', 'print'),
+                'stats' => $flag('minutes', 'stats'),   // monthly counts per department (sees all minutes)
             ],
             'referrals' => [
                 // 'view' = the tile; 'list' = all referrals; 'detail' = open one (in FPM Connect "my referrals" needs only a login)

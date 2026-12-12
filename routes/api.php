@@ -142,6 +142,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('member-throttle:60');
             Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('member-throttle:20');
             Route::post('connect-minutes-form', 'ConnectController@minutesFormOptions')->middleware('member-throttle:30');
+            Route::post('connect-minutes-edit-form', 'ConnectController@minutesEditForm')->middleware('member-throttle:30');
+            Route::post('connect-minutes-stats', 'ConnectController@minutesStats')->middleware('member-throttle:30');
             Route::post('connect-referrals', 'ConnectReferralsController@index')->middleware('member-throttle:60');
             Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('member-throttle:60');
             Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('member-throttle:20');
@@ -188,6 +190,9 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            Route::post('connect-minutes-update', 'ConnectController@minutesUpdate')->middleware('member-throttle:10');
+            Route::post('connect-minutes-delete', 'ConnectController@minutesDelete')->middleware('member-throttle:10');
+            Route::post('connect-minutes-signed', 'ConnectController@minutesSigned')->middleware('member-throttle:10');
             Route::post('connect-committees-decision', 'ConnectCommitteesController@decision')->middleware('member-throttle:10');
             Route::post('connect-committees-edit', 'ConnectCommitteesController@edit')->middleware('member-throttle:10');
             Route::post('connect-committees-edit-my', 'ConnectCommitteesController@editMy')->middleware('member-throttle:10');

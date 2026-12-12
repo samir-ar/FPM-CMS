@@ -111,6 +111,86 @@ class ConnectController extends Controller
         return $this->guarded($request, Validator::make([], []), fn($memberId) => response()->json($minutes->formOptions($memberId)), 'create');
     }
 
+    // ---- change a meeting: edit form, update, delete, signed copy, monthly counts (2026-12-12) ----
+
+    public function minutesEditForm(Request $request, ConnectMinutes $minutes)
+    {
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $minutes) {
+            $d = $minutes->editForm($memberId, (int) $request->input('id'));
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'edit');
+    }
+
+    public function minutesStats(Request $request, ConnectMinutes $minutes)
+    {
+        $v = Validator::make($request->all(), ['month' => 'required|integer|min:1|max:12', 'year' => 'required|integer|min:2000|max:2100']);
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json($minutes->stats($memberId, (int) $request->input('month'), (int) $request->input('year'))), 'stats');
+    }
+
+    private const KEY_RULE = ['required', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i'];
+
+    public function minutesUpdate(Request $request, ConnectMinutes $minutes)
+    {
+        $data = json_decode((string) $request->input('data'), true);
+        $data = is_array($data) ? $data : [];
+        $v = Validator::make($data + ['idempotency_key' => $request->input('idempotency_key'), 'id' => $request->input('id')], [
+            'id' => 'required|integer|min:1',
+            'idempotency_key' => self::KEY_RULE,
+            'title' => 'required|string|max:255',
+            'location' => 'required|string|max:255',
+            'meeting_date' => 'required|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:+1 year',
+            'agenda' => 'nullable|string|max:10000',
+            'content' => 'nullable|string|max:10000',
+            'guests' => 'nullable|string|max:2000',
+            'present' => 'required|array|min:1|max:500',
+            'present.*' => 'integer|min:1|distinct',
+            'excused' => 'nullable|array|max:500',
+            'excused.*.id' => 'required|integer|min:1|distinct',
+            'excused.*.excuse' => 'nullable|string|max:1000',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $minutes, $data) {
+            // agenda / content only when sent: a missing one keeps the stored (maybe formatted) text
+            $clean = [
+                'title' => $data['title'], 'location' => $data['location'], 'meeting_date' => $data['meeting_date'], 'guests' => (string) ($data['guests'] ?? ''),
+                'present' => array_map('intval', array_values($data['present'])),
+                'excused' => array_map(fn($e) => ['id' => (int) $e['id'], 'excuse' => (string) ($e['excuse'] ?? '')], array_values($data['excused'] ?? [])),
+            ];
+            foreach (['agenda', 'content'] as $k) {
+                if (array_key_exists($k, $data) && $data[$k] !== null) {
+                    $clean[$k] = $data[$k];
+                }
+            }
+
+            return response()->json($minutes->update($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')), $clean), 201);
+        }, 'edit');
+    }
+
+    public function minutesDelete(Request $request, ConnectMinutes $minutes)
+    {
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1', 'idempotency_key' => self::KEY_RULE]);
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json($minutes->delete($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')))), 'delete');
+    }
+
+    public function minutesSigned(Request $request, ConnectMinutes $minutes)
+    {
+        $v = Validator::make(['id' => $request->input('id'), 'idempotency_key' => $request->input('idempotency_key'), 'file' => $request->file('file')], [
+            'id' => 'required|integer|min:1', 'idempotency_key' => self::KEY_RULE, 'file' => 'required|file|max:2048|mimes:pdf,jpg,jpeg,png',
+        ]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $minutes) {
+            $file = $request->file('file');
+
+            return response()->json($minutes->uploadSigned($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')),
+                $file->getRealPath(), 'file.' . strtolower(pathinfo($this->sentName($request, $file), PATHINFO_EXTENSION))), 201);
+        }, 'edit');
+    }
+
     // multipart/form-data: "data" (JSON string), "idempotency_key" (one per form submission, same on every retry), "file" (optional)
     public function minutesCreate(Request $request, ConnectMinutes $minutes)
     {
