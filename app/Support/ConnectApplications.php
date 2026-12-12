@@ -151,7 +151,8 @@ class ConnectApplications extends ConnectReader
     // ---- writes (Round 4 part 2, 2026-12-13): create, edit, a file, clear the signature ----
 
     const BODY_KEYS = ['application_date', 'position_applied', 'concerned', 'fields', 'rows', 'languages', 'interests'];
-    const UPLOAD_KINDS = ['photo', 'id-card', 'membership-card', 'signature'];
+    const UPLOAD_KINDS = ['photo', 'id-card', 'membership-card', 'signature', 'hr-signature', 'jc-signature'];
+    const REVIEW_KEYS = ['received_at', 'opinion_date', 'decision', 'notes', 'officer_name'];
 
     /** The whole form, as the web saves it: a part left out is CLEARED, so the app always sends every key. */
     public function create(string $memberId, string $key, array $data): array
@@ -169,9 +170,25 @@ class ConnectApplications extends ConnectReader
         return $this->fileSaved($this->write($memberId, '/api/v1/mobile/applications/' . $id . '/files/' . $kind, $key, [], 'POST', $filePath, $fileName));
     }
 
-    public function clearSignature(string $memberId, int $id, string $key): array
+    /** Clears the applicant's signature (default) or a reviewer's signature; each is checked by FPM Connect against its own right. */
+    public function clearSignature(string $memberId, int $id, string $key, string $kind = 'signature'): array
     {
-        return $this->fileSaved($this->write($memberId, '/api/v1/mobile/applications/' . $id . '/files/signature', $key, null, 'DELETE'));
+        return $this->fileSaved($this->write($memberId, '/api/v1/mobile/applications/' . $id . '/files/' . $kind, $key, null, 'DELETE'));
+    }
+
+    /** HR ($which 'hr') or judicial committee ('jc') review: all five values every time, an empty one clears it (as on the web). */
+    public function review(string $memberId, int $id, string $which, string $key, array $data): array
+    {
+        $body = [];
+        foreach (self::REVIEW_KEYS as $k) {
+            $v = $data[$k] ?? null;
+            $body[$k] = $v === null ? null : (string) $v;
+        }
+        $j = $this->write($memberId, '/api/v1/mobile/applications/' . $id . '/reviews/' . $which, $key, $body, 'PUT');
+        $r = (array) ($j[$which . '_review'] ?? []);
+
+        return ['id' => (int) ($j['id'] ?? $id), 'review' => $which, 'replayed' => (bool) ($j['replayed'] ?? false),
+            $which . '_review' => array_map(fn($x) => $x === null ? null : (string) $x, array_intersect_key($r, array_flip(self::REVIEW_KEYS)))];
     }
 
     // only the known keys, an empty map stays an object ({} not [])
@@ -216,7 +233,8 @@ class ConnectApplications extends ConnectReader
             $fields = array_values(array_filter((array) ($j['fields'] ?? []), fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.*-]{1,80}$/', $f)));
             // a form already exists for this member: the id (or null when this account cannot open it) lets the app offer to open it
             $extra = $error === 'already_exists' ? ['existing_id' => isset($j['existing_id']) ? (int) $j['existing_id'] : null] : [];
-            throw new ConnectRefused($status, $error, array_slice($fields, 0, 30), null, $extra);
+            $note = $error === 'not_allowed' && isset($j['message']) && is_string($j['message']) ? mb_substr(strip_tags($j['message']), 0, 300) : null;
+            throw new ConnectRefused($status, $error, array_slice($fields, 0, 30), $note, $extra);
         }
         throw new RuntimeException('FPM Connect answered ' . $status);
     }

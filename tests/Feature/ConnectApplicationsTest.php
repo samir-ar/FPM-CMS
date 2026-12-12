@@ -264,4 +264,54 @@ class ConnectApplicationsTest extends CouncilTestCase
         $this->assertSame('DELETE', $this->sent[1]['request']->getMethod());
         $this->assertStringEndsWith('/applications/9/files/signature', (string) $this->sent[1]['request']->getUri());
     }
+
+    // ---- reviews (Round 4 part 3) ----
+
+    public function test_a_review_is_a_put_with_all_five_values_and_needs_that_review_right()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'review' => 'hr', 'replayed' => false, 'hr_review' => ['received_at' => '2026-12-02', 'opinion_date' => null, 'decision' => 'موافقة', 'notes' => 'ن', 'officer_name' => 'م', 'x' => 1]], 201)]);
+        $body = ['id' => 9, 'which' => 'hr', 'idempotency_key' => self::KEY, 'received_at' => '2026-12-02', 'opinion_date' => null, 'decision' => 'موافقة', 'notes' => 'ن', 'officer_name' => 'م'];
+        [$code, $j] = $this->ask('review', $body, $this->admin);
+        $this->assertSame([201, 'hr', 'موافقة'], [$code, $j['review'], $j['hr_review']['decision']]);
+        $this->assertArrayNotHasKey('x', $j['hr_review']);
+        $w = $this->sent[1]['request'];
+        $this->assertSame('PUT', $w->getMethod());
+        $this->assertStringEndsWith('/api/v1/mobile/applications/9/reviews/hr', (string) $w->getUri());
+        $sent = json_decode((string) $w->getBody(), true);
+        $this->assertSame(['received_at', 'opinion_date', 'decision', 'notes', 'officer_name'], array_keys($sent));
+        $this->assertNull($sent['opinion_date']);
+
+        // the admin has review_hr but not review_jc; the reader has neither; a missing key is refused here
+        $this->useGateway([]);
+        [$jc] = $this->ask('review', ['which' => 'jc'] + $body, $this->admin);
+        [$none] = $this->ask('review', $body, $this->reader);
+        $missing = $body;
+        unset($missing['notes']);
+        [$m] = $this->ask('review', $missing, $this->admin);
+        [$bad] = $this->ask('review', ['which' => 'xx'] + $body, $this->admin);
+        $this->assertSame([403, 403, 422, 422], [$jc, $none, $m, $bad]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_reviewer_signatures_follow_the_review_right_for_upload_and_delete()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['id' => 9, 'kind' => 'hr-signature', 'replayed' => false, 'has_file' => false], 201)]);
+        [$c, $j] = $this->ask('clearSignature', ['id' => 9, 'kind' => 'hr-signature', 'idempotency_key' => self::KEY], $this->admin);
+        $this->assertSame([201, false], [$c, $j['has_file']]);
+        $this->assertSame('DELETE', $this->sent[1]['request']->getMethod());
+        $this->assertStringEndsWith('/applications/9/files/hr-signature', (string) $this->sent[1]['request']->getUri());
+
+        $this->useGateway([]);
+        [$jc] = $this->ask('clearSignature', ['id' => 9, 'kind' => 'jc-signature', 'idempotency_key' => self::KEY], $this->admin);   // no review_jc
+        [$up] = $this->ask('uploadFile', ['id' => 9, 'kind' => 'hr-signature', 'idempotency_key' => self::KEY], $this->reader);   // no review_hr
+        $this->assertSame([403, 403], [$jc, $up]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_a_review_refused_by_fpm_connect_keeps_its_message()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['error' => 'not_allowed', 'message' => 'لا يحق لك'], 403)]);
+        [$c, $j] = $this->ask('review', ['id' => 9, 'which' => 'hr', 'idempotency_key' => self::KEY, 'received_at' => null, 'opinion_date' => null, 'decision' => null, 'notes' => null, 'officer_name' => null], $this->admin);
+        $this->assertSame([403, 'not_allowed', 'لا يحق لك'], [$c, $j['error'], $j['message']]);
+    }
 }

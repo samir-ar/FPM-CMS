@@ -235,6 +235,7 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-applications-edit', 'ConnectApplicationsController@edit')->middleware('member-throttle:10');
             Route::post('connect-applications-upload', 'ConnectApplicationsController@uploadFile')->middleware('member-throttle:20');
             Route::post('connect-applications-clear-signature', 'ConnectApplicationsController@clearSignature')->middleware('member-throttle:10');
+            Route::post('connect-applications-review', 'ConnectApplicationsController@review')->middleware('member-throttle:10');
             Route::post('connect-referrals-comment', 'ConnectReferralsController@comment')->middleware('member-throttle:10');
             Route::post('connect-referrals-transfer', 'ConnectReferralsController@transfer')->middleware('member-throttle:10');
             Route::post('connect-referrals-status', 'ConnectReferralsController@status')->middleware('member-throttle:10');

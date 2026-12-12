@@ -20,7 +20,7 @@ class ConnectSealedWritesTest extends CouncilTestCase
     private const TOKEN = 'T-SEALED-TOKEN-0001';
     private const KEY = '11111111-2222-4333-8444-555555555555';
     private const WRITES = ['connect-minutes-create', 'connect-referrals-comment', 'connect-referrals-transfer', 'connect-referrals-status',
-        'connect-referrals-create', 'connect-referrals-edit', 'connect-referrals-attach', 'connect-referrals-email', 'connect-applications-create', 'connect-applications-edit', 'connect-applications-upload', 'connect-applications-clear-signature'];
+        'connect-referrals-create', 'connect-referrals-edit', 'connect-referrals-attach', 'connect-referrals-email', 'connect-applications-create', 'connect-applications-edit', 'connect-applications-upload', 'connect-applications-clear-signature', 'connect-applications-review'];
 
     private array $sent = [];
     private string $member;

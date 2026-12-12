@@ -113,19 +113,39 @@ class ConnectApplicationsController extends ConnectController
             'file' => 'required|file|max:5120',
         ]);
 
+        $kind = (string) $request->input('kind');
+        $need = $kind === 'hr-signature' ? 'review_hr' : ($kind === 'jc-signature' ? 'review_jc' : 'view');
+
         return $this->guarded($request, $v, function ($m) use ($request, $apps) {
             $file = $request->file('file');
             $ext = strtolower(pathinfo($this->sentName($request, $file), PATHINFO_EXTENSION));
 
             return response()->json($apps->uploadFile($m, (int) $request->input('id'), (string) $request->input('kind'), strtolower($request->input('idempotency_key')),
                 $file->getRealPath(), 'file.' . (preg_match('/^[a-z0-9]{1,5}$/', $ext) ? $ext : 'bin')), 201);
-        }, 'view', 'applications');
+        }, $need, 'applications');
     }
 
     public function clearSignature(Request $request, ConnectApplications $apps)
     {
-        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1', 'idempotency_key' => self::KEY]);
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1', 'idempotency_key' => self::KEY, 'kind' => 'nullable|in:signature,hr-signature,jc-signature']);
+        $kind = (string) ($request->input('kind') ?: 'signature');
+        $need = $kind === 'hr-signature' ? 'review_hr' : ($kind === 'jc-signature' ? 'review_jc' : 'view');
 
-        return $this->guarded($request, $v, fn($m) => response()->json($apps->clearSignature($m, (int) $request->input('id'), strtolower($request->input('idempotency_key'))), 201), 'view', 'applications');
+        return $this->guarded($request, $v, fn($m) => response()->json($apps->clearSignature($m, (int) $request->input('id'), strtolower($request->input('idempotency_key')), $kind), 201), $need, 'applications');
+    }
+
+    // the reviewers' opinion (HR / judicial committee): only accounts with that review right; FPM Connect checks it again
+    public function review(Request $request, ConnectApplications $apps)
+    {
+        $v = Validator::make($request->all(), [
+            'id' => 'required|integer|min:1', 'which' => 'required|in:hr,jc', 'idempotency_key' => self::KEY,
+            'received_at' => 'present|nullable|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:+1 day',
+            'opinion_date' => 'present|nullable|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:+1 day',
+            'decision' => 'present|nullable|string|max:50', 'notes' => 'present|nullable|string|max:5000', 'officer_name' => 'present|nullable|string|max:255',
+        ]);
+        $need = $request->input('which') === 'jc' ? 'review_jc' : 'review_hr';
+
+        return $this->guarded($request, $v, fn($m) => response()->json($apps->review($m, (int) $request->input('id'), (string) $request->input('which'),
+            strtolower($request->input('idempotency_key')), $request->only(ConnectApplications::REVIEW_KEYS)), 201), $need, 'applications');
     }
 }
