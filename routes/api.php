@@ -195,6 +195,11 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-case-followers-form', 'ConnectCaseReportsController@followersForm')->middleware('member-throttle:60');
             Route::post('connect-case-followers-towns', 'ConnectCaseReportsController@followersTowns')->middleware('member-throttle:60');
             Route::post('connect-case-followers-edit-form', 'ConnectCaseReportsController@followersEditForm')->middleware('member-throttle:60');
+            Route::post('connect-applications', 'ConnectApplicationsController@index')->middleware('member-throttle:60');
+            Route::post('connect-applications-form', 'ConnectApplicationsController@formOptions')->middleware('member-throttle:30');
+            Route::post('connect-applications-lookup', 'ConnectApplicationsController@lookup')->middleware('member-throttle:20');
+            Route::post('connect-applications-detail', 'ConnectApplicationsController@detail')->middleware('member-throttle:60');
+            Route::post('connect-applications-file', 'ConnectApplicationsController@file')->middleware('member-throttle:30');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {

@@ -105,6 +105,14 @@ class ConnectStaffAccess extends Model
                 'form' => $flag('case_reports', 'create') || $flag('case_reports', 'edit'),
                 'export' => $flag('case_reports', 'export'),
             ],
+            // personal-info forms (استمارة المعلومات الشخصية), Round 4 part 1 (read side)
+            'applications' => [
+                'view' => $flag('applications', 'view'),
+                'create' => $flag('applications', 'view') && $flag('applications', 'create'),
+                'sees_all' => $flag('applications', 'view') && $flag('applications', 'sees_all'),
+                'review_hr' => $flag('applications', 'view') && $flag('applications', 'review_hr'),
+                'review_jc' => $flag('applications', 'view') && $flag('applications', 'review_jc'),
+            ],
             // Tawasoul town followers: flags live one level down (perms.case_reports.followers); no case_reports view = all closed
             'case_followers' => (function () use ($p, $flag) {
                 $f = (array) ($p['case_reports']['followers'] ?? []);
