@@ -4,6 +4,8 @@ All notable changes to the FPM-CMS (Laravel backend) are documented in this file
 
 ## Unreleased
 
+- 2026-12-12 Minutes list: `location` filter passed to FPM Connect (committee/body, dates were already passed). Staging only.
+
 - 2026-12-12 FPM Connect Access page: per-member Workspace ON/OFF switch (table connect_workspace_blocks, migration 2026_12_12_100000). Off = the member sees no FPM Workspace even if FPM Connect allows. Staging only.
 
 - 2026-12-12 FPM Connect: Local bodies complete as the web: create (POST committees/{c}/bodies), edit (PUT, pending version, base_pending_version_id), form helpers (posts, free bodies, member lookup), circular options on publish, circular preset + recipients, circular PDF/Word stream and unsaved-options preview (signed POST with the read pass). Gateway `write()` takes a method (PUT). Staging patched (backup /root/local_bodies2_before_20261212.tar.gz); reads tested on staging + emulator; NO write sent to the live host. 92 Connect tests pass.

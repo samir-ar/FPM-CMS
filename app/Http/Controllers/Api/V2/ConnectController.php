@@ -43,6 +43,7 @@ class ConnectController extends Controller
             'department_id' => 'nullable|integer|min:1',
             'local_department_id' => 'nullable|integer|min:1',
             'search' => 'nullable|string|max:100',
+            'location' => 'nullable|string|max:100',
             'start_date' => 'nullable|date_format:Y-m-d',
             'end_date' => 'nullable|date_format:Y-m-d',
         ]);
@@ -52,7 +53,7 @@ class ConnectController extends Controller
                 'page' => $request->input('page'), 'per_page' => $request->input('per_page'),
                 'org_view' => $request->input('org_view'), 'org_scope' => $request->input('org_scope'),
                 'department_id' => $request->input('department_id'), 'local_department_id' => $request->input('local_department_id'),
-                'title' => $request->input('search'), 'start_date' => $request->input('start_date'), 'end_date' => $request->input('end_date'),
+                'title' => $request->input('search'), 'location' => $request->input('location'), 'start_date' => $request->input('start_date'), 'end_date' => $request->input('end_date'),
             ], fn($x) => $x !== null && $x !== '');
 
             return response()->json($minutes->list($memberId, $q));
