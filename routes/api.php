@@ -167,6 +167,9 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-offices-body', 'ConnectOfficesController@body')->middleware('member-throttle:60');
             Route::post('connect-offices-history', 'ConnectOfficesController@history')->middleware('member-throttle:60');
             Route::post('connect-offices-departments', 'ConnectOfficesController@departments')->middleware('member-throttle:60');
+            Route::post('connect-offices-posts', 'ConnectOfficesController@posts')->middleware('member-throttle:60');
+            Route::post('connect-offices-member', 'ConnectOfficesController@member')->middleware('member-throttle:120');
+            Route::post('connect-offices-photo', 'ConnectOfficesController@photo')->middleware('member-throttle:60');
             // Local bodies (هيئات محلية): reads (2026-12-11); the decisions and publish are writes below
             Route::post('connect-local-bodies', 'ConnectLocalBodiesController@index')->middleware('member-throttle:60');
             Route::post('connect-local-bodies-list', 'ConnectLocalBodiesController@bodies')->middleware('member-throttle:60');
@@ -193,6 +196,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-committees-publish', 'ConnectCommitteesController@publish')->middleware('member-throttle:10');
             Route::post('connect-committees-rating-send', 'ConnectCommitteesController@ratingSend')->middleware('member-throttle:10');
             Route::post('connect-committees-rate', 'ConnectCommitteesController@rate')->middleware('member-throttle:10');
+            Route::post('connect-offices-body-create', 'ConnectOfficesController@bodyCreate')->middleware('member-throttle:10');
+            Route::post('connect-offices-body-edit', 'ConnectOfficesController@bodyEdit')->middleware('member-throttle:10');
             Route::post('connect-offices-create', 'ConnectOfficesController@create')->middleware('member-throttle:10');
             Route::post('connect-offices-edit', 'ConnectOfficesController@edit')->middleware('member-throttle:10');
             Route::post('connect-offices-deactivate', 'ConnectOfficesController@deactivate')->middleware('member-throttle:10');

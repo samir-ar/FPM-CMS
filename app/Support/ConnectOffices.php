@@ -78,6 +78,7 @@ class ConnectOffices extends ConnectReader
             $out = [
                 'seat_id' => (int) ($seat['seat_id'] ?? 0),
                 'order' => isset($seat['order']) ? (int) $seat['order'] : null,
+                'post_id' => isset($seat['post_id']) ? (int) $seat['post_id'] : null,
                 'units' => $this->units($seat['units'] ?? []),
             ];
             foreach (self::SEAT_TEXT_KEYS as $k) {
@@ -99,6 +100,39 @@ class ConnectOffices extends ConnectReader
             'fields' => array_values(array_filter(array_map('strval', (array) ($j['fields'] ?? [])))),
             'seats' => $seats,
             'seat_count' => (int) ($j['seat_count'] ?? count($seats)),
+            'has_photo' => (bool) ($j['has_photo'] ?? false),
+            'actions' => array_values(array_intersect(array_map('strval', (array) ($j['actions'] ?? [])), ['edit'])),
+            'pending_edit' => $this->pendingEdit($j['pending_edit'] ?? null),
+        ];
+    }
+
+    private function pendingEdit($p): ?array
+    {
+        if (!is_array($p)) {
+            return null;
+        }
+
+        return [
+            'pending_version_id' => (int) ($p['pending_version_id'] ?? 0),
+            'name' => (string) ($p['name'] ?? ''),
+            'notes' => isset($p['notes']) ? (string) $p['notes'] : null,
+            'rows' => collect($p['rows'] ?? [])->take(300)->map(function ($r) {
+                $r = (array) $r;
+                $out = ['seat_id' => isset($r['seat_id']) ? (int) $r['seat_id'] : null, 'post_id' => isset($r['post_id']) ? (int) $r['post_id'] : null,
+                    'units' => $this->units($r['units'] ?? [])];
+                foreach (self::SEAT_TEXT_KEYS as $k) {
+                    if (array_key_exists($k, $r)) {
+                        $out[$k] = $r[$k] === null ? null : (string) $r[$k];
+                    }
+                }
+                foreach (['gender', 'change'] as $k) {
+                    if (isset($r[$k])) {
+                        $out[$k] = (string) $r[$k];
+                    }
+                }
+
+                return $out;
+            })->values()->all(),
         ];
     }
 
@@ -183,10 +217,10 @@ class ConnectOffices extends ConnectReader
             'message' => isset($j['message']) ? (string) $j['message'] : null];
     }
 
-    private function write(string $memberId, string $path, string $key, array $data, string $method = 'POST'): array
+    private function write(string $memberId, string $path, string $key, array $data, string $method = 'POST', ?string $filePath = null, ?string $fileName = null): array
     {
         $token = $this->gateway->mintToken($memberId, 'offices:write')['token'];
-        $res = $this->gateway->write($path, $token, $key, json_encode($data === [] ? new \stdClass : $data, JSON_UNESCAPED_UNICODE), null, null, $method);
+        $res = $this->gateway->write($path, $token, $key, json_encode($data === [] ? new \stdClass : $data, JSON_UNESCAPED_UNICODE), $filePath, $fileName, $method);
         $status = $res->getStatusCode();
         $j = json_decode((string) $res->getBody(), true);
         $j = is_array($j) ? $j : [];
@@ -198,7 +232,8 @@ class ConnectOffices extends ConnectReader
             $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
             $raw = isset($j['fields']) ? (array) $j['fields'] : array_keys((array) ($j['errors'] ?? []));
             $fields = array_values(array_filter($raw, fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.*-]{1,60}$/', $f)));
-            throw new ConnectRefused($status, $error, array_slice($fields, 0, 20), null);
+            $extra = isset($j['pending_version_id']) ? ['pending_version_id' => (int) $j['pending_version_id']] : [];
+            throw new ConnectRefused($status, $error, array_slice($fields, 0, 20), isset($j['message']) && is_string($j['message']) ? mb_substr($j['message'], 0, 300) : null, $extra);
         }
         throw new \RuntimeException('FPM Connect answered ' . $status);
     }
@@ -223,5 +258,81 @@ class ConnectOffices extends ConnectReader
         if ($res->getStatusCode() === 422) {
             throw new ConnectRefused(422, 'invalid_input');
         }
+    }
+
+    // ---- body form (Round 2b part 2, 2026-12-12) ----
+
+    public function posts(string $memberId, ?string $gender): array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/offices/posts', $gender === null ? [] : ['gender' => $gender]);
+        $this->refusals($res);
+        $j = $this->decode($res);
+
+        return collect($j['data'] ?? [])->take(500)->map(fn($p) => ['post_id' => (int) ($p['post_id'] ?? 0), 'name' => (string) ($p['name'] ?? ''), 'advisor' => (bool) ($p['advisor'] ?? false)])->values()->all();
+    }
+
+    const LOOKUP_KEYS = ['name', 'member_id', 'gender', 'phone', 'registration_place', 'birth_date_age', 'specialization', 'current_work', 'current_address',
+        'activity', 'first_membership_date', 'renewal_date'];
+
+    /** Null = not found (also when TWH is down: FPM Connect cannot tell them apart). */
+    public function member(string $memberId, int $officeId, string $party): ?array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/offices/members/' . rawurlencode($party), ['office_id' => $officeId]);
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        if ($res->getStatusCode() === 502) {
+            throw new ConnectRefused(502, 'lookup_unavailable', [], null);
+        }
+        $this->refusals($res);
+        $j = $this->decode($res);
+        $j = is_array($j['data'] ?? null) ? $j['data'] : $j;
+        $out = [];
+        foreach (self::LOOKUP_KEYS as $k) {
+            if (array_key_exists($k, $j)) {
+                $out[$k] = $j[$k] === null ? null : (string) $j[$k];
+            }
+        }
+        $out['member_units'] = is_array($j['member_units'] ?? null) ? $j['member_units'] : [];
+        $out['units'] = $this->units($j['units'] ?? []);
+
+        return $out;
+    }
+
+    /** The body's photo as a stream, or null when there is none / it is out of scope. */
+    public function photo(string $memberId, int $officeId, int $id): ?ResponseInterface
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies/' . $id . '/photo', [], true);
+        if ($res->getStatusCode() === 404) {
+            return null;
+        }
+        if ($res->getStatusCode() === 403) {
+            throw new ConnectNoAccess('permission refused');
+        }
+        if ($res->getStatusCode() !== 200) {
+            throw new \RuntimeException('FPM Connect answered ' . $res->getStatusCode());
+        }
+
+        return $res;
+    }
+
+    /** $filePath = the photo (multipart "data" + "file"), or null for plain JSON. */
+    public function createBody(string $memberId, int $officeId, string $key, array $data, ?string $filePath, ?string $fileName): array
+    {
+        return $this->bodyResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies', $key, $data, 'POST', $filePath, $fileName));
+    }
+
+    public function editBody(string $memberId, int $officeId, int $id, string $key, array $data, ?string $filePath, ?string $fileName): array
+    {
+        return $this->bodyResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies/' . $id, $key, $data, 'POST', $filePath, $fileName));
+    }
+
+    private function bodyResult(array $j): array
+    {
+        return ['office_id' => (int) ($j['office_id'] ?? 0), 'committee_id' => (int) ($j['committee_id'] ?? 0), 'body_id' => (int) ($j['body_id'] ?? 0),
+            'action' => (string) ($j['action'] ?? ''), 'replayed' => (bool) ($j['replayed'] ?? false), 'status' => isset($j['status']) ? (string) $j['status'] : null,
+            'pending_version_id' => isset($j['pending_version_id']) ? (int) $j['pending_version_id'] : null, 'has_photo' => (bool) ($j['has_photo'] ?? false),
+            'message' => isset($j['message']) ? (string) $j['message'] : null,
+            'warnings' => collect((array) ($j['warnings'] ?? []))->map(fn($w) => is_array($w) ? (string) ($w['message'] ?? '') : (string) $w)->filter()->values()->all()];
     }
 }

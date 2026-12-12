@@ -92,4 +92,106 @@ class ConnectOfficesController extends ConnectController
 
         return $this->guarded($request, $v, fn($memberId) => response()->json($offices->deactivateOffice($memberId, (int) $request->input('office_id'), strtolower($request->input('idempotency_key'))), 201), 'manage', 'offices');
     }
+
+    // ---- body form (create / edit with an optional photo), 2026-12-12 ----
+
+    public function posts(Request $request, ConnectOffices $offices)
+    {
+        $v = Validator::make($request->all(), ['gender' => 'nullable|in:m,f']);
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json(['data' => $offices->posts($memberId, $request->input('gender'))]), 'edit_bodies', 'offices');
+    }
+
+    public function member(Request $request, ConnectOffices $offices)
+    {
+        $v = Validator::make($request->all(), ['office_id' => 'required|integer|min:1', 'party_number' => ['required', 'regex:/^[A-Za-z0-9+-]{1,32}$/']]);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $offices) {
+            $d = $offices->member($memberId, (int) $request->input('office_id'), (string) $request->input('party_number'));
+
+            return $d === null ? response()->json(['error' => 'member_not_found'], 404) : response()->json($d);
+        }, 'edit_bodies', 'offices');
+    }
+
+    // the body's photo, streamed through the same checks (never a public link)
+    public function photo(Request $request, ConnectOffices $offices)
+    {
+        $v = Validator::make($request->all(), ['office_id' => 'required|integer|min:1', 'id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $offices) {
+            $res = $offices->photo($memberId, (int) $request->input('office_id'), (int) $request->input('id'));
+
+            return $res === null ? response()->json(['error' => 'not_found'], 404) : $this->streamFile($res);
+        }, 'view', 'offices');
+    }
+
+    private static function bodyRules(): array
+    {
+        return [
+            'name' => 'required|string|max:255',
+            'notes' => 'nullable|string|max:5000',
+            'rows' => 'required|array|min:1|max:300',
+            'rows.*.seat_id' => 'nullable|integer|min:1',
+            'rows.*.member_id' => 'required|string|max:32',
+            'rows.*.post_id' => 'required|integer|min:1',
+            'rows.*.gender' => 'nullable|in:m,f',
+            'rows.*.name' => 'required|string|max:255',
+            'rows.*.phone' => 'nullable|string|max:255', 'rows.*.registration_place' => 'nullable|string|max:255', 'rows.*.birth_date_age' => 'nullable|string|max:255',
+            'rows.*.specialization' => 'nullable|string|max:255', 'rows.*.current_work' => 'nullable|string|max:255',
+            'rows.*.current_address' => 'nullable|string|max:5000', 'rows.*.activity' => 'nullable|string|max:5000',
+            'rows.*.first_membership_date' => 'nullable|string|max:40', 'rows.*.renewal_date' => 'nullable|string|max:40',
+            'rows.*.member_units' => 'nullable|array|max:100',
+        ];
+    }
+
+    private static function bodyData(array $in, bool $edit): array
+    {
+        $keys = ['seat_id', 'member_id', 'post_id', 'gender', 'name', 'phone', 'registration_place', 'birth_date_age', 'specialization', 'current_work',
+            'current_address', 'activity', 'member_units', 'first_membership_date', 'renewal_date'];
+        $d = ['name' => trim((string) $in['name']), 'rows' => collect($in['rows'])->map(fn($r) => array_intersect_key((array) $r, array_flip($keys)))->values()->all()];
+        if (array_key_exists('notes', $in)) {
+            $d['notes'] = $in['notes'];
+        }
+        if ($edit) {
+            $d['base_pending_version_id'] = isset($in['base_pending_version_id']) ? (int) $in['base_pending_version_id'] : null;
+        }
+
+        return $d;
+    }
+
+    // the app sends one sealed block: "data" (the JSON of the form) + the key + an optional photo
+    private function bodyWrite(Request $request, ConnectOffices $offices, bool $edit)
+    {
+        $data = json_decode((string) $request->input('data'), true);
+        $data = is_array($data) ? $data : [];
+        $rules = ['idempotency_key' => self::UUID_V4, 'office_id' => 'required|integer|min:1', 'photo' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,webp'] + self::bodyRules();
+        $all = $data + ['idempotency_key' => $request->input('idempotency_key'), 'office_id' => $request->input('office_id'), 'photo' => $request->file('file')];
+        if ($edit) {
+            $rules += ['id' => 'required|integer|min:1', 'base_pending_version_id' => 'present|nullable|integer|min:1'];
+            $all['id'] = $request->input('id');
+        }
+        $v = Validator::make($all, $rules);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $offices, $data, $edit) {
+            $file = $request->file('file');
+            $name = $file ? 'file.' . strtolower(pathinfo($this->sentName($request, $file), PATHINFO_EXTENSION)) : null;
+            $key = strtolower($request->input('idempotency_key'));
+            $clean = self::bodyData($data, $edit);
+            $office = (int) $request->input('office_id');
+            $r = $edit ? $offices->editBody($memberId, $office, (int) $request->input('id'), $key, $clean, $file?->getRealPath(), $name)
+                : $offices->createBody($memberId, $office, $key, $clean, $file?->getRealPath(), $name);
+
+            return response()->json($r, 201);
+        }, 'edit_bodies', 'offices');
+    }
+
+    public function bodyCreate(Request $request, ConnectOffices $offices)
+    {
+        return $this->bodyWrite($request, $offices, false);
+    }
+
+    public function bodyEdit(Request $request, ConnectOffices $offices)
+    {
+        return $this->bodyWrite($request, $offices, true);
+    }
 }
