@@ -194,4 +194,33 @@ class ConnectOfficesController extends ConnectController
     {
         return $this->bodyWrite($request, $offices, true);
     }
+
+    // ---- staff decision + publish of an office body ----
+
+    public function bodyDecision(Request $request, ConnectOffices $offices)
+    {
+        $v = Validator::make($request->all(), ['idempotency_key' => self::UUID_V4, 'office_id' => 'required|integer|min:1', 'id' => 'required|integer|min:1',
+            'decision' => 'required|in:approve,reject', 'pending_version_id' => 'present|nullable|integer|min:1', 'reason' => 'nullable|string|max:1000']);
+        $v->after(function ($v) use ($request) {
+            if ($request->input('decision') === 'reject' && trim((string) $request->input('reason')) === '') {
+                $v->errors()->add('reason', 'required');
+            }
+        });
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $offices) {
+            $d = ['decision' => $request->input('decision'), 'pending_version_id' => $request->input('pending_version_id') === null ? null : (int) $request->input('pending_version_id')];
+            if ($request->input('decision') === 'reject') {
+                $d['reason'] = trim((string) $request->input('reason'));
+            }
+
+            return response()->json($offices->decideBody($memberId, (int) $request->input('office_id'), (int) $request->input('id'), strtolower($request->input('idempotency_key')), $d), 201);
+        }, 'decide_bodies', 'offices');
+    }
+
+    public function bodyPublish(Request $request, ConnectOffices $offices)
+    {
+        $v = Validator::make($request->all(), ['idempotency_key' => self::UUID_V4, 'office_id' => 'required|integer|min:1', 'id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json($offices->publishBody($memberId, (int) $request->input('office_id'), (int) $request->input('id'), strtolower($request->input('idempotency_key'))), 201), 'decide_bodies', 'offices');
+    }
 }

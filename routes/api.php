@@ -198,6 +198,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-committees-rate', 'ConnectCommitteesController@rate')->middleware('member-throttle:10');
             Route::post('connect-offices-body-create', 'ConnectOfficesController@bodyCreate')->middleware('member-throttle:10');
             Route::post('connect-offices-body-edit', 'ConnectOfficesController@bodyEdit')->middleware('member-throttle:10');
+            Route::post('connect-offices-body-decision', 'ConnectOfficesController@bodyDecision')->middleware('member-throttle:10');
+            Route::post('connect-offices-body-publish', 'ConnectOfficesController@bodyPublish')->middleware('member-throttle:10');
             Route::post('connect-offices-create', 'ConnectOfficesController@create')->middleware('member-throttle:10');
             Route::post('connect-offices-edit', 'ConnectOfficesController@edit')->middleware('member-throttle:10');
             Route::post('connect-offices-deactivate', 'ConnectOfficesController@deactivate')->middleware('member-throttle:10');

@@ -30,7 +30,7 @@ class ConnectOfficesWritesTest extends CouncilTestCase
         parent::setUp();
         DB::table('connect_staff_access')->delete();
         Cache::flush();
-        ConnectStaffAccess::create(['member_id' => '777000911', 'fpm_user_id' => 91, 'roles' => [], 'perms' => ['offices' => ['all' => true, 'manage_offices' => true, 'edit_bodies' => true]]]);
+        ConnectStaffAccess::create(['member_id' => '777000911', 'fpm_user_id' => 91, 'roles' => [], 'perms' => ['offices' => ['all' => true, 'manage_offices' => true, 'edit_bodies' => true, 'decide_bodies' => true]]]);
         ConnectStaffAccess::create(['member_id' => '777000912', 'fpm_user_id' => 92, 'roles' => [], 'perms' => ['offices' => ['all' => true]]]);
         $this->staff = $this->makeAppUser('T Ow Staff', '777000911');
         $this->viewer = $this->makeAppUser('T Ow Viewer', '777000912');
@@ -220,6 +220,34 @@ class ConnectOfficesWritesTest extends CouncilTestCase
         $this->useGateway([]);
         [$a] = $this->ask('posts', [], $this->viewer);
         [$b] = $this->ask('member', ['office_id' => 5, 'party_number' => '1'], $this->viewer);
+        $this->assertSame([403, 403], [$a, $b]);
+        $this->assertCount(0, $this->sent);
+    }
+
+    public function test_staff_decide_and_publish_a_body()
+    {
+        $this->useGateway([$this->pass(), $this->signed(['body_id' => 11, 'action' => 'body_decision', 'decision' => 'reject', 'status' => 'rejected', 'message' => 'تم رفض الهيئة.'], 201),
+            $this->pass(), $this->signed(['error' => 'stale_pending_version', 'pending_version_id' => 12, 'message' => 'x'], 409),
+            $this->pass(), $this->signed(['body_id' => 11, 'action' => 'body_publish', 'status' => 'published'], 201)]);
+        $base = ['idempotency_key' => self::KEY, 'office_id' => 5, 'id' => 11, 'pending_version_id' => 9];
+        [$noReason] = $this->ask('bodyDecision', $base + ['decision' => 'reject'], $this->staff);
+        [$ok, $j] = $this->ask('bodyDecision', $base + ['decision' => 'reject', 'reason' => ' ناقص '], $this->staff);
+        [$stale, $s] = $this->ask('bodyDecision', ['idempotency_key' => '8a2f4c1e-3b5d-4e6f-8a9b-0c1d2e3f4a5b'] + $base + ['decision' => 'approve'], $this->staff);
+        [$pub] = $this->ask('bodyPublish', ['idempotency_key' => '9a2f4c1e-3b5d-4e6f-8a9b-0c1d2e3f4a5b', 'office_id' => 5, 'id' => 11], $this->staff);
+
+        $this->assertSame([422, 201, 'reject'], [$noReason, $ok, $j['decision']]);
+        $this->assertSame(['decision' => 'reject', 'pending_version_id' => 9, 'reason' => 'ناقص'], json_decode((string) $this->sent[1]['request']->getBody(), true));
+        $this->assertStringEndsWith('/offices/5/bodies/11/decision', (string) $this->sent[1]['request']->getUri());
+        $this->assertSame([409, 12], [$stale, $s['pending_version_id']]);
+        $this->assertSame(201, $pub);
+        $this->assertStringEndsWith('/offices/5/bodies/11/publish', (string) $this->sent[5]['request']->getUri());
+    }
+
+    public function test_a_member_without_the_staff_flag_cannot_decide_or_publish()
+    {
+        $this->useGateway([]);
+        [$a] = $this->ask('bodyDecision', ['idempotency_key' => self::KEY, 'office_id' => 5, 'id' => 11, 'pending_version_id' => null, 'decision' => 'approve'], $this->viewer);
+        [$b] = $this->ask('bodyPublish', ['idempotency_key' => self::KEY, 'office_id' => 5, 'id' => 11], $this->viewer);
         $this->assertSame([403, 403], [$a, $b]);
         $this->assertCount(0, $this->sent);
     }

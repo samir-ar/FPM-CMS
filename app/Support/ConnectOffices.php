@@ -101,7 +101,7 @@ class ConnectOffices extends ConnectReader
             'seats' => $seats,
             'seat_count' => (int) ($j['seat_count'] ?? count($seats)),
             'has_photo' => (bool) ($j['has_photo'] ?? false),
-            'actions' => array_values(array_intersect(array_map('strval', (array) ($j['actions'] ?? [])), ['edit'])),
+            'actions' => array_values(array_intersect(array_map('strval', (array) ($j['actions'] ?? [])), ['edit', 'decide', 'publish'])),
             'pending_edit' => $this->pendingEdit($j['pending_edit'] ?? null),
         ];
     }
@@ -212,7 +212,7 @@ class ConnectOffices extends ConnectReader
 
     private function officeResult(array $j): array
     {
-        return ['office_id' => (int) ($j['office_id'] ?? 0), 'action' => (string) ($j['action'] ?? ''), 'replayed' => (bool) ($j['replayed'] ?? false),
+        return ['office_id' => (int) ($j['office_id'] ?? 0), 'action' => (string) ($j['action'] ?? ''), 'decision' => isset($j['decision']) ? (string) $j['decision'] : null, 'replayed' => (bool) ($j['replayed'] ?? false),
             'office' => isset($j['office']) && is_array($j['office']) ? $this->office($j['office']) + ['is_active' => (bool) ($j['office']['is_active'] ?? true)] : null,
             'message' => isset($j['message']) ? (string) $j['message'] : null];
     }
@@ -327,10 +327,21 @@ class ConnectOffices extends ConnectReader
         return $this->bodyResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies/' . $id, $key, $data, 'POST', $filePath, $fileName));
     }
 
+    /** Staff approve / reject the pending version of an office body (decision) or set it published (no circular for offices). */
+    public function decideBody(string $memberId, int $officeId, int $id, string $key, array $data): array
+    {
+        return $this->bodyResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies/' . $id . '/decision', $key, $data));
+    }
+
+    public function publishBody(string $memberId, int $officeId, int $id, string $key): array
+    {
+        return $this->bodyResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/bodies/' . $id . '/publish', $key, []));
+    }
+
     private function bodyResult(array $j): array
     {
         return ['office_id' => (int) ($j['office_id'] ?? 0), 'committee_id' => (int) ($j['committee_id'] ?? 0), 'body_id' => (int) ($j['body_id'] ?? 0),
-            'action' => (string) ($j['action'] ?? ''), 'replayed' => (bool) ($j['replayed'] ?? false), 'status' => isset($j['status']) ? (string) $j['status'] : null,
+            'action' => (string) ($j['action'] ?? ''), 'decision' => isset($j['decision']) ? (string) $j['decision'] : null, 'replayed' => (bool) ($j['replayed'] ?? false), 'status' => isset($j['status']) ? (string) $j['status'] : null,
             'pending_version_id' => isset($j['pending_version_id']) ? (int) $j['pending_version_id'] : null, 'has_photo' => (bool) ($j['has_photo'] ?? false),
             'message' => isset($j['message']) ? (string) $j['message'] : null,
             'warnings' => collect((array) ($j['warnings'] ?? []))->map(fn($w) => is_array($w) ? (string) ($w['message'] ?? '') : (string) $w)->filter()->values()->all()];
