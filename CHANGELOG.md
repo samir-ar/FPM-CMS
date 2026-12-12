@@ -558,3 +558,6 @@ Talent: screen order, centered message boxes, CMS grey line, CMS-driven form; Ev
 
 ## 2026-11-25 - App version and phone in the CMS
 Council roster, council votes report and User Activity popups (and their Excel files) show the app version; User Activity also shows the mobile. Server records build_number per account.
+
+## 2026-12-12
+- District bodies and central committees: approval chain, member edit, drafts, rating, create, publish + circular passed through from FPM Connect (pass-through, nothing stored). Needs FPM Connect Round 2(a) deployed first. Staging/production NOT updated yet.
