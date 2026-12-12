@@ -99,6 +99,11 @@ class ConnectStaffAccess extends Model
                 'view' => $flag('case_reports', 'view'),
                 'quick_outcome' => $flag('case_reports', 'quick_outcome'),
                 'filter_committee' => $flag('case_reports', 'filter_committee'),
+                'create' => $flag('case_reports', 'create'),
+                'edit' => $flag('case_reports', 'edit'),
+                'edit_outcome' => $flag('case_reports', 'edit_outcome'),
+                'form' => $flag('case_reports', 'create') || $flag('case_reports', 'edit'),
+                'export' => $flag('case_reports', 'export'),
             ],
         ];
     }

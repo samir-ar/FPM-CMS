@@ -60,4 +60,87 @@ class ConnectCaseReportsController extends ConnectController
             return response()->json($reports->quickOutcome($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')), $data), 201);
         }, 'quick_outcome', 'case_reports');
     }
+
+    // ---- add / edit / export (2026-12-12) ----
+
+    public function formOptions(Request $request, ConnectCaseReports $reports)
+    {
+        return $this->guarded($request, Validator::make([], []), fn($memberId) => response()->json($reports->formOptions($memberId)), 'form', 'case_reports');
+    }
+
+    public function towns(Request $request, ConnectCaseReports $reports)
+    {
+        $v = Validator::make($request->all(), ['department_id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $reports) {
+            $d = $reports->towns($memberId, (int) $request->input('department_id'));
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json(['data' => $d]);
+        }, 'form', 'case_reports');
+    }
+
+    public function editForm(Request $request, ConnectCaseReports $reports)
+    {
+        $v = Validator::make($request->all(), ['id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $reports) {
+            $d = $reports->editForm($memberId, (int) $request->input('id'));
+
+            return $d === null ? response()->json(['error' => 'not_found'], 404) : response()->json($d);
+        }, 'edit', 'case_reports');
+    }
+
+    // the Excel file of the same filtered list: it holds names and phones, so it only comes through the same checks, never cached
+    public function exportFile(Request $request, ConnectCaseReports $reports)
+    {
+        $v = Validator::make($request->all(), ['handling' => 'nullable|string|max:40', 'committee' => 'nullable|string|max:20',
+            'continent' => 'nullable|string|max:20', 'country' => 'nullable|string|max:20']);
+
+        return $this->guarded($request, $v, function ($memberId) use ($request, $reports) {
+            $query = array_filter($request->only(['handling', 'committee', 'continent', 'country']), fn($x) => $x !== null && $x !== '');
+
+            return $this->streamFile($reports->export($memberId, $query));
+        }, 'export', 'case_reports');
+    }
+
+    private static function bodyRules(): array
+    {
+        return [
+            'idempotency_key' => self::UUID_V4,
+            'department_id' => 'nullable|integer|min:1', 'town_id' => 'nullable|integer|min:1', 'continent_id' => 'nullable|integer|min:1', 'country_id' => 'nullable|integer|min:1',
+            'full_name' => 'required|string|max:255', 'phone' => 'nullable|string|max:50', 'case_description' => 'nullable|string|max:5000',
+            'result' => 'nullable|string|max:100', 'other_result_text' => 'nullable|string|max:255',
+            'handling_status' => 'nullable|string|max:100', 'resolved_way' => 'nullable|string|max:255',
+            'completion_date' => 'nullable|date_format:Y-m-d|after_or_equal:2000-01-01|before_or_equal:today',
+            'local_follower_role' => 'required|string|max:100', 'local_follower_name' => 'nullable|string|max:255',
+        ];
+    }
+
+    private static function bodyData(Request $request): array
+    {
+        $d = [];
+        foreach (ConnectCaseReports::BODY_KEYS as $k) {
+            if (!$request->has($k)) {
+                continue;
+            }
+            $v = $request->input($k);
+            $d[$k] = in_array($k, ConnectCaseReports::INT_KEYS, true) ? ($v === null || $v === '' ? null : (int) $v) : ($v === null ? null : trim((string) $v));
+        }
+
+        return $d;
+    }
+
+    public function create(Request $request, ConnectCaseReports $reports)
+    {
+        $v = Validator::make($request->all(), array_merge(self::bodyRules(), ['result' => 'required|string|max:100', 'handling_status' => 'required|string|max:100']));
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json($reports->create($memberId, strtolower($request->input('idempotency_key')), self::bodyData($request)), 201), 'create', 'case_reports');
+    }
+
+    public function edit(Request $request, ConnectCaseReports $reports)
+    {
+        $v = Validator::make($request->all(), self::bodyRules() + ['id' => 'required|integer|min:1']);
+
+        return $this->guarded($request, $v, fn($memberId) => response()->json($reports->update($memberId, (int) $request->input('id'), strtolower($request->input('idempotency_key')), self::bodyData($request)), 201), 'edit', 'case_reports');
+    }
 }
