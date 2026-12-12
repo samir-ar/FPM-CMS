@@ -78,6 +78,7 @@ class ConnectStaffAccess extends Model
                 'view' => $flag('offices', 'all') || $flag('offices', 'my'),
                 'all' => $flag('offices', 'all'),
                 'my' => $flag('offices', 'my'),
+                'manage' => $flag('offices', 'manage_offices'),   // add / edit / deactivate an office (2026-12-12)
             ],
             // Local bodies (هيئات محلية): 'view' = the tile; 'write' = may approve/reject at a stage or publish (the buttons per record come from FPM Connect)
             'local_bodies' => [

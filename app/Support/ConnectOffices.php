@@ -145,7 +145,62 @@ class ConnectOffices extends ConnectReader
             'president' => isset($o['president']) ? (string) $o['president'] : null,
             'body_count' => (int) ($o['body_count'] ?? 0),
             'committee' => isset($o['committee']) ? (string) $o['committee'] : null,
+            'actions' => array_values(array_intersect(array_map('strval', (array) ($o['actions'] ?? [])), ['edit', 'deactivate'])),
         ];
+    }
+
+    // ---- office add / edit / deactivate (Round 2b part 1, 2026-12-12): ability offices:write, signed, Idempotency-Key ----
+
+    /** The committees the member may add an office to. */
+    public function departments(string $memberId): array
+    {
+        $res = $this->call($memberId, '/api/v1/mobile/offices/departments');
+        $this->refusals($res);
+        $j = $this->decode($res);
+
+        return collect($j['data'] ?? [])->map(fn($d) => ['id' => (int) ($d['id'] ?? 0), 'name' => (string) ($d['name'] ?? '')])->values()->all();
+    }
+
+    public function createOffice(string $memberId, string $key, array $data): array
+    {
+        return $this->officeResult($this->write($memberId, '/api/v1/mobile/offices', $key, $data));
+    }
+
+    public function editOffice(string $memberId, int $officeId, string $key, array $data): array
+    {
+        return $this->officeResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId, $key, $data, 'PUT'));
+    }
+
+    public function deactivateOffice(string $memberId, int $officeId, string $key): array
+    {
+        return $this->officeResult($this->write($memberId, '/api/v1/mobile/offices/' . $officeId . '/deactivate', $key, []));
+    }
+
+    private function officeResult(array $j): array
+    {
+        return ['office_id' => (int) ($j['office_id'] ?? 0), 'action' => (string) ($j['action'] ?? ''), 'replayed' => (bool) ($j['replayed'] ?? false),
+            'office' => isset($j['office']) && is_array($j['office']) ? $this->office($j['office']) + ['is_active' => (bool) ($j['office']['is_active'] ?? true)] : null,
+            'message' => isset($j['message']) ? (string) $j['message'] : null];
+    }
+
+    private function write(string $memberId, string $path, string $key, array $data, string $method = 'POST'): array
+    {
+        $token = $this->gateway->mintToken($memberId, 'offices:write')['token'];
+        $res = $this->gateway->write($path, $token, $key, json_encode($data === [] ? new \stdClass : $data, JSON_UNESCAPED_UNICODE), null, null, $method);
+        $status = $res->getStatusCode();
+        $j = json_decode((string) $res->getBody(), true);
+        $j = is_array($j) ? $j : [];
+
+        if ($status === 200 || $status === 201) {
+            return $j;
+        }
+        if (in_array($status, [403, 404, 409, 413, 422, 429, 502, 503], true)) {
+            $error = preg_match('/^[a-z_]{1,40}$/', (string) ($j['error'] ?? '')) ? $j['error'] : ($status === 403 ? 'no_access' : 'refused');
+            $raw = isset($j['fields']) ? (array) $j['fields'] : array_keys((array) ($j['errors'] ?? []));
+            $fields = array_values(array_filter($raw, fn($f) => is_string($f) && preg_match('/^[A-Za-z0-9_.*-]{1,60}$/', $f)));
+            throw new ConnectRefused($status, $error, array_slice($fields, 0, 20), null);
+        }
+        throw new \RuntimeException('FPM Connect answered ' . $status);
     }
 
     // units arrive as [{text, current}] (like committees) or as plain strings: both become [{text, current}]
