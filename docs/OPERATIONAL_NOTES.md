@@ -1225,3 +1225,6 @@ Owner's read-only check showed production still has the 10 Dec files (ConnectSta
 
 ## 2026-12-13 19:23 PRODUCTION: Connect batch applied (`CONNECTALL-APPLIED`)
 The owner ran it (output seen, no errors). Package cms_prod_connect_all_20261213.tar.gz (63,940 bytes, sha256 9fd674610397d52370bd10173a8f409b66abdfc72439852a2c45f6707b7c9047): 27 files (15 existing replaced + 12 new incl. migration 2026_12_12_100000_create_connect_workspace_blocks_table = DONE). Backup of the 15 replaced files: /root/connect_all_before_20261213.tar.gz (36,436 bytes). Route + view caches cleared, storage re-owned, php8.2-fpm reloaded. Before this, the owner's read-only checks proved production was at the 10 Dec state (see the correction above). Still open: `connect:sync-staff` (step 4), look at CMS > FPM Connect Access, delete /tmp/cms_prod_connect_all_20261213.tar.gz (owner), GitHub push, app build only on "build".
+
+## 2026-12-13 PRODUCTION: staff refresh after the batch
+First `connect:sync-staff` answered "FPM Connect is not reachable" (the last good copy was kept); after 60 seconds the second run worked: 121 members, 2 ambiguous (no access). Same pattern as on staging (a short unreachable moment, then fine). Open: owner looks at CMS > FPM Connect Access on production, deletes /tmp/cms_prod_connect_all_20261213.tar.gz, GitHub push, app build only on "build".
