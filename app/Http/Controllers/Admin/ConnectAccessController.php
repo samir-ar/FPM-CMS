@@ -19,6 +19,16 @@ class ConnectAccessController extends Controller
     // two clicks within this many seconds only run once (double-click / impatient second click)
     private const MIN_SECONDS_BETWEEN_RUNS = 20;
 
+    // extra Yes/No columns of the table: key in the row => heading
+    public const AREA_COLUMNS = [
+        'committees' => 'Committees',
+        'offices' => 'Offices',
+        'local_bodies' => 'Local bodies',
+        'case_reports' => 'Tawasoul',
+        'case_followers' => 'Town followers',
+        'applications' => 'Personal-info forms',
+    ];
+
     public function index()
     {
         $access = ConnectStaffAccess::orderBy('member_id')->get();
@@ -36,6 +46,13 @@ class ConnectAccessController extends Controller
                 'blocked' => isset($blocked[$a->member_id]),
                 'minutes' => $on('minutes', ['show', 'view']),
                 'referrals' => $on('referrals', ['show', 'view', 'my']),
+                // the other Workspace screens (same rule as the app's tile: ConnectStaffAccess::visibleFor 'view')
+                'committees' => $on('committees', ['judicial', 'central', 'my']),
+                'offices' => $on('offices', ['all', 'my']),
+                'local_bodies' => $on('local_bodies', ['all', 'my']),
+                'case_reports' => $on('case_reports', ['view']),
+                'case_followers' => $on('case_reports', ['view']) && !empty($p['case_reports']['followers']['view']),
+                'applications' => $on('applications', ['view']),
             ];
         });
 
@@ -44,6 +61,7 @@ class ConnectAccessController extends Controller
             'members' => $access->count(),
             'blockedCount' => $blocked->count(),
             'rows' => $rows,
+            'areaColumns' => self::AREA_COLUMNS,
             'runs' => DB::table('connect_staff_sync_runs')->orderByDesc('id')->limit(10)->get(),
         ]);
     }

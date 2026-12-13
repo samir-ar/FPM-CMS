@@ -571,3 +571,6 @@ Council roster, council votes report and User Activity popups (and their Excel f
 
 ## 2026-12-12
 - District bodies and central committees: approval chain, member edit, drafts, rating, create, publish + circular passed through from FPM Connect (pass-through, nothing stored). Needs FPM Connect Round 2(a) deployed first. Staging/production NOT updated yet.
+
+## 2026-12-13 (FPM Connect Access: columns for every Workspace screen)
+- The "FPM Connect Access" page only had Minutes and Referrals columns. Added Yes/No columns for Committees, Offices, Local bodies, Tawasoul, Town followers and Personal-info forms (same rule as the app's tile). Display only, no data change. Test added. LOCAL ONLY: not on staging, not on production.

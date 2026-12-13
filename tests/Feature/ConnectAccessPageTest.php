@@ -76,6 +76,29 @@ class ConnectAccessPageTest extends CouncilTestCase
         }
     }
 
+    public function test_the_page_shows_a_column_for_every_workspace_screen(): void
+    {
+        DB::table('connect_staff_access')->where('member_id', '987650002')->delete();
+        \App\ConnectStaffAccess::create(['member_id' => '987650002', 'fpm_user_id' => 9877, 'roles' => ['TawasoulAdmin'],
+            'perms' => ['committees' => ['central' => true], 'case_reports' => ['view' => true, 'followers' => ['view' => true]]]]);
+        try {
+            $r = $this->actingAs($this->adminUser(), 'admin')->get(route('admin.connect-access.index', [], false))->assertOk();
+            $html = $r->getContent();
+            foreach (['Committees', 'Offices', 'Local bodies', 'Tawasoul', 'Town followers', 'Personal-info forms'] as $h) {
+                $this->assertStringContainsString('<th>' . $h . '</th>', $html);
+            }
+            $row = collect($r->viewData('rows'))->firstWhere('member_id', '987650002');
+            $this->assertTrue($row['committees']);
+            $this->assertTrue($row['case_reports']);
+            $this->assertTrue($row['case_followers']);
+            $this->assertFalse($row['offices']);
+            $this->assertFalse($row['local_bodies']);
+            $this->assertFalse($row['applications']);
+        } finally {
+            DB::table('connect_staff_access')->where('member_id', '987650002')->delete();
+        }
+    }
+
     public function test_the_workspace_switch_hides_everything_and_survives_a_refresh(): void
     {
         DB::table('connect_staff_access')->where('member_id', '777000555')->delete();

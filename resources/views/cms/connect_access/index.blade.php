@@ -2,7 +2,7 @@
 
 @section('content')
 <section class="content-header">
-    <h1>FPM Connect Access <small>who sees Minutes and Referrals in the app</small></h1>
+    <h1>FPM Connect Access <small>who sees which Workspace screens in the app</small></h1>
 </section>
 
 <section class="content">
@@ -67,9 +67,9 @@
                 <button type="submit" class="btn btn-success"><i class="fa fa-check"></i> Turn all ON</button>
             </form>
             <hr>
-            <p class="text-muted">Their roles come from FPM Connect. "Minutes" and "Referrals" show what the app lets them open. The <strong>Workspace</strong> switch hides the whole FPM Workspace in the app for that member, even if FPM Connect allows them.</p>
+            <p class="text-muted">Their roles come from FPM Connect. The Yes / No columns (Minutes, Referrals, Committees, Offices, Local bodies, Tawasoul, Town followers, Personal-info forms) show which Workspace screens the app lets them open. The <strong>Workspace</strong> switch hides the whole FPM Workspace in the app for that member, even if FPM Connect allows them.</p>
             <table id="connect-access-table" class="table table-bordered table-striped">
-                <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th><th>Workspace in the app</th></tr></thead>
+                <thead><tr><th>Member ID</th><th>Name</th><th>Roles</th><th>Minutes</th><th>Referrals</th>@foreach ($areaColumns as $heading)<th>{{ $heading }}</th>@endforeach<th>Workspace in the app</th></tr></thead>
                 <tbody>
                 @foreach ($rows as $row)
                     <tr>
@@ -78,6 +78,9 @@
                         <td>{{ $row['roles'] }}</td>
                         <td>@if ($row['minutes'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
                         <td>@if ($row['referrals'])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
+                        @foreach ($areaColumns as $key => $heading)
+                            <td>@if ($row[$key])<span class="label label-success">Yes</span>@else<span class="label label-default">No</span>@endif</td>
+                        @endforeach
                         <td>
                             <form method="post" action="{{ route('admin.connect-access.workspace') }}" class="form-inline" onsubmit="return confirm('{{ $row['blocked'] ? 'Switch the Workspace ON again for this member?' : 'Switch the Workspace OFF for this member?' }}');">
                                 @csrf
