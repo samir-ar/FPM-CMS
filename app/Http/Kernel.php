@@ -73,6 +73,7 @@ class Kernel extends HttpKernel
         'app-signature' => \App\Http\Middleware\VerifyAppSignature::class,
         'sealed' => \App\Http\Middleware\SealedAppRequest::class,
         'member-throttle' => \App\Http\Middleware\MemberThrottle::class,
+        'connect-pull' => \App\Http\Middleware\ConnectPullGuard::class,
         'ie-results-otp' => \App\Http\Middleware\EnsureInternalElectionResultsOtp::class,
     ];
 

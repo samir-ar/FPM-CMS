@@ -135,18 +135,19 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('live-stream', 'ApiController@getLiveStream');
         // FPM Connect (Referrals + Meeting Minutes): what this signed-in member may see (2026-12-07)
         // viewing is also signed by the real app (like the elections), so a copied login token alone reads nothing.
-        Route::group(['middleware' => ['app-signature']], function () {
+        // connect-pull:read = hourly + daily cap per member (anti-scraping, see ConnectPullGuard); lookups and files get tighter caps below.
+        Route::group(['middleware' => ['app-signature', 'connect-pull:read']], function () {
             Route::post('connect-access', 'ConnectController@access');
             Route::post('connect-minutes-filters', 'ConnectController@minutesFilters')->middleware('member-throttle:60');
             Route::post('connect-minutes', 'ConnectController@minutes')->middleware('member-throttle:60');
             Route::post('connect-minutes-detail', 'ConnectController@minutesDetail')->middleware('member-throttle:60');
-            Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('member-throttle:20');
+            Route::post('connect-minutes-file', 'ConnectController@minutesFile')->middleware('member-throttle:20')->middleware('connect-pull:file');
             Route::post('connect-minutes-form', 'ConnectController@minutesFormOptions')->middleware('member-throttle:30');
             Route::post('connect-minutes-edit-form', 'ConnectController@minutesEditForm')->middleware('member-throttle:30');
             Route::post('connect-minutes-stats', 'ConnectController@minutesStats')->middleware('member-throttle:30');
             Route::post('connect-referrals', 'ConnectReferralsController@index')->middleware('member-throttle:60');
             Route::post('connect-referrals-detail', 'ConnectReferralsController@detail')->middleware('member-throttle:60');
-            Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('member-throttle:20');
+            Route::post('connect-referrals-file', 'ConnectReferralsController@file')->middleware('member-throttle:20')->middleware('connect-pull:file');
             Route::post('connect-referrals-form', 'ConnectReferralsController@formOptions')->middleware('member-throttle:30');
             // District bodies + central committees, read only (2026-12-11)
             Route::post('connect-committees', 'ConnectCommitteesController@index')->middleware('member-throttle:60');
@@ -159,10 +160,10 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-committees-rating-requests', 'ConnectCommitteesController@ratingRequests')->middleware('member-throttle:60');
             Route::post('connect-committees-posts', 'ConnectCommitteesController@posts')->middleware('member-throttle:60');
             Route::post('connect-committees-create-posts', 'ConnectCommitteesController@createPosts')->middleware('member-throttle:60');
-            Route::post('connect-committees-member', 'ConnectCommitteesController@member')->middleware('member-throttle:120');
+            Route::post('connect-committees-member', 'ConnectCommitteesController@member')->middleware('member-throttle:120')->middleware('connect-pull:lookup');
             Route::post('connect-committees-circular-preset', 'ConnectCommitteesController@circularPreset')->middleware('member-throttle:60');
             Route::post('connect-committees-circular-recipients', 'ConnectCommitteesController@circularRecipients')->middleware('member-throttle:60');
-            Route::post('connect-committees-circular-file', 'ConnectCommitteesController@circularFile')->middleware('member-throttle:20');
+            Route::post('connect-committees-circular-file', 'ConnectCommitteesController@circularFile')->middleware('member-throttle:20')->middleware('connect-pull:file');
             // Offices (sectors + mini-committees), read only (2026-12-11)
             Route::post('connect-offices', 'ConnectOfficesController@index')->middleware('member-throttle:60');
             Route::post('connect-offices-bodies', 'ConnectOfficesController@bodies')->middleware('member-throttle:60');
@@ -170,8 +171,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-offices-history', 'ConnectOfficesController@history')->middleware('member-throttle:60');
             Route::post('connect-offices-departments', 'ConnectOfficesController@departments')->middleware('member-throttle:60');
             Route::post('connect-offices-posts', 'ConnectOfficesController@posts')->middleware('member-throttle:60');
-            Route::post('connect-offices-member', 'ConnectOfficesController@member')->middleware('member-throttle:120');
-            Route::post('connect-offices-photo', 'ConnectOfficesController@photo')->middleware('member-throttle:60');
+            Route::post('connect-offices-member', 'ConnectOfficesController@member')->middleware('member-throttle:120')->middleware('connect-pull:lookup');
+            Route::post('connect-offices-photo', 'ConnectOfficesController@photo')->middleware('member-throttle:60')->middleware('connect-pull:file');
             // Local bodies (هيئات محلية): reads (2026-12-11); the decisions and publish are writes below
             Route::post('connect-local-bodies', 'ConnectLocalBodiesController@index')->middleware('member-throttle:60');
             Route::post('connect-local-bodies-list', 'ConnectLocalBodiesController@bodies')->middleware('member-throttle:60');
@@ -179,27 +180,27 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-local-bodies-history', 'ConnectLocalBodiesController@history')->middleware('member-throttle:60');
             Route::post('connect-local-bodies-posts', 'ConnectLocalBodiesController@posts')->middleware('member-throttle:60');
             Route::post('connect-local-bodies-available', 'ConnectLocalBodiesController@available')->middleware('member-throttle:60');
-            Route::post('connect-local-bodies-member', 'ConnectLocalBodiesController@lookup')->middleware('member-throttle:120');
+            Route::post('connect-local-bodies-member', 'ConnectLocalBodiesController@lookup')->middleware('member-throttle:120')->middleware('connect-pull:lookup');
             Route::post('connect-local-bodies-circular-preset', 'ConnectLocalBodiesController@circularPreset')->middleware('member-throttle:60');
             Route::post('connect-local-bodies-circular-recipients', 'ConnectLocalBodiesController@circularRecipients')->middleware('member-throttle:60');
-            Route::post('connect-local-bodies-circular-file', 'ConnectLocalBodiesController@circularFile')->middleware('member-throttle:20');
+            Route::post('connect-local-bodies-circular-file', 'ConnectLocalBodiesController@circularFile')->middleware('member-throttle:20')->middleware('connect-pull:file');
             // Tawasoul case reports (list, detail; the quick outcome is a write and sits with the other writes below)
             Route::post('connect-case-reports', 'ConnectCaseReportsController@index')->middleware('member-throttle:60');
             Route::post('connect-case-reports-detail', 'ConnectCaseReportsController@detail')->middleware('member-throttle:60');
             Route::post('connect-case-reports-form', 'ConnectCaseReportsController@formOptions')->middleware('member-throttle:60');
             Route::post('connect-case-reports-towns', 'ConnectCaseReportsController@towns')->middleware('member-throttle:60');
             Route::post('connect-case-reports-edit-form', 'ConnectCaseReportsController@editForm')->middleware('member-throttle:60');
-            Route::post('connect-case-reports-export', 'ConnectCaseReportsController@exportFile')->middleware('member-throttle:10');
+            Route::post('connect-case-reports-export', 'ConnectCaseReportsController@exportFile')->middleware('member-throttle:10')->middleware('connect-pull:file');
             Route::post('connect-case-followers', 'ConnectCaseReportsController@followers')->middleware('member-throttle:60');
-            Route::post('connect-case-followers-export', 'ConnectCaseReportsController@followersExport')->middleware('member-throttle:10');
+            Route::post('connect-case-followers-export', 'ConnectCaseReportsController@followersExport')->middleware('member-throttle:10')->middleware('connect-pull:file');
             Route::post('connect-case-followers-form', 'ConnectCaseReportsController@followersForm')->middleware('member-throttle:60');
             Route::post('connect-case-followers-towns', 'ConnectCaseReportsController@followersTowns')->middleware('member-throttle:60');
             Route::post('connect-case-followers-edit-form', 'ConnectCaseReportsController@followersEditForm')->middleware('member-throttle:60');
             Route::post('connect-applications', 'ConnectApplicationsController@index')->middleware('member-throttle:60');
             Route::post('connect-applications-form', 'ConnectApplicationsController@formOptions')->middleware('member-throttle:30');
-            Route::post('connect-applications-lookup', 'ConnectApplicationsController@lookup')->middleware('member-throttle:20');
+            Route::post('connect-applications-lookup', 'ConnectApplicationsController@lookup')->middleware('member-throttle:20')->middleware('connect-pull:lookup');
             Route::post('connect-applications-detail', 'ConnectApplicationsController@detail')->middleware('member-throttle:60');
-            Route::post('connect-applications-file', 'ConnectApplicationsController@file')->middleware('member-throttle:30');
+            Route::post('connect-applications-file', 'ConnectApplicationsController@file')->middleware('member-throttle:30')->middleware('connect-pull:file');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {

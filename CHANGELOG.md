@@ -577,3 +577,6 @@ Council roster, council votes report and User Activity popups (and their Excel f
 
 ## 2026-12-13 (ON PRODUCTION 19:23)
 - The whole FPM Connect batch (committees, offices, local bodies, Tawasoul + town followers, personal-info forms, several referral files, access page columns + workspace switch + migration 2026_12_12_100000) is on production. Backup: /root/connect_all_before_20261213.tar.gz.
+
+## 2026-12-13 (Workspace anti-scraping, LOCAL ONLY: not on staging, not on production)
+- New middleware `connect-pull` (app/Http/Middleware/ConnectPullGuard.php): hourly + daily cap per member for every Workspace read (600/h, 3000/d), tight caps for member lookups (40/h, 150/d) and files/exports (30/h, 150/d). Warnings in the log: `connect_pull_heavy_use` (once at 80% of the daily cap), `connect_pull_rate_limited`, `connect_pull_daily_cap`; audit line `connect_pull` for every lookup / file pull (who, endpoint, IP, searched number). No app change needed. Tests: ConnectPullGuardTest (6), all 166 Connect tests pass.
