@@ -1216,3 +1216,6 @@ Published 4.4.30 app code (fpm-flutter commit e0c57cf, staging flavor) run on th
 
 ## 2026-12-13: last CMS test failure fixed (test setting only)
 ExampleTest failed on this PC only because .env APP_URL has a folder (WAMP); added APP_URL=http://localhost to phpunit.xml (tests only). Full run: 590 tests, 3,486 assertions, 0 failures (1 skipped, 1 deprecation). App: 216 tests pass, analyze = 11 old infos.
+
+## 2026-12-13: production package built (NOT applied yet)
+cms_prod_connect_rounds_20261213.tar.gz on the owner's Desktop, 46,350 bytes, sha256 5484a337d2afd3fb08eea255a6ffa3b1835cb3835b9d52fea18ecd2966a9541c. 21 files (18 app/*, 1 view, routes/api.php, ConnectAccessController, ConnectApplicationsController is new). Built from git 5fac358; "before" fingerprints are from 65b8a29 (production's assumed state: to be verified by the owner's read-only check first). No migration in the package; check `migrate:status` for 2026_12_12_100000 on production. After applying: `php8.2 artisan connect:sync-staff` (or CMS > FPM Connect Access > Refresh now).
