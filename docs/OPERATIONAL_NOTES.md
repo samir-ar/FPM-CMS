@@ -1228,3 +1228,6 @@ The owner ran it (output seen, no errors). Package cms_prod_connect_all_20261213
 
 ## 2026-12-13 PRODUCTION: staff refresh after the batch
 First `connect:sync-staff` answered "FPM Connect is not reachable" (the last good copy was kept); after 60 seconds the second run worked: 121 members, 2 ambiguous (no access). Same pattern as on staging (a short unreachable moment, then fine). Open: owner looks at CMS > FPM Connect Access on production, deletes /tmp/cms_prod_connect_all_20261213.tar.gz, GitHub push, app build only on "build".
+
+## 2026-12-13 PRODUCTION verified + GitHub pushed
+Owner opened production CMS > FPM Connect Access: the six new columns show for all 121 members, intro text new, workspace switch intact. Pushed: CMS a103d8c..f1950d4, Mobile 3ef2464..0cfca19 (branch feature/national-council-session). Still open: owner deletes /tmp/cms_prod_connect_all_20261213.tar.gz; app store build only on "build" (BUILD_INFO "WAITING FOR THE NEXT BUILD" lists the app changes); CMS App Versions 230040149 + smoke test (older item).
