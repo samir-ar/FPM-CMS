@@ -1236,3 +1236,5 @@ Owner opened production CMS > FPM Connect Access: the six new columns show for a
 
 ## 2026-12-13: Workspace anti-scraping guard (built locally, NOT deployed)
 Audit: all 100 Workspace app routes had login + app signature + per-minute member limit, the 40 writes are sealed. Gap vs the Internal Election/directories: no hourly/daily cap, no audit log, no heavy-use alert; member lookups allowed 120/min (about 170,000 a day with one stolen staff login). Fix: `connect-pull` middleware (files: app/Http/Middleware/ConnectPullGuard.php, app/Http/Kernel.php alias, routes/api.php: read group + 4 lookups + 8 file/export routes). Caps: read 600/h 3000/d; lookup 40/h 150/d; file 30/h 150/d. HOW THE WARNING IS DETECTED: it is a line in the Laravel log (storage/logs/laravel-YYYY-MM-DD.log), nothing is e-mailed: `grep connect_pull storage/logs/laravel-*.log` (or `grep connect_pull_heavy_use` for only the alerts). Needs staging test then production (3 files: ConnectPullGuard.php, Kernel.php, routes/api.php).
+
+- 2026-12-13 (late): fpm-connect session confirmed a41bdf9f LIVE on production (committee PDF/Word only with >=1 active member); no contract change.
