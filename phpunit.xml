@@ -24,6 +24,8 @@
     </filter>
     <php>
         <server name="APP_ENV" value="testing"/>
+        <!-- tests run at the site root; a .env APP_URL with a folder (WAMP) made GET / answer 404 -->
+        <server name="APP_URL" value="http://localhost"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
         <server name="MAIL_DRIVER" value="array"/>

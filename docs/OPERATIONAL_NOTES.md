@@ -1213,3 +1213,6 @@ Looked at, nothing saved: forms, Tawasoul + town followers, committees (empty co
 
 ## 2026-12-13: old-app check before the production push
 Published 4.4.30 app code (fpm-flutter commit e0c57cf, staging flavor) run on the emulator against STAGING (which has the new CMS batch): Workspace menu (minutes + referrals only), minutes list, referrals list and one referral detail all load. The CMS batch is additive (62 new routes, no removed or renamed route), so it can go to production before the new app release. Still to do by the owner on production: check `php artisan migrate:status` for 2026_12_12_100000, then the push, then `connect:sync-staff`.
+
+## 2026-12-13: last CMS test failure fixed (test setting only)
+ExampleTest failed on this PC only because .env APP_URL has a folder (WAMP); added APP_URL=http://localhost to phpunit.xml (tests only). Full run: 590 tests, 3,486 assertions, 0 failures (1 skipped, 1 deprecation). App: 216 tests pass, analyze = 11 old infos.
