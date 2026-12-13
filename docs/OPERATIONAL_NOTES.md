@@ -1207,3 +1207,6 @@ Columns added to the page (display only): Committees, Offices, Local bodies, Taw
 
 ## 2026-12-13: staging patched with the FPM Connect Access columns
 2 files (ConnectAccessController.php, connect_access/index.blade.php) copied to /var/www/staging; checksums equal local; backup /root/access_columns_before_2026-12-13.tar.gz; /tmp upload removed. Production NOT touched.
+
+## 2026-12-13: emulator read-only pass finished (staging app, live FPM Connect data)
+Looked at, nothing saved: forms, Tawasoul + town followers, committees (empty committee shows no PDF/Word after fpm-connect a41bdf9f), offices, minutes, referrals. All load. Referral attachment picker covered by tests only.
