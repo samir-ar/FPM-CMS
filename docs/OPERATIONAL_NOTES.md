@@ -1204,3 +1204,6 @@ Package cms_prod_appversion_20261125 (16 files): migration 2026_11_25_150000 ran
 
 ## 2026-12-13: FPM Connect Access page now shows every Workspace screen
 Columns added to the page (display only): Committees, Offices, Local bodies, Tawasoul, Town followers, Personal-info forms. Files: app/Http/Controllers/Admin/ConnectAccessController.php, resources/views/cms/connect_access/index.blade.php, tests/Feature/ConnectAccessPageTest.php. Local only; staging and production still show Minutes + Referrals only until the owner's single production push.
+
+## 2026-12-13: staging patched with the FPM Connect Access columns
+2 files (ConnectAccessController.php, connect_access/index.blade.php) copied to /var/www/staging; checksums equal local; backup /root/access_columns_before_2026-12-13.tar.gz; /tmp upload removed. Production NOT touched.
