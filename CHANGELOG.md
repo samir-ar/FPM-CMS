@@ -574,3 +574,6 @@ Council roster, council votes report and User Activity popups (and their Excel f
 
 ## 2026-12-13 (FPM Connect Access: columns for every Workspace screen)
 - The "FPM Connect Access" page only had Minutes and Referrals columns. Added Yes/No columns for Committees, Offices, Local bodies, Tawasoul, Town followers and Personal-info forms (same rule as the app's tile). Display only, no data change. Test added. LOCAL ONLY: not on staging, not on production.
+
+## 2026-12-13 (ON PRODUCTION 19:23)
+- The whole FPM Connect batch (committees, offices, local bodies, Tawasoul + town followers, personal-info forms, several referral files, access page columns + workspace switch + migration 2026_12_12_100000) is on production. Backup: /root/connect_all_before_20261213.tar.gz.
