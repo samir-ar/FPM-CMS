@@ -1210,3 +1210,6 @@ Columns added to the page (display only): Committees, Offices, Local bodies, Taw
 
 ## 2026-12-13: emulator read-only pass finished (staging app, live FPM Connect data)
 Looked at, nothing saved: forms, Tawasoul + town followers, committees (empty committee shows no PDF/Word after fpm-connect a41bdf9f), offices, minutes, referrals. All load. Referral attachment picker covered by tests only.
+
+## 2026-12-13: old-app check before the production push
+Published 4.4.30 app code (fpm-flutter commit e0c57cf, staging flavor) run on the emulator against STAGING (which has the new CMS batch): Workspace menu (minutes + referrals only), minutes list, referrals list and one referral detail all load. The CMS batch is additive (62 new routes, no removed or renamed route), so it can go to production before the new app release. Still to do by the owner on production: check `php artisan migrate:status` for 2026_12_12_100000, then the push, then `connect:sync-staff`.
