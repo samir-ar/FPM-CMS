@@ -1264,3 +1264,7 @@ Package cms_prod_community_add_20261214.tar.gz (sha256 742c91c5...), 2 files (ro
 
 ## 2026-12-14: three Community posts on STAGING
 Posts 5-7 (بترونيّات, blu Creative Agency, Bechtoudar Glamping), user_id 0, approved, pictures from the owner (Downloads: batrouniyat/blu/bechtoudar.jpeg, 2560x1440) stored by the normal upload path (S3 on staging). Three new business types on staging only: Restaurants & Events / Advertising & Creative / Tourism & Hospitality (production types must be created or chosen there). No phone/email/address yet; the first post has an empty last name.
+
+
+## 2026-12-14: Community on PRODUCTION: 8 business types + 3 posts
+Production had NO business types and no posts. Owner ran SQL (8 types: Engineers, Doctors, Lawyers, Dentist, Technology, Restaurants & Events, Advertising & Creative, Tourism & Hospitality; ids 1-8, no icons) and then script fpm_add_community_posts.php (package community_posts_script_20261214.tar.gz, sha256 c4544bb3...): posts id 1-3 (بترونيّات, blu Creative Agency, Bechtoudar Glamping), user_id 0, approved, pictures via the normal upload path. Dry run first, then go; output clean (DONE-GO). Open: owner deletes /tmp/fpm_add_community_posts.php, /tmp/cp_*.jpeg and the tar.gz; contact details still empty.
