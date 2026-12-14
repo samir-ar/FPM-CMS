@@ -1244,3 +1244,7 @@ Audit: all 100 Workspace app routes had login + app signature + per-minute membe
 
 ## 2026-12-14: FPM Academy courses entered on staging
 Five draft (unpublished) courses added on staging, ids 2-6, from the owner's Tayyar academy presentation. Data only, no code change, no dates. Production untouched.
+
+
+## 2026-12-14: Academy "registration not open yet" tick
+New column academy_courses.registration_paused (migration 2026_12_14_100000). Ticked = course shown, state upcoming, message "سيتم تحديد موعد التسجيل لاحقاً", register refused. Local + staging done; courses 2-6 on staging published + paused. Production: migration first, then the courses.
