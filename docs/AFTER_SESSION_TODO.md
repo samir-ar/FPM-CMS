@@ -75,3 +75,7 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 5. Old opens unchanged: items 6 (production restart) and 7 (delete council results ~17 Dec), role of member 202400199, TWH token renew.
 6. Not built (by decision): central-committee active switch, district body create, local bodies photo upload, Tawasoul followers delete. fpm-connect side: George removes the 3 unprotected /api maintenance routes (point 6c).
 7. Production backups kept until the owner says: /root/connect_all_before_20261213.tar.gz.
+
+## Update 14 December 2026
+- **DONE:** 4.4.31+230040150 approved and RELEASED on Google Play and App Store (owner, 2026-12-14). Open list item 1 is finished.
+- **NEXT:** (2) CMS > App Versions: Android + iOS = 230040150 (Force Update ticked), then the smoke test; (3) anti-scraping guard `connect-pull` (commit 1ca345f): staging test, then production 3 files. Rest of the list unchanged.
