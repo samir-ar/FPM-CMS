@@ -1268,3 +1268,7 @@ Posts 5-7 (بترونيّات, blu Creative Agency, Bechtoudar Glamping), user_i
 
 ## 2026-12-14: Community on PRODUCTION: 8 business types + 3 posts
 Production had NO business types and no posts. Owner ran SQL (8 types: Engineers, Doctors, Lawyers, Dentist, Technology, Restaurants & Events, Advertising & Creative, Tourism & Hospitality; ids 1-8, no icons) and then script fpm_add_community_posts.php (package community_posts_script_20261214.tar.gz, sha256 c4544bb3...): posts id 1-3 (بترونيّات, blu Creative Agency, Bechtoudar Glamping), user_id 0, approved, pictures via the normal upload path. Dry run first, then go; output clean (DONE-GO). Open: owner deletes /tmp/fpm_add_community_posts.php, /tmp/cp_*.jpeg and the tar.gz; contact details still empty.
+
+
+## 2026-12-14: Swift IT Solutions Community post on PRODUCTION
+Post id 4 (copied from staging post 4: contact details, description, picture; only the Facebook link, the other 6 social links left out on purpose, age not copied), Technology type id 5, user_id 0, approved. Script fpm_add_swift_post.php (package swift_post_20261214.tar.gz, sha256 e0c8338a...), dry run then go, clean (DONE-GO). Owner deleted ALL /tmp files of today (academy, community add, community posts script, swift) - nothing left in /tmp. Backups kept: /root/academy_paused_before_20261214.tar.gz, /root/community_add_before_20261214.tar.gz.
