@@ -1260,3 +1260,7 @@ New "Add Community Post" button + form on CMS > Community Posts (routes communit
 
 ## 2026-12-14: Community add-post ON PRODUCTION
 Package cms_prod_community_add_20261214.tar.gz (sha256 742c91c5...), 2 files (routes/web.php whole file, CommunityPostsController.php); Step 1 fingerprints matched (a92dfbe5, bbe4ced7); backup /root/community_add_before_20261214.tar.gz (kept until the owner says); output clean, COMMUNITY-ADD-APPLIED. Still open: owner deletes the /tmp packages.
+
+
+## 2026-12-14: three Community posts on STAGING
+Posts 5-7 (بترونيّات, blu Creative Agency, Bechtoudar Glamping), user_id 0, approved, pictures from the owner (Downloads: batrouniyat/blu/bechtoudar.jpeg, 2560x1440) stored by the normal upload path (S3 on staging). Three new business types on staging only: Restaurants & Events / Advertising & Creative / Tourism & Hospitality (production types must be created or chosen there). No phone/email/address yet; the first post has an empty last name.
