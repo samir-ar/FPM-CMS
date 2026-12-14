@@ -103,6 +103,8 @@
                         <option value="all" @if ($old('audience', $course->audience) === 'all') selected @endif>Members and guests</option>
                         <option value="members" @if ($old('audience', $course->audience) === 'members') selected @endif>Members only (guests do not see the course)</option>
                     </select></div>
+                <div class="form-group"><label style="font-size:15px"><input type="checkbox" name="registration_paused" value="1" @if ($old('registration_paused', $course->registration_paused)) checked @endif> Registration not open yet (dates to be decided)</label>
+                    <div class="ac-help">Ticked = the course is shown but nobody can register; the app says the registration date will be announced later. Untick when the dates are ready.</div></div>
                 <div class="form-group"><label>Registration opens</label>
                     <input type="datetime-local" name="registration_opens_at" class="form-control" value="{{ $old('registration_opens_at', $dt($course->registration_opens_at)) }}">
                     <div class="ac-help">Empty = open as soon as the course is published. Before it the app says when registration starts.</div></div>

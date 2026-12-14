@@ -108,6 +108,7 @@ class AcademyCoursesController extends Controller
                 'registration_opens_at' => $request->registration_opens_at ?: null,
                 'registration_closes_at' => $request->registration_closes_at ?: null,
                 'seats' => $request->seats ?: null,
+                'registration_paused' => $request->boolean('registration_paused'),
                 'notify_emails' => implode(', ', TalentNotifier::parse($request->notify_emails)) ?: null,
                 'is_published' => $request->boolean('is_published'),
                 'sort_order' => (int) $request->input('sort_order', 0),

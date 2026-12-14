@@ -237,4 +237,23 @@ class AcademyTest extends CouncilTestCase
         [, $ok] = $this->api('register', ['course_id' => $c->id], $other);
         $this->assertTrue($ok['success'] ?? false, json_encode($ok));
     }
+
+    public function test_a_course_with_registration_not_open_yet_is_shown_but_nobody_can_register()
+    {
+        $c = $this->cmsCourse(['notify_emails' => '', 'registration_paused' => 1]);
+        $this->assertTrue($c->registration_paused);
+
+        $me = $this->makeAppUser('T Paused M', '99900000081');
+        [, $list] = $this->api('courses', [], $me);
+        $row = collect($list['courses'])->firstWhere('id', $c->id);
+        $this->assertSame('upcoming', $row['state']);
+        $this->assertSame('سيتم تحديد موعد التسجيل لاحقاً', $row['message']);
+
+        [, $no] = $this->api('register', ['course_id' => $c->id], $me);
+        $this->assertFalse($no['success'] ?? false);
+        $this->assertSame(0, AcademyRegistration::where('course_id', $c->id)->count());
+
+        $c->update(['registration_paused' => false]);
+        $this->assertSame('open', $c->fresh()->state());
+    }
 }

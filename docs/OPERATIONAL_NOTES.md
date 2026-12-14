@@ -1240,3 +1240,7 @@ Audit: all 100 Workspace app routes had login + app signature + per-minute membe
 - 2026-12-13 (late): fpm-connect session confirmed a41bdf9f LIVE on production (committee PDF/Word only with >=1 active member); no contract change.
 
 - 2026-12-14: owner reported 4.4.31+230040150 approved and released on BOTH stores. Next: CMS App Versions 230040150 + smoke test, then the anti-scraping guard (staging, then production).
+
+
+## 2026-12-14: FPM Academy courses entered on staging
+Five draft (unpublished) courses added on staging, ids 2-6, from the owner's Tayyar academy presentation. Data only, no code change, no dates. Production untouched.

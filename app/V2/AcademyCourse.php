@@ -17,6 +17,7 @@ class AcademyCourse extends Model
         'registration_opens_at' => 'datetime',
         'registration_closes_at' => 'datetime',
         'seats' => 'integer',
+        'registration_paused' => 'boolean',
     ];
 
     public function formItems()
@@ -45,6 +46,9 @@ class AcademyCourse extends Model
     public function state(?int $registered = null): string
     {
         $now = now();
+        if ($this->registration_paused) {
+            return 'upcoming'; // dates not decided yet: shown, but nobody can register
+        }
         if ($this->registration_opens_at && $now->lt($this->registration_opens_at)) {
             return 'upcoming';
         }
@@ -62,6 +66,10 @@ class AcademyCourse extends Model
     {
         switch ($state) {
             case 'upcoming':
+                if ($this->registration_paused) {
+                    return 'سيتم تحديد موعد التسجيل لاحقاً';
+                }
+
                 return 'يبدأ التسجيل بتاريخ ' . $this->registration_opens_at->format('Y-m-d H:i');
             case 'closed':
                 return 'انتهى التسجيل في هذه الدورة';
