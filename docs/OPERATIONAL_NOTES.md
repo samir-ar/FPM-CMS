@@ -1256,3 +1256,7 @@ Package cms_prod_academy_paused_20261214.tar.gz (sha256 d05503de...), 4 files, m
 
 ## 2026-12-14: Community posts can be ADDED from the CMS
 New "Add Community Post" button + form on CMS > Community Posts (routes community-posts/create + POST community-posts, page permission full). The post belongs to no member (user_id 0), status defaults to Approved (approved_at set), image optional. Edit form reused. Tests: CommunityPostCmsAddTest (3). Local + staging done; production later = 2 files (CommunityPostsController.php, routes/web.php as a whole file) - check the web.php fingerprint on production first.
+
+
+## 2026-12-14: Community add-post ON PRODUCTION
+Package cms_prod_community_add_20261214.tar.gz (sha256 742c91c5...), 2 files (routes/web.php whole file, CommunityPostsController.php); Step 1 fingerprints matched (a92dfbe5, bbe4ced7); backup /root/community_add_before_20261214.tar.gz (kept until the owner says); output clean, COMMUNITY-ADD-APPLIED. Still open: owner deletes the /tmp packages.
