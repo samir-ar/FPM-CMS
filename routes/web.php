@@ -357,6 +357,8 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('directory-members-template', 'DirectoryMembersController@downloadTemplate')->name('directory-members.template')->middleware(pagePermByUrl('admin.directory-members.index', 'view'));
 
     Route::get('community-posts', 'CommunityPostsController@index')->name('community-posts.index')->middleware(pagePermByUrl('admin.community-posts.index', 'view'));
+    Route::get('community-posts/create', 'CommunityPostsController@create')->name('community-posts.create')->middleware(pagePermByUrl('admin.community-posts.index', 'full'));
+    Route::post('community-posts', 'CommunityPostsController@store')->name('community-posts.store')->middleware(pagePermByUrl('admin.community-posts.index', 'full'));
     Route::get('community-posts/{id}/edit', 'CommunityPostsController@edit')->name('community-posts.edit')->middleware(pagePermByUrl('admin.community-posts.index', 'full'));
     Route::put('community-posts/{id}', 'CommunityPostsController@update')->name('community-posts.update')->middleware(pagePermByUrl('admin.community-posts.index', 'full'));
     Route::get('community-posts/{id}/approve', 'CommunityPostsController@approve')->name('community-posts.approve')->middleware(pagePermByUrl('admin.community-posts.index', 'full'));

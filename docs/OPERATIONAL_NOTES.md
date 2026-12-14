@@ -1252,3 +1252,7 @@ New column academy_courses.registration_paused (migration 2026_12_14_100000). Ti
 
 ## 2026-12-14: Academy "registration not open yet" tick ON PRODUCTION
 Package cms_prod_academy_paused_20261214.tar.gz (sha256 d05503de...), 4 files, migration 2026_12_14_100000 ran, backup /root/academy_paused_before_20261214.tar.gz (kept until the owner says), output clean, APPLIED word seen. Academy was already on production (15 files matched). Still open: run academy_courses_prod_20261214.sql (5 courses, published + paused), upload 5 pictures in CMS, delete /tmp package.
+
+
+## 2026-12-14: Community posts can be ADDED from the CMS
+New "Add Community Post" button + form on CMS > Community Posts (routes community-posts/create + POST community-posts, page permission full). The post belongs to no member (user_id 0), status defaults to Approved (approved_at set), image optional. Edit form reused. Tests: CommunityPostCmsAddTest (3). Local + staging done; production later = 2 files (CommunityPostsController.php, routes/web.php as a whole file) - check the web.php fingerprint on production first.

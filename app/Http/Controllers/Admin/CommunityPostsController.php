@@ -75,7 +75,7 @@ class CommunityPostsController extends Controller
             'pageTitle' => 'Community Posts',
             'table_title' => '',
             'slug' => 'community-post',
-            'custom_btn' => '',
+            'custom_btn' => "<a href='" . route('admin.community-posts.create') . "' class='btn btn-primary'>Add Community Post</a>",
             'headers' => ['id', 'Image', 'Name', 'Business Type', 'Language', 'Email', 'Status', 'Approved At', 'Created At', 'Action'],
             'action' => route('admin.community-posts.index'),
             'columns' => json_encode([
@@ -93,15 +93,68 @@ class CommunityPostsController extends Controller
         ]);
     }
 
+    // Admin adds a post directly (owner, 2026-12-14): it belongs to no app member (user_id 0) and is approved at once
+    // unless the admin picks another status.
+    public function create()
+    {
+        return $this->postForm(new CommunityPost(['status' => 'approved', 'language' => 'ar']), 'Add Community Post', 'post', route('admin.community-posts.store'));
+    }
+
+    public function store(Request $request)
+    {
+        $this->validate($request, [
+            'first_name' => 'required',
+            'last_name' => 'required',
+            'business_type_id' => 'required',
+            'language' => 'required|in:ar,en',
+            'status' => 'required|in:pending,approved,rejected',
+            'age' => 'nullable|integer',
+            'image' => 'nullable|image|max:5000',
+        ]);
+
+        [$links, $linkErrors] = CommunityPost::cleanLinks($request->all());
+        if ($linkErrors) {
+            return back()->withInput()->withErrors($linkErrors);
+        }
+
+        $post = new CommunityPost();
+        $post->user_id = 0;
+        $post->fill($links);
+        $post->first_name = request('first_name');
+        $post->last_name = request('last_name');
+        $post->age = request('age');
+        $post->email = request('email');
+        $post->phone = request('phone');
+        $post->address = request('address');
+        $post->business_type_id = request('business_type_id');
+        $post->language = request('language');
+        $post->business_description = request('business_description');
+        $post->status = request('status');
+        if ($post->status === 'approved') {
+            $post->approved_at = now();
+        }
+        if (request('image')) {
+            $post->image = $this->moveFile(request('image'), 'images/community_posts');
+        }
+        $post->save();
+
+        return redirect()->route('admin.community-posts.index')->with('message', 'Community Post Added');
+    }
+
     public function edit($id)
     {
         $post = CommunityPost::find($id);
 
+        return $this->postForm($post, 'Review Community Post', 'update', route('admin.community-posts.update', $id));
+    }
+
+    private function postForm(CommunityPost $post, string $title, string $method, string $action)
+    {
         return view('components.form')->with([
             'layout' => 'layouts.cms',
-            'pageTitle' => 'Review Community Post',
-            'method' => 'update',
-            'form_action' => route('admin.community-posts.update', $id),
+            'pageTitle' => $title,
+            'method' => $method,
+            'form_action' => $action,
 
             'boxes' => [
                 [
