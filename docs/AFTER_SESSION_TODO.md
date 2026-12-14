@@ -79,3 +79,9 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 ## Update 14 December 2026
 - **DONE:** 4.4.31+230040150 approved and RELEASED on Google Play and App Store (owner, 2026-12-14). Open list item 1 is finished.
 - **NEXT:** (2) CMS > App Versions: Android + iOS = 230040150 (Force Update ticked), then the smoke test; (3) anti-scraping guard `connect-pull` (commit 1ca345f): staging test, then production 3 files. Rest of the list unchanged.
+
+## Update 14 December 2026 (evening)
+- **DONE on production:** Academy "registration not open yet" tick + the 5 real courses (published, registration blocked); Community "Add Community Post" button; 8 business types; 4 Community posts (ids 1-4: بترونيّات, blu, Bechtoudar, Swift IT Solutions). /tmp cleaned by the owner.
+- **OPEN (new):** (a) upload the 5 Academy pictures (2027 version, made in `%TEMP%\tayyar_x\img\course_2..6.png`) to the 5 production courses in the CMS - staging still shows the 2026 pictures, replace them with the 2027 ones; (b) Academy dates: when decided, untick "Registration not open yet" and set the opening/closing dates; (c) contact details (phone/email/address) for the 3 new Community posts; (d) Media course (وحدة الاعلام...) has an empty description - the slide had only a title.
+- **Still open from before:** App Versions 230040150 + smoke test; anti-scraping guard `connect-pull` (1ca345f) staging then production; items 6, 7 and the rest of the 13 Dec list.
+
