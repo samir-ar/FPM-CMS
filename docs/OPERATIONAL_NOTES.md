@@ -1284,3 +1284,5 @@ CMS > Uploaded photos (member-photos) had only Approve. New Decline button (rout
 
 ## 2026-12-15: Member photos Decline ON PRODUCTION
 Package cms_prod_photo_decline_20261215.tar.gz (sha256 6914563f...), 3 files (routes/web.php whole, MemberPhotosController.php, member_photos/index.blade.php); Step 1 fingerprints matched (57930daf, 7e8ac390, 8c3fb60a); backup /root/photo_decline_before_20261215.tar.gz (kept until the owner says); output clean, PHOTO-DECLINE-APPLIED. Open: owner deletes /tmp/cms_prod_photo_decline_20261215.tar.gz.
+
+- 2026-12-15: owner deleted /tmp/cms_prod_photo_decline_20261215.tar.gz; nothing left in /tmp. Backups kept in /root: academy_paused, community_add, photo_decline, php.ini + fpmmobile.com (bigupload).
