@@ -83,6 +83,11 @@
                                     @csrf
                                     <button class="btn btn-success btn-sm"><i class="fa fa-check"></i> Approve</button>
                                 </form>
+                                <form method="post" action="{{ route('admin.member-photos.decline', $u->id) }}"
+                                      onsubmit="return confirm('Decline and REMOVE this photo? The member goes back to the party photo and can upload another one.');">
+                                    @csrf
+                                    <button class="btn btn-danger btn-sm"><i class="fa fa-times"></i> Decline</button>
+                                </form>
                             @endif
                         </div>
                     </div>

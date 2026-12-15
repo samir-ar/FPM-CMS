@@ -106,4 +106,27 @@ class MemberPhotosPageTest extends CouncilTestCase
         $this->get(route('admin.member-photos.party', $memberId, false))->assertOk();
         $this->get(route('admin.member-photos.party', 1, false))->assertNotFound();
     }
+
+    public function test_decline_removes_a_waiting_photo_and_never_touches_an_approved_or_synced_one()
+    {
+        $this->actingAs($this->adminUser(), 'admin');
+        $waiting = $this->withUpload('T Photo Decline');
+        $this->get(route('admin.member-photos.index', [], false))->assertOk()->assertSee('Decline');
+
+        $this->from(route('admin.member-photos.index', [], false))
+            ->post(route('admin.member-photos.decline', $waiting, false))->assertRedirect()->assertSessionHas('message');
+        $row = DB::table('app_users')->where('id', $waiting)->first();
+        $this->assertNull($row->custom_image);
+        $this->assertSame(0, (int) $row->photo_status);
+
+        // no longer listed, and declining again changes nothing
+        $this->post(route('admin.member-photos.decline', $waiting, false))->assertSessionHasErrors();
+
+        foreach ([1, 2] as $status) {
+            $id = $this->withUpload('T Photo Keep' . $status, $status);
+            $this->post(route('admin.member-photos.decline', $id, false))->assertSessionHasErrors();
+            $this->assertNotEmpty(DB::table('app_users')->where('id', $id)->value('custom_image'));
+            $this->assertSame($status, (int) DB::table('app_users')->where('id', $id)->value('photo_status'));
+        }
+    }
 }

@@ -307,6 +307,7 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('member-photos', 'MemberPhotosController@index')->name('member-photos.index')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
     Route::get('member-photos/{id}/uploaded', 'MemberPhotosController@uploaded')->name('member-photos.uploaded')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
     Route::get('member-photos/party/{memberId}', 'MemberPhotosController@party')->name('member-photos.party')->where('memberId', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'view'));
+    Route::post('member-photos/{id}/decline', 'MemberPhotosController@decline')->name('member-photos.decline')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'full'));
     Route::post('member-photos/{id}/approve', 'MemberPhotosController@approve')->name('member-photos.approve')->where('id', '[0-9]+')->middleware(pagePermByUrl('admin.member-photos.index', 'full'));
     Route::get('council-screens', 'CouncilScreensController@index')->name('council-screens.index')->middleware(pagePermByUrl('admin.council-screens.index', 'view'));
     Route::get('council-meetings', 'CouncilMeetingsController@index')->name('council-meetings.index')->middleware(pagePermByUrl('admin.council-meetings.index', 'view'));

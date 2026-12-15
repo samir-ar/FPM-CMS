@@ -99,6 +99,21 @@ class MemberPhotosController extends Controller
             : redirect()->back()->withErrors('Nothing changed: this photo is not waiting for approval any more.');
     }
 
+    // Decline one uploaded photo (owner, 2026-12-15): the photo is REMOVED, the same as when the member removes it in the app
+    // (custom_image NULL, photo_status 0); the member is back to the party photo and may upload another. Only a photo that is
+    // still waiting: an approved or TWH-synced one is never touched here.
+    public function decline($id)
+    {
+        $name = DB::table('app_users')->where('id', $id)->value('name');
+        $changed = DB::table('app_users')->where('id', $id)->whereNull('deleted_at')
+            ->whereNotNull('custom_image')->where('custom_image', '!=', '')->where('photo_status', 0)
+            ->update(['custom_image' => null, 'photo_status' => 0]);
+
+        return $changed
+            ? redirect()->back()->with('message', 'Photo of "' . $name . '" removed. The member can upload another one.')
+            : redirect()->back()->withErrors('Nothing changed: this photo is not waiting for approval any more.');
+    }
+
     private function withPhoto()
     {
         return DB::table('app_users')->whereNull('deleted_at')->whereNotNull('custom_image')->where('custom_image', '!=', '');
