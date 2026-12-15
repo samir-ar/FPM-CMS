@@ -1280,3 +1280,7 @@ Reason: News video upload gave nginx 413 (limit 100m; also PHP 25M). Changes: ng
 
 ## 2026-12-15: Member photos: Decline button (local + staging)
 CMS > Uploaded photos (member-photos) had only Approve. New Decline button (route POST member-photos/{id}/decline, full permission, confirm box): REMOVES the waiting photo (custom_image NULL, photo_status 0, same as the member removing it in the app); the member goes back to the party photo and may upload another. Only photo_status 0 is touched; approved (1) and TWH-synced (2) photos are never changed. Files: routes/web.php (whole file), MemberPhotosController.php, member_photos/index.blade.php, test in MemberPhotosPageTest (12 tests pass). Local + staging done; production later (check fingerprints first). Local trap: the WAMP MySQL service was stopped and tests hung then errored; started mysqld.exe by hand from C:\wamp64\bin\mysql\mysql8.3.0\bin (net start needs admin).
+
+
+## 2026-12-15: Member photos Decline ON PRODUCTION
+Package cms_prod_photo_decline_20261215.tar.gz (sha256 6914563f...), 3 files (routes/web.php whole, MemberPhotosController.php, member_photos/index.blade.php); Step 1 fingerprints matched (57930daf, 7e8ac390, 8c3fb60a); backup /root/photo_decline_before_20261215.tar.gz (kept until the owner says); output clean, PHOTO-DECLINE-APPLIED. Open: owner deletes /tmp/cms_prod_photo_decline_20261215.tar.gz.
