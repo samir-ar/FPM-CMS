@@ -17,7 +17,8 @@ class PoliticalWorkController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = PoliticalWorkDocument::orderBy('category')->orderBy('document_date', 'desc');
+            $data = // owner 2026-12-16: newest document date first across ALL categories (was: category, then date)
+            PoliticalWorkDocument::orderBy('document_date', 'desc')->orderBy('id', 'desc');
             if ($request->filled('type') && array_key_exists($request->get('type'), PoliticalWorkDocument::$categories)) {
                 $data->where('category', $request->get('type'));
             }

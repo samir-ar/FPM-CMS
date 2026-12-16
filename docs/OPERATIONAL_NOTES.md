@@ -1286,3 +1286,7 @@ CMS > Uploaded photos (member-photos) had only Approve. New Decline button (rout
 Package cms_prod_photo_decline_20261215.tar.gz (sha256 6914563f...), 3 files (routes/web.php whole, MemberPhotosController.php, member_photos/index.blade.php); Step 1 fingerprints matched (57930daf, 7e8ac390, 8c3fb60a); backup /root/photo_decline_before_20261215.tar.gz (kept until the owner says); output clean, PHOTO-DECLINE-APPLIED. Open: owner deletes /tmp/cms_prod_photo_decline_20261215.tar.gz.
 
 - 2026-12-15: owner deleted /tmp/cms_prod_photo_decline_20261215.tar.gz; nothing left in /tmp. Backups kept in /root: academy_paused, community_add, photo_decline, php.ini + fpmmobile.com (bigupload).
+
+
+## 2026-12-16: Political data list sorted by document date
+CMS > Political Work (البيانات السياسية) list: server order was category, then document date (so page 1 held only the first category, تكتل لبنان القوي); the page's own "id desc" is only added as the LAST tie-break and does not override it. Now: document_date desc, id desc across all categories (owner, 2026-12-16). File PoliticalWorkController.php, test PoliticalWorkOrderTest. Local + staging done; production later (1 file). Note: clicking a column header does not re-sort this list (the server order comes first) - unchanged behaviour. Local: my earlier failed test run left 9 "T order" rows in the local table (not rolled back); removed, and the test now cleans up after itself.
