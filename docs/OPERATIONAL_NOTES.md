@@ -1321,3 +1321,5 @@ Owner fixed the Member ID on the FPM Connect side. Not verified by me.
 
 ### 2026-12-18 — Room booking CMS pass-through (local only)
 Same pattern as Inventory. Gates: reads need perms.rooms.view; booking writes need `write` (request or manage); head-approve/decline need approve_department; approve/decline/reassign/halls need manage. Trap met while building: `['required'] + self::TIME` silently drops the regex (array + keeps the left keys) — use array_merge. Staging/production: not deployed; wait for FPM Connect to be live with §4i.
+
+- 2026-12-18: Rooms CMS code (5 files, commit f0f060a) deployed to STAGING only by tar+scp; checksums match local, 15 connect-rooms routes live. No migration. Rooms tile will not appear until production FPM Connect is pulled/migrated (staging talks to it).
