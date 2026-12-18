@@ -594,3 +594,5 @@ Council roster, council votes report and User Activity popups (and their Excel f
 - 13 tests (`ConnectRoomsTest`), all 196 Connect tests pass. Fake replies only: the rooms endpoints are not on production FPM Connect yet (404 until the owner pulls + migrates there). Not deployed anywhere.
 
 - Rooms: direct booking for room managers (connect-rooms-departments, connect-rooms-book-direct, perms.rooms.book_direct). Local only.
+
+- ON PRODUCTION 2026-12-19: Workspace anti-scraping guard (connect-pull), Inventory and Rooms server code (9 files, backup /root/workspace_before_20261219.tar.gz), FPM_CONNECT_TIMEOUT=30, staff refreshed.
