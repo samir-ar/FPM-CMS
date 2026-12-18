@@ -35,7 +35,7 @@ class ConnectRoomsTest extends CouncilTestCase
         ConnectStaffAccess::create(['member_id' => '777000911', 'fpm_user_id' => 91, 'roles' => [], 'perms' => ['rooms' => ['view' => true, 'sees_all' => true]]]);
         ConnectStaffAccess::create(['member_id' => '777000912', 'fpm_user_id' => 92, 'roles' => [], 'perms' => ['rooms' => ['request' => true]]]);
         ConnectStaffAccess::create(['member_id' => '777000913', 'fpm_user_id' => 93, 'roles' => [], 'perms' => ['rooms' => ['view' => true, 'request' => true, 'approve_department' => true]]]);
-        ConnectStaffAccess::create(['member_id' => '777000914', 'fpm_user_id' => 94, 'roles' => [], 'perms' => ['rooms' => ['view' => true, 'manage' => true, 'sees_all' => true, 'request' => true]]]);
+        ConnectStaffAccess::create(['member_id' => '777000914', 'fpm_user_id' => 94, 'roles' => [], 'perms' => ['rooms' => ['view' => true, 'manage' => true, 'sees_all' => true, 'request' => true, 'book_direct' => true]]]);
         $this->filler = $this->makeAppUser('T Room Filler', '777000913');
         $this->manager = $this->makeAppUser('T Room Manager', '777000914');
         $this->viewer = $this->makeAppUser('T Room Viewer', '777000911');
@@ -254,5 +254,35 @@ class ConnectRoomsTest extends CouncilTestCase
         $this->assertSame('PUT', $req->getMethod());
         $this->assertSame('/api/v1/mobile/rooms/halls/8', $req->getUri()->getPath());
         $this->assertSame(['name' => 'x', 'location' => 'الطابق 2', 'capacity' => 25, 'notes' => null, 'is_active' => false], $this->bodyOf(3));
+    }
+
+    public function test_direct_booking_and_departments_are_for_book_direct_accounts_only()
+    {
+        $d = ['idempotency_key' => self::KEY, 'date' => '2026-12-22', 'start' => '10:00', 'end' => '11:30', 'attendees' => 15, 'purpose' => ' اجتماع ', 'notes' => null, 'department_id' => 7, 'room_id' => 3];
+        $this->useGateway([]);
+        $this->assertSame(403, $this->ask('bookDirect', $d, $this->filler)->getStatusCode()); // a department account
+        $this->assertSame(403, $this->ask('departments', [], $this->filler)->getStatusCode());
+        $this->assertCount(0, $this->sent);
+
+        $this->useGateway([$this->pass(), $this->okWrite(['booking' => ['id' => 9, 'status' => 'approved']])]);
+        [$code, $json] = $this->decoded($this->ask('bookDirect', $d, $this->manager));
+        $this->assertSame(201, $code);
+        $this->assertSame('approved', $json['booking']['status']);
+        $req = $this->sent[1]['request'];
+        $this->assertSame('/api/v1/mobile/rooms/bookings/direct', $req->getUri()->getPath());
+        $this->assertSame(self::KEY, $req->getHeaderLine('Idempotency-Key'));
+        $this->assertSame(['date' => '2026-12-22', 'start' => '10:00', 'end' => '11:30', 'attendees' => 15, 'purpose' => 'اجتماع', 'notes' => null, 'department_id' => 7, 'room_id' => 3], $this->bodyOf(1));
+
+        $this->useGateway([]);
+        $bad = $this->ask('bookDirect', ['room_id' => 'x'] + $d, $this->manager);
+        $this->assertSame(422, $bad->getStatusCode());
+        $this->assertCount(0, $this->sent);
+
+        $this->useGateway([$this->pass(), $this->signed(['own_department_id' => 7, 'departments' => [['id' => 7, 'name' => 'x']]])]);
+        [$code, $json] = $this->decoded($this->ask('departments', [], $this->manager));
+        $this->assertSame(200, $code);
+        $this->assertSame(7, $json['own_department_id']);
+        $this->assertSame('/api/v1/mobile/rooms/departments', $this->sent[1]['request']->getUri()->getPath());
+        $this->assertStringContainsString('rooms:read', (string) $this->sent[0]['request']->getBody());
     }
 }

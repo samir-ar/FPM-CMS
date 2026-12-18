@@ -592,3 +592,5 @@ Council roster, council votes report and User Activity popups (and their Excel f
 ## 2026-12-18 — Room booking (حجز القاعات), CMS pass-through (phase 1, local only)
 - New `ConnectRooms` (abilities `rooms:read` / `rooms:write`, no new mint list exists in the CMS: the ability name is passed to the gateway), `ConnectRoomsController` (6 reads, 9 sealed writes), 15 `connect-rooms*` routes, `perms.rooms` {view, request, approve_department, sees_all, manage, computed write} in `ConnectStaffAccess`, and `ConnectStaffSync` keeps `perms.rooms` when ability `rooms:read` + `perms.rooms.view`.
 - 13 tests (`ConnectRoomsTest`), all 196 Connect tests pass. Fake replies only: the rooms endpoints are not on production FPM Connect yet (404 until the owner pulls + migrates there). Not deployed anywhere.
+
+- Rooms: direct booking for room managers (connect-rooms-departments, connect-rooms-book-direct, perms.rooms.book_direct). Local only.

@@ -133,6 +133,8 @@ class ConnectStaffAccess extends Model
                 'approve_department' => $flag('rooms', 'view') && $flag('rooms', 'approve_department'),
                 'sees_all' => $flag('rooms', 'view') && $flag('rooms', 'sees_all'),
                 'manage' => $flag('rooms', 'view') && $flag('rooms', 'manage'),
+                // 2026-12-18: a room manager books straight into a room (no request chain); FPM Connect refuses the plain request for them
+                'book_direct' => $flag('rooms', 'view') && $flag('rooms', 'book_direct'),
                 'write' => $flag('rooms', 'view') && ($flag('rooms', 'request') || $flag('rooms', 'manage')),
             ],
             // Tawasoul town followers: flags live one level down (perms.case_reports.followers); no case_reports view = all closed

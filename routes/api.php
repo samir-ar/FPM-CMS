@@ -220,12 +220,14 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-rooms-halls', 'ConnectRoomsController@halls')->middleware('member-throttle:30');
             Route::post('connect-rooms-schedule', 'ConnectRoomsController@schedule')->middleware('member-throttle:60');
             Route::post('connect-rooms-availability', 'ConnectRoomsController@availability')->middleware('member-throttle:60');
+            Route::post('connect-rooms-departments', 'ConnectRoomsController@departments')->middleware('member-throttle:30');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
             // Room booking (حجز القاعات) writes (2026-12-18)
             Route::post('connect-rooms-request', 'ConnectRoomsController@request')->middleware('member-throttle:10');
+            Route::post('connect-rooms-book-direct', 'ConnectRoomsController@bookDirect')->middleware('member-throttle:10');
             Route::post('connect-rooms-head-approve', 'ConnectRoomsController@headApprove')->middleware('member-throttle:10');
             Route::post('connect-rooms-head-decline', 'ConnectRoomsController@headDecline')->middleware('member-throttle:10');
             Route::post('connect-rooms-approve', 'ConnectRoomsController@approve')->middleware('member-throttle:10');

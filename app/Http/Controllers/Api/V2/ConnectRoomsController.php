@@ -54,6 +54,12 @@ class ConnectRoomsController extends ConnectController
             fn($m) => response()->json($rooms->read($m, '/schedule', $this->only($request, ['date']))));
     }
 
+    // 2026-12-18: the active departments a room manager may book for (FPM Connect answers 403 unless the account has book_direct)
+    public function departments(Request $request, ConnectRooms $rooms)
+    {
+        return $this->guarded($request, Validator::make($request->all(), []), fn($m) => response()->json($rooms->read($m, '/departments')), 'book_direct', 'rooms');
+    }
+
     public function availability(Request $request, ConnectRooms $rooms)
     {
         return $this->pass($request, ['date' => 'required|' . self::DATE, 'start' => array_merge(['required'], self::TIME), 'end' => array_merge(['required'], self::TIME), 'attendees' => 'required|integer|min:1|max:1000'],
@@ -92,6 +98,19 @@ class ConnectRoomsController extends ConnectController
         return $this->change($request, $rules, 'write', fn($m, $key) => $rooms->write($m, '/bookings', $key, [
             'date' => $request->input('date'), 'start' => $request->input('start'), 'end' => $request->input('end'),
             'attendees' => (int) $request->input('attendees'), 'purpose' => trim((string) $request->input('purpose')), 'notes' => $this->text($request, 'notes')]));
+    }
+
+    // 2026-12-18: a room manager books straight into a room; the booking comes back already approved. All keys are required (notes may be null).
+    public function bookDirect(Request $request, ConnectRooms $rooms)
+    {
+        $rules = ['date' => 'required|' . self::DATE, 'start' => array_merge(['required'], self::TIME), 'end' => array_merge(['required'], self::TIME),
+            'attendees' => 'required|integer|min:1|max:1000', 'purpose' => 'required|string|min:1|max:255', 'notes' => 'present|nullable|string|max:1000',
+            'department_id' => 'required|integer|min:1', 'room_id' => 'required|integer|min:1'];
+
+        return $this->change($request, $rules, 'book_direct', fn($m, $key) => $rooms->write($m, '/bookings/direct', $key, [
+            'date' => $request->input('date'), 'start' => $request->input('start'), 'end' => $request->input('end'),
+            'attendees' => (int) $request->input('attendees'), 'purpose' => trim((string) $request->input('purpose')), 'notes' => $this->text($request, 'notes'),
+            'department_id' => (int) $request->input('department_id'), 'room_id' => (int) $request->input('room_id')]));
     }
 
     public function headApprove(Request $request, ConnectRooms $rooms)
