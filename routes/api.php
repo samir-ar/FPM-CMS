@@ -201,6 +201,18 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-applications-lookup', 'ConnectApplicationsController@lookup')->middleware('member-throttle:20')->middleware('connect-pull:lookup');
             Route::post('connect-applications-detail', 'ConnectApplicationsController@detail')->middleware('member-throttle:60');
             Route::post('connect-applications-file', 'ConnectApplicationsController@file')->middleware('member-throttle:30')->middleware('connect-pull:file');
+            // Inventory (الجردة), reads (2026-12-18)
+            Route::post('connect-inventory', 'ConnectInventoryController@home')->middleware('member-throttle:60');
+            Route::post('connect-inventory-count', 'ConnectInventoryController@count')->middleware('member-throttle:60');
+            Route::post('connect-inventory-items', 'ConnectInventoryController@items')->middleware('member-throttle:60');
+            Route::post('connect-inventory-locals', 'ConnectInventoryController@locals')->middleware('member-throttle:60');
+            Route::post('connect-inventory-report', 'ConnectInventoryController@report')->middleware('member-throttle:30');
+            Route::post('connect-inventory-compare', 'ConnectInventoryController@compare')->middleware('member-throttle:30');
+            Route::post('connect-inventory-stock', 'ConnectInventoryController@stock')->middleware('member-throttle:30');
+            Route::post('connect-inventory-movements', 'ConnectInventoryController@movements')->middleware('member-throttle:60');
+            Route::post('connect-inventory-units', 'ConnectInventoryController@units')->middleware('member-throttle:30');
+            Route::post('connect-inventory-depots', 'ConnectInventoryController@depots')->middleware('member-throttle:30');
+            Route::post('connect-inventory-export', 'ConnectInventoryController@export')->middleware('member-throttle:10')->middleware('connect-pull:file');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {

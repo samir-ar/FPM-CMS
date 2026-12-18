@@ -113,6 +113,19 @@ class ConnectStaffAccess extends Model
                 'review_hr' => $flag('applications', 'view') && $flag('applications', 'review_hr'),
                 'review_jc' => $flag('applications', 'view') && $flag('applications', 'review_jc'),
             ],
+            // Inventory (الجردة), 2026-12-18. 'view' = the tile; 'write' = may ask for a write pass (fill or manage; view-only accounts get none)
+            'inventory' => [
+                'view' => $flag('inventory', 'view'),
+                'sees_all' => $flag('inventory', 'view') && $flag('inventory', 'sees_all'),
+                'fill' => $flag('inventory', 'view') && $flag('inventory', 'fill'),
+                'submit' => $flag('inventory', 'view') && $flag('inventory', 'submit'),
+                'manage_locals' => $flag('inventory', 'view') && $flag('inventory', 'manage_locals'),
+                'manage' => $flag('inventory', 'view') && $flag('inventory', 'manage'),
+                'see_depots' => $flag('inventory', 'view') && $flag('inventory', 'see_depots'),
+                'manage_depots' => $flag('inventory', 'view') && $flag('inventory', 'manage_depots'),
+                'see_prices' => $flag('inventory', 'view') && $flag('inventory', 'see_prices'),
+                'write' => $flag('inventory', 'view') && ($flag('inventory', 'fill') || $flag('inventory', 'manage')),
+            ],
             // Tawasoul town followers: flags live one level down (perms.case_reports.followers); no case_reports view = all closed
             'case_followers' => (function () use ($p, $flag) {
                 $f = (array) ($p['case_reports']['followers'] ?? []);

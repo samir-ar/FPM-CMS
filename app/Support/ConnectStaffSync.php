@@ -88,7 +88,8 @@ class ConnectStaffSync
                 && (!empty($u['perms']['local_bodies']['all']) || !empty($u['perms']['local_bodies']['my']));
             $caseReports = in_array('case_reports:read', (array) ($u['abilities'] ?? []), true) && !empty($u['perms']['case_reports']['view']);
             $applications = in_array('applications:read', (array) ($u['abilities'] ?? []), true) && !empty($u['perms']['applications']['view']);
-            if ((!$minutes && !$referrals && !$committees && !$offices && !$localBodies && !$caseReports && !$applications) || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
+            $inventory = in_array('inventory:read', (array) ($u['abilities'] ?? []), true) && !empty($u['perms']['inventory']['view']);
+            if ((!$minutes && !$referrals && !$committees && !$offices && !$localBodies && !$caseReports && !$applications && !$inventory) || (int) ($u['status'] ?? 0) !== 1 || empty($u['user_id']) || !is_array($u['perms'] ?? null)) {
                 continue;
             }
             // an area FPM Connect did not open stays closed, whatever the permission flags say
@@ -113,6 +114,9 @@ class ConnectStaffSync
             }
             if (!$applications) {
                 $perms['applications'] = [];
+            }
+            if (!$inventory) {
+                $perms['inventory'] = [];
             }
             $seen[$memberId] = true;
             $clean[] = [

@@ -582,3 +582,7 @@ Council roster, council votes report and User Activity popups (and their Excel f
 
 ## 2026-12-13 (Workspace anti-scraping, LOCAL ONLY: not on staging, not on production)
 - New middleware `connect-pull` (app/Http/Middleware/ConnectPullGuard.php): hourly + daily cap per member for every Workspace read (600/h, 3000/d), tight caps for member lookups (40/h, 150/d) and files/exports (30/h, 150/d). Warnings in the log: `connect_pull_heavy_use` (once at 80% of the daily cap), `connect_pull_rate_limited`, `connect_pull_daily_cap`; audit line `connect_pull` for every lookup / file pull (who, endpoint, IP, searched number). No app change needed. Tests: ConnectPullGuardTest (6), all 166 Connect tests pass.
+
+- 2026-12-16: Political data list sorted by document date, newest first (production applied).
+
+- Inventory (الجردة) read pass-through for the app (local only): routes connect-inventory*, ConnectInventory support class, access flags. Writes follow.

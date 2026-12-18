@@ -1290,3 +1290,23 @@ Package cms_prod_photo_decline_20261215.tar.gz (sha256 6914563f...), 3 files (ro
 
 ## 2026-12-16: Political data list sorted by document date
 CMS > Political Work (البيانات السياسية) list: server order was category, then document date (so page 1 held only the first category, تكتل لبنان القوي); the page's own "id desc" is only added as the LAST tie-break and does not override it. Now: document_date desc, id desc across all categories (owner, 2026-12-16). File PoliticalWorkController.php, test PoliticalWorkOrderTest. Local + staging done; production later (1 file). Note: clicking a column header does not re-sort this list (the server order comes first) - unchanged behaviour. Local: my earlier failed test run left 9 "T order" rows in the local table (not rolled back); removed, and the test now cleans up after itself.
+
+### 2026-12-16 - Political data sort on PRODUCTION
+PoliticalWorkController.php (md5 dcef44d3 before) replaced; list now sorted by document_date desc, id desc across all categories. Applied by owner: POLITICAL-ORDER-APPLIED. Backup /root/political_order_before_20261216.tar.gz (keep until owner says). Header clicks still do not re-sort (server orderBy first).
+
+### 2026-12-16 - URGENT: OneSignal iOS push certificate expires 2026-12-18
+Owner to switch FPM to a .p8 token in OneSignal (no code or build change). Status: pending.
+
+### 2026-12-16 - OneSignal iOS push: switched to .p8 key (DONE)
+Certificate expiry 2026-12-18 no longer applies; token key never expires. No code/app change. Secrets not recorded here.
+
+### 2026-12-16 - Academy pictures on production
+Uploaded by the owner through the CMS course edit page. No code or server change.
+
+### 2026-12-16 - App Versions + Academy later
+Owner confirmed CMS App Versions = 230040150, Force Update ticked (owner action, not verified by me). Academy dates and Media description postponed to 2027.
+
+### 2026-12-16 - Metn caza user fixed
+Owner fixed the Member ID on the FPM Connect side. Not verified by me.
+
+- 2026-12-18 Inventory (الجردة) read pass-through, phase 1 (LOCAL only, not on staging/production): ConnectInventory + ConnectInventoryController, 11 POST routes `connect-inventory*` (home, count, items, locals, report, compare, stock, movements, units, depots, export), `visibleFor()[inventory]` (view/sees_all/fill/submit/manage_locals/manage/see_depots/manage_depots/see_prices/write), ConnectStaffSync keeps inventory perms (ability inventory:read + perms.inventory.view). Answers are passed on unchanged; only whitelisted query keys are forwarded (FPM Connect refuses unknown ones with 422). Exports streamed only when the answer is a real xlsx/pdf. 7 new tests, 173 Connect tests pass. Writes = phase 2. NOTE: staging CMS talks to the real production FPM Connect, so any write test needs the owner OK + account.
