@@ -587,3 +587,4 @@ Council roster, council votes report and User Activity popups (and their Excel f
 
 - Inventory (الجردة) read pass-through for the app (local only): routes connect-inventory*, ConnectInventory support class, access flags. Writes follow.
 - Inventory (الجردة) writes pass-through for the app (local only): 17 routes connect-inventory-*.
+- 2026-12-18: Inventory + Workspace anti-scraping guard + User Activity chart deployed to STAGING (not production).
