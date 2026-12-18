@@ -85,3 +85,13 @@ Release 4.4.30+230040149 (Google Play sent for review, iOS uploading) and the wh
 - **OPEN (new):** (a) upload the 5 Academy pictures (2027 version, made in `%TEMP%\tayyar_x\img\course_2..6.png`) to the 5 production courses in the CMS - staging still shows the 2026 pictures, replace them with the 2027 ones; (b) Academy dates: when decided, untick "Registration not open yet" and set the opening/closing dates; (c) contact details (phone/email/address) for the 3 new Community posts; (d) Media course (وحدة الاعلام...) has an empty description - the slide had only a title.
 - **Still open from before:** App Versions 230040150 + smoke test; anti-scraping guard `connect-pull` (1ca345f) staging then production; items 6, 7 and the rest of the 13 Dec list.
 
+## Update 19 December 2026
+- **DONE on production (owner ran every command):** CMS package `cms_prod_workspace_20261219` = Workspace anti-scraping guard (`connect-pull`) + Inventory (الجردة) + Room booking (حجز القاعات) server code, 9 files, no migration; `.env` FPM_CONNECT_TIMEOUT=30; staff refresh (122 members); 45 routes; all fingerprints matched. Backups kept: `/root/workspace_before_20261219.tar.gz`, `/root/env_before_fpmconnect_timeout_20261219`. FPM Connect production also has Inventory, Rooms and the room-manager / direct-booking change.
+- **DONE in the app:** Inventory and Rooms screens, Events-style rooms calendar, direct booking, Android + iOS 4.4.32+230040151 built and checked. **UPLOADED to Google Play and App Store 2026-12-19 (in review, manual release).** Live on both stores is still 4.4.31+230040150.
+- **OPEN (in this order):**
+  1. Owner: delete `/tmp/cms_prod_workspace_20261219.tar.gz` on production.
+  2. When Google Play and the App Store are approved, owner publishes both by hand; then CMS > App Versions Android + iOS = **230040151** (Force Update ticked, iOS only after the App Store shows 4.4.32), then the smoke test.
+  3. FPM Connect web page /rooms/manage: add the rooms (none exist yet) and add Pamela, Nicole and (later) Johny Daccache under "مسؤولو القاعات"; then a staff refresh and a check that they see "حجز قاعة".
+  4. Live WRITE test (owner OK + the account to use): a room booking (needs a room), an Inventory count (needs an open round).
+  5. Old opens: items 6 (production restart) and 7 (delete council results), Academy 2027 pictures and dates, contact details of 3 Community posts, role of member 202400199, TWH token.
+
