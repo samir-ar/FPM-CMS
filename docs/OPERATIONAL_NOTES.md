@@ -1325,3 +1325,5 @@ Same pattern as Inventory. Gates: reads need perms.rooms.view; booking writes ne
 - 2026-12-18: Rooms CMS code (5 files, commit f0f060a) deployed to STAGING only by tar+scp; checksums match local, 15 connect-rooms routes live. No migration. Rooms tile will not appear until production FPM Connect is pulled/migrated (staging talks to it).
 
 - 2026-12-18 (rooms, direct booking): perms.rooms.book_direct flag; new read connect-rooms-departments (gate book_direct) and sealed write connect-rooms-book-direct -> POST /bookings/direct (gate book_direct, all keys required, notes may be null). Availability needs no change (the extra `rooms` list for book_direct accounts passes through). Server side is committed on FPM Connect sam_dev (3aebe719), NOT on its production yet. 14 tests pass.
+
+- 2026-12-18: direct-booking CMS files (ConnectStaffAccess, ConnectRoomsController, routes/api.php; commit 3c03050) deployed to STAGING by tar+scp, checksums match; 17 connect-rooms routes; staff refreshed: 76 with rooms view, 2 with book_direct (the Secretariat holders; Pamela/Nicole/Johny not added yet).
