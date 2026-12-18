@@ -1327,3 +1327,6 @@ Same pattern as Inventory. Gates: reads need perms.rooms.view; booking writes ne
 - 2026-12-18 (rooms, direct booking): perms.rooms.book_direct flag; new read connect-rooms-departments (gate book_direct) and sealed write connect-rooms-book-direct -> POST /bookings/direct (gate book_direct, all keys required, notes may be null). Availability needs no change (the extra `rooms` list for book_direct accounts passes through). Server side is committed on FPM Connect sam_dev (3aebe719), NOT on its production yet. 14 tests pass.
 
 - 2026-12-18: direct-booking CMS files (ConnectStaffAccess, ConnectRoomsController, routes/api.php; commit 3c03050) deployed to STAGING by tar+scp, checksums match; 17 connect-rooms routes; staff refreshed: 76 with rooms view, 2 with book_direct (the Secretariat holders; Pamela/Nicole/Johny not added yet).
+
+## 2026-12-19: production package for Workspace guard + Inventory + Rooms (BUILT, NOT APPLIED)
+Package cms_prod_workspace_20261219.tar.gz on the owner Desktop (9 files, no migration, sha256 43ee05ca...). Details and expected fingerprints: docs/PRODUCTION_PACKAGE_2026-12-19.md. Also needs .env FPM_CONNECT_TIMEOUT=30 and one connect:sync-staff. 197 Connect tests pass. The owner runs every command.
