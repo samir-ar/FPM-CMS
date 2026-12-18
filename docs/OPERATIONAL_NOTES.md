@@ -1330,3 +1330,6 @@ Same pattern as Inventory. Gates: reads need perms.rooms.view; booking writes ne
 
 ## 2026-12-19: production package for Workspace guard + Inventory + Rooms (BUILT, NOT APPLIED)
 Package cms_prod_workspace_20261219.tar.gz on the owner Desktop (9 files, no migration, sha256 43ee05ca...). Details and expected fingerprints: docs/PRODUCTION_PACKAGE_2026-12-19.md. Also needs .env FPM_CONNECT_TIMEOUT=30 and one connect:sync-staff. 197 Connect tests pass. The owner runs every command.
+
+### 2026-12-19 - Workspace guard + Inventory + Rooms package on PRODUCTION (steps 1 and 2)
+Step 1 check matched every expected fingerprint (Kernel e1188479, ConnectStaffAccess 3c2a949f, ConnectStaffSync 940d6736, routes/api.php b3058849; 5 files not there), sha256 matched, FPM_CONNECT_TIMEOUT not set (0). Step 2 applied by the owner: 9 php8.2 -l OK, route:clear + view:clear, php8.2-fpm reloaded, backup /root/workspace_before_20261219.tar.gz (10,779 bytes), WORKSPACE-APPLIED. Still to do: step 3 .env FPM_CONNECT_TIMEOUT=30, step 4 connect:sync-staff, step 5 route count (expect 45) + after-fingerprints; then delete /tmp upload (owner), GitHub push of notes.
