@@ -213,10 +213,27 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
             Route::post('connect-inventory-units', 'ConnectInventoryController@units')->middleware('member-throttle:30');
             Route::post('connect-inventory-depots', 'ConnectInventoryController@depots')->middleware('member-throttle:30');
             Route::post('connect-inventory-export', 'ConnectInventoryController@export')->middleware('member-throttle:10')->middleware('connect-pull:file');
+            // Room booking (حجز القاعات), reads (2026-12-18)
+            Route::post('connect-rooms', 'ConnectRoomsController@index')->middleware('member-throttle:60');
+            Route::post('connect-rooms-detail', 'ConnectRoomsController@detail')->middleware('member-throttle:60');
+            Route::post('connect-rooms-booking-rooms', 'ConnectRoomsController@bookingRooms')->middleware('member-throttle:60');
+            Route::post('connect-rooms-halls', 'ConnectRoomsController@halls')->middleware('member-throttle:30');
+            Route::post('connect-rooms-schedule', 'ConnectRoomsController@schedule')->middleware('member-throttle:60');
+            Route::post('connect-rooms-availability', 'ConnectRoomsController@availability')->middleware('member-throttle:60');
         });
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            // Room booking (حجز القاعات) writes (2026-12-18)
+            Route::post('connect-rooms-request', 'ConnectRoomsController@request')->middleware('member-throttle:10');
+            Route::post('connect-rooms-head-approve', 'ConnectRoomsController@headApprove')->middleware('member-throttle:10');
+            Route::post('connect-rooms-head-decline', 'ConnectRoomsController@headDecline')->middleware('member-throttle:10');
+            Route::post('connect-rooms-approve', 'ConnectRoomsController@approve')->middleware('member-throttle:10');
+            Route::post('connect-rooms-decline', 'ConnectRoomsController@decline')->middleware('member-throttle:10');
+            Route::post('connect-rooms-reassign', 'ConnectRoomsController@reassign')->middleware('member-throttle:10');
+            Route::post('connect-rooms-cancel', 'ConnectRoomsController@cancel')->middleware('member-throttle:10');
+            Route::post('connect-rooms-hall-create', 'ConnectRoomsController@hallCreate')->middleware('member-throttle:10');
+            Route::post('connect-rooms-hall-update', 'ConnectRoomsController@hallUpdate')->middleware('member-throttle:10');
             // Inventory (الجردة) writes (2026-12-18)
             Route::post('connect-inventory-save', 'ConnectInventoryController@save')->middleware('member-throttle:10');
             Route::post('connect-inventory-submit', 'ConnectInventoryController@submit')->middleware('member-throttle:10');

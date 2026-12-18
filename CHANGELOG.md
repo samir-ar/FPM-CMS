@@ -588,3 +588,7 @@ Council roster, council votes report and User Activity popups (and their Excel f
 - Inventory (الجردة) read pass-through for the app (local only): routes connect-inventory*, ConnectInventory support class, access flags. Writes follow.
 - Inventory (الجردة) writes pass-through for the app (local only): 17 routes connect-inventory-*.
 - 2026-12-18: Inventory + Workspace anti-scraping guard + User Activity chart deployed to STAGING (not production).
+
+## 2026-12-18 — Room booking (حجز القاعات), CMS pass-through (phase 1, local only)
+- New `ConnectRooms` (abilities `rooms:read` / `rooms:write`, no new mint list exists in the CMS: the ability name is passed to the gateway), `ConnectRoomsController` (6 reads, 9 sealed writes), 15 `connect-rooms*` routes, `perms.rooms` {view, request, approve_department, sees_all, manage, computed write} in `ConnectStaffAccess`, and `ConnectStaffSync` keeps `perms.rooms` when ability `rooms:read` + `perms.rooms.view`.
+- 13 tests (`ConnectRoomsTest`), all 196 Connect tests pass. Fake replies only: the rooms endpoints are not on production FPM Connect yet (404 until the owner pulls + migrates there). Not deployed anywhere.

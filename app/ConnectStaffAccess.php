@@ -126,6 +126,15 @@ class ConnectStaffAccess extends Model
                 'see_prices' => $flag('inventory', 'view') && $flag('inventory', 'see_prices'),
                 'write' => $flag('inventory', 'view') && ($flag('inventory', 'fill') || $flag('inventory', 'manage')),
             ],
+            // Room booking (حجز القاعات), 2026-12-18. 'view' = the tile; 'write' = may ask for a write pass (request or manage; view-only accounts get none)
+            'rooms' => [
+                'view' => $flag('rooms', 'view'),
+                'request' => $flag('rooms', 'view') && $flag('rooms', 'request'),
+                'approve_department' => $flag('rooms', 'view') && $flag('rooms', 'approve_department'),
+                'sees_all' => $flag('rooms', 'view') && $flag('rooms', 'sees_all'),
+                'manage' => $flag('rooms', 'view') && $flag('rooms', 'manage'),
+                'write' => $flag('rooms', 'view') && ($flag('rooms', 'request') || $flag('rooms', 'manage')),
+            ],
             // Tawasoul town followers: flags live one level down (perms.case_reports.followers); no case_reports view = all closed
             'case_followers' => (function () use ($p, $flag) {
                 $f = (array) ($p['case_reports']['followers'] ?? []);
