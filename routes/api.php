@@ -217,6 +217,24 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         // Changes (2026-12-08): signed too, with the whole content (recipients, file fingerprint) inside the signature ('sealed').
         Route::group(['middleware' => ['app-signature', 'sealed']], function () {
             Route::post('connect-minutes-create', 'ConnectController@minutesCreate')->middleware('member-throttle:10');
+            // Inventory (الجردة) writes (2026-12-18)
+            Route::post('connect-inventory-save', 'ConnectInventoryController@save')->middleware('member-throttle:10');
+            Route::post('connect-inventory-submit', 'ConnectInventoryController@submit')->middleware('member-throttle:10');
+            Route::post('connect-inventory-approve', 'ConnectInventoryController@approve')->middleware('member-throttle:10');
+            Route::post('connect-inventory-return', 'ConnectInventoryController@returnCount')->middleware('member-throttle:10');
+            Route::post('connect-inventory-prices', 'ConnectInventoryController@prices')->middleware('member-throttle:10');
+            Route::post('connect-inventory-item-suggest', 'ConnectInventoryController@itemSuggest')->middleware('member-throttle:10');
+            Route::post('connect-inventory-item-create', 'ConnectInventoryController@itemCreate')->middleware('member-throttle:10');
+            Route::post('connect-inventory-item-update', 'ConnectInventoryController@itemUpdate')->middleware('member-throttle:10');
+            Route::post('connect-inventory-item-merge', 'ConnectInventoryController@itemMerge')->middleware('member-throttle:10');
+            Route::post('connect-inventory-item-delete', 'ConnectInventoryController@itemDelete')->middleware('member-throttle:10');
+            Route::post('connect-inventory-round-create', 'ConnectInventoryController@roundCreate')->middleware('member-throttle:10');
+            Route::post('connect-inventory-round-status', 'ConnectInventoryController@roundStatus')->middleware('member-throttle:10');
+            Route::post('connect-inventory-local-settings', 'ConnectInventoryController@localSettings')->middleware('member-throttle:10');
+            Route::post('connect-inventory-movement', 'ConnectInventoryController@movement')->middleware('member-throttle:10');
+            Route::post('connect-inventory-movement-cancel', 'ConnectInventoryController@movementCancel')->middleware('member-throttle:10');
+            Route::post('connect-inventory-depot-create', 'ConnectInventoryController@depotCreate')->middleware('member-throttle:10');
+            Route::post('connect-inventory-depot-update', 'ConnectInventoryController@depotUpdate')->middleware('member-throttle:10');
             Route::post('connect-minutes-update', 'ConnectController@minutesUpdate')->middleware('member-throttle:10');
             Route::post('connect-minutes-delete', 'ConnectController@minutesDelete')->middleware('member-throttle:10');
             Route::post('connect-minutes-signed', 'ConnectController@minutesSigned')->middleware('member-throttle:10');

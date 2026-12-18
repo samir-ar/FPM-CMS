@@ -586,3 +586,4 @@ Council roster, council votes report and User Activity popups (and their Excel f
 - 2026-12-16: Political data list sorted by document date, newest first (production applied).
 
 - Inventory (الجردة) read pass-through for the app (local only): routes connect-inventory*, ConnectInventory support class, access flags. Writes follow.
+- Inventory (الجردة) writes pass-through for the app (local only): 17 routes connect-inventory-*.
