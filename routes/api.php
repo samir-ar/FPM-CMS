@@ -318,7 +318,8 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
 
     Route::group(['middleware' => ['not-required-token', 'fpm-auth']], function(){
         // "Apply For Membership" form inside the app (guests, no login): stored in the CMS + e-mailed (2026-12-19)
-        Route::post('membership-captcha', 'MembershipApplyController@captcha')->middleware('throttle:30,10');
+        Route::post('membership-send-code', 'MembershipApplyController@sendCode')->middleware('throttle:10,10');
+        Route::post('membership-verify', 'MembershipApplyController@verifyCode')->middleware('throttle:20,10');
         Route::post('membership-apply', 'MembershipApplyController@submit')->middleware('throttle:6,10');
         // FPM Talent: members AND guests (a guest only ever sees / sends what the CMS made public)
         Route::post('talent-config', 'TalentController@config');

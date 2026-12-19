@@ -42,17 +42,18 @@ class MembershipApplyTest extends CouncilTestCase
         ];
     }
 
-    // a real picture is asked for, and its answer is read from the cache the way the server stored it
-    private function captcha(): array
+    // the phone is confirmed the way the app does it: an SMS code, then a token for that phone
+    private function verified(string $phone = '96170123456'): string
     {
-        $c = app(MembershipApplyController::class)->captcha()->getData(true);
+        $token = 'tok' . bin2hex(random_bytes(8));
+        Cache::put('membership-token:' . $token, $phone, 600);
 
-        return ['captcha_token' => $c['token'], 'captcha_code' => Cache::get('membership-captcha:' . $c['token'])];
+        return $token;
     }
 
-    private function send(array $data, bool $withCaptcha = true)
+    private function send(array $data, bool $withToken = true)
     {
-        $r = Request::create('/api/v2/membership-apply', 'POST', $withCaptcha ? $data + $this->captcha() : $data);
+        $r = Request::create('/api/v2/membership-apply', 'POST', $withToken ? $data + ['guest_token' => $this->verified($data['phone'] ?? '96170123456')] : $data);
 
         return app(MembershipApplyController::class)->submit($r);
     }
@@ -117,34 +118,52 @@ class MembershipApplyTest extends CouncilTestCase
         $this->assertSame('handled', $row->fresh()->status);
     }
 
-    public function test_the_picture_check_stops_scripts_and_each_picture_works_only_once(): void
+    public function test_the_phone_code_stops_scripts(): void
     {
-        // no answer at all
+        // no token at all
         $this->assertSame(400, $this->send($this->data(), false)->getStatusCode());
-
-        // a wrong answer, then the right answer to the SAME picture is refused too (the picture is burned)
-        $c = $this->captcha();
-        $wrong = $this->data() + ['captcha_token' => $c['captcha_token'], 'captcha_code' => '00000'];
-        $this->assertSame(400, $this->send($wrong, false)->getStatusCode());
-        $this->assertSame(400, $this->send($this->data() + $c, false)->getStatusCode(), 'a burned picture cannot be reused');
+        // a token that does not exist / expired
+        $this->assertSame(400, $this->send($this->data() + ['guest_token' => 'nope'], false)->getStatusCode());
+        // a token confirmed for ANOTHER number cannot send this number's form
+        $this->assertSame(400, $this->send($this->data() + ['guest_token' => $this->verified('96171999999')], false)->getStatusCode());
         $this->assertSame(0, MembershipApplication::where('email', 'a@zq-test.org')->count());
 
-        // the right answer works once; Arabic digits are accepted
-        $c = $this->captcha();
-        $arabic = strtr($c['captcha_code'], ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩']);
-        $ok = $this->send($this->data(), false);
-        $this->assertSame(400, $ok->getStatusCode());
-        $this->assertTrue($this->send($this->data(['captcha_token' => $c['captcha_token'], 'captcha_code' => $arabic]), false)->getData(true)['success']);
+        // the right token works; a leading + on the typed phone does not matter
+        $ok = $this->send($this->data() + ['guest_token' => $this->verified('96170123456')], false);
+        $this->assertTrue($ok->getData(true)['success']);
         $this->assertSame(1, MembershipApplication::where('email', 'a@zq-test.org')->count());
     }
 
-    public function test_the_picture_is_a_valid_png_of_the_expected_size(): void
+    public function test_sending_the_sms_code_and_confirming_it(): void
     {
-        $c = app(MembershipApplyController::class)->captcha()->getData(true);
-        $png = base64_decode($c['image'], true);
-        $this->assertSame("\x89PNG\r\n\x1a\n", substr($png, 0, 8));
-        $info = getimagesizefromstring($png);
-        $this->assertSame([190, 64], [$info[0], $info[1]]);
-        $this->assertSame(1, preg_match('/^[a-f0-9]{32}$/', $c['token']));
+        $this->assertEmpty(config('services.sms.username'), 'tests must not have an SMS login (no real SMS is ever sent)');
+        $phone = '96170' . random_int(100000, 999999);
+        \Illuminate\Support\Facades\RateLimiter::clear('membership-code-phone:' . $phone);
+
+        $r = Request::create('/api/v2/membership-send-code', 'POST', ['phone' => $phone, 'device_id' => 'zq-test-device-' . $phone]);
+        $this->assertTrue(app(MembershipApplyController::class)->sendCode($r)->getData(true)['success']);
+
+        // read the code back from the cache (only its hash is stored): replace it with a known one
+        Cache::put('membership-code:' . $phone, ['hash' => hash('sha256', '123456'), 'tries' => 0], 600);
+        $bad = app(MembershipApplyController::class)->verifyCode(Request::create('/x', 'POST', ['phone' => $phone, 'code' => '000000']));
+        $this->assertSame(400, $bad->getStatusCode());
+        $good = app(MembershipApplyController::class)->verifyCode(Request::create('/x', 'POST', ['phone' => $phone, 'code' => '123456']))->getData(true);
+        $this->assertTrue($good['success']);
+        $this->assertSame($phone, Cache::get('membership-token:' . $good['token']));
+        // the code works once
+        $this->assertSame(400, app(MembershipApplyController::class)->verifyCode(Request::create('/x', 'POST', ['phone' => $phone, 'code' => '123456']))->getStatusCode());
+    }
+
+    public function test_too_many_codes_for_one_phone_are_refused(): void
+    {
+        $phone = '96171' . random_int(100000, 999999);
+        \Illuminate\Support\Facades\RateLimiter::clear('membership-code-phone:' . $phone);
+        $codes = [];
+        for ($i = 0; $i < 4; $i++) {
+            $r = Request::create('/api/v2/membership-send-code', 'POST', ['phone' => $phone, 'device_id' => 'zq-dev-' . $phone . '-' . $i]);
+            $codes[] = app(MembershipApplyController::class)->sendCode($r)->getStatusCode();
+        }
+        $this->assertSame([200, 200, 200, 429], $codes);
+        \Illuminate\Support\Facades\RateLimiter::clear('membership-code-phone:' . $phone);
     }
 }
