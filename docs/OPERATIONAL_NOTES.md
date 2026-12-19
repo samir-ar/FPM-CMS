@@ -1348,3 +1348,9 @@ Owner asked (after reading the Jezzine retreat Word file: pre-retreat survey + f
 
 ## 2026-12-20 Staging deploy of screenshot block + membership + Forms
 Staging got 30 files + 3 migrations; local==staging (0 differences). Test form id 1 on staging (delete after testing). Staging has real SMS keys: the membership phone code sends a real SMS. Production still needs the same package + migrations before app 4.4.33.
+
+## 2026-12-20 Production: Forms + Membership Applications + screenshot switch
+- Package `cms_prod_forms_membership_20261220.tar.gz` (80,232 bytes, sha256 655b581a...c61e0), Step 1 fingerprints all matched (AppVersionsController 11d93462, ApiController bedb5861, Setting b66806b3, routes/api 59ef2f60, routes/web 4408c6a8). Applied with 3 `migrate --path` runs, route/view clear, php8.2-fpm reload. Backup `/root/forms_membership_before_20261220.tar.gz`.
+- TRAP (mine): the first apply chain stopped silently after the lint loop because `php8.2 -l f | grep -v '^No syntax'` exits 1 when nothing is printed (all files fine). Nothing was lost (backup + extract + chown had already happened); the rest was pasted as a second chain. Next time: do not end a `&&` chain step with `grep -v`; use `|| true` or check with `grep -c`.
+- Menu entry "Membership Applications" is in the Members group; Forms in Engagement.
+- Open: recipients + test e-mail, delete /tmp package, App Versions 230040152 after both stores, delete nothing from the staging test forms (ids 1, 2) is a staging matter only.
