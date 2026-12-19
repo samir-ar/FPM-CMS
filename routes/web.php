@@ -246,6 +246,11 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('talent-faqs', 'TalentFaqController@index')->name('talent-faqs.index')->middleware(pagePermByUrl('admin.talent-faqs.index', 'view'));
     Route::post('talent-faqs', 'TalentFaqController@update')->name('talent-faqs.update')->middleware(pagePermByUrl('admin.talent-faqs.index', 'full'));
     Route::post('talent-faqs/add', 'TalentFaqController@store')->name('talent-faqs.store')->middleware(pagePermByUrl('admin.talent-faqs.index', 'full'));
+    Route::get('membership-applications', 'MembershipApplicationsController@index')->name('membership-applications.index')->middleware(pagePermByUrl('admin.membership-applications.index', 'view'));
+    Route::post('membership-applications/emails', 'MembershipApplicationsController@saveEmails')->name('membership-applications.emails')->middleware(pagePermByUrl('admin.membership-applications.index', 'full'));
+    Route::post('membership-applications/test-email', 'MembershipApplicationsController@testEmail')->name('membership-applications.test-email')->middleware(pagePermByUrl('admin.membership-applications.index', 'full'));
+    Route::get('membership-applications/{id}', 'MembershipApplicationsController@show')->name('membership-applications.show')->middleware(pagePermByUrl('admin.membership-applications.index', 'view'));
+    Route::post('membership-applications/{id}', 'MembershipApplicationsController@update')->name('membership-applications.update')->middleware(pagePermByUrl('admin.membership-applications.index', 'full'));
     Route::get('talent-submissions', 'TalentSubmissionsController@index')->name('talent-submissions.index')->middleware(pagePermByUrl('admin.talent-submissions.index', 'view'));
     Route::get('talent-submissions/export', 'TalentSubmissionsController@export')->name('talent-submissions.export')->middleware(pagePermByUrl('admin.talent-submissions.index', 'view'));
     Route::get('talent-submissions/{id}', 'TalentSubmissionsController@show')->name('talent-submissions.show')->middleware(pagePermByUrl('admin.talent-submissions.index', 'view'));
