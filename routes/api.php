@@ -129,6 +129,7 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('make-favorite', 'ApiController@favoriteMember');
         Route::post('talk-to-us', 'ApiController@userTalk');
         Route::post('logout', 'ApiController@logout');
+        Route::post('screen-protection', 'ApiController@screenProtection');
         Route::post('messages', 'ApiController@getMessages');
         Route::post('getGroups', 'ApiController@getGroups');
         Route::post('single-news', 'ApiController@getNewsById');

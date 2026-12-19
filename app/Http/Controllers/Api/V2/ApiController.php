@@ -842,7 +842,10 @@ class ApiController extends Controller
     public function appVersions()
     {
         $settings = Setting::select(['android_version', 'ios_version', 'force_update_ios', 'force_update_android', 'update_title', 'update_message'])->first();
-        return response()->json($settings);
+        $data = $settings ? $settings->toArray() : [];
+        // CMS switch (App Versions page): the app reads it here at start-up, so no extra request is needed.
+        $data['block_screenshots'] = \App\V2\Setting::blockScreenshots();
+        return response()->json($data);
     }
 
     public function getNews(Request $request, ApiRepository $repo)
@@ -1865,6 +1868,15 @@ class ApiController extends Controller
         }
 
         return response()->json($repo->userTalkToUs(request('user'), $request->all()));
+    }
+
+    // Screenshot block for THIS signed-in member (CMS: App Versions -> Screenshots). Answers block=true unless the
+    // switch is OFF for everyone or the member is on the allowed list. The app keeps the block on if this fails.
+    public function screenProtection(Request $request)
+    {
+        $user = request('user');
+
+        return response()->json(['block' => \App\V2\Setting::screenshotsBlockedFor($user->member_id ?? null)]);
     }
 
     public function logout(Request $request)
