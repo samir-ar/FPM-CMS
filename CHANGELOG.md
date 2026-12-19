@@ -599,3 +599,7 @@ Council roster, council votes report and User Activity popups (and their Excel f
 - Rooms: direct booking for room managers (connect-rooms-departments, connect-rooms-book-direct, perms.rooms.book_direct). Local only.
 
 - ON PRODUCTION 2026-12-19: Workspace anti-scraping guard (connect-pull), Inventory and Rooms server code (9 files, backup /root/workspace_before_20261219.tar.gz), FPM_CONNECT_TIMEOUT=30, staff refreshed.
+
+- 2026-12-20 STAGING ONLY: screenshot block, membership applications and Forms deployed to staging (3 migrations 2026_12_19_110000, 2026_12_19_130000, 2026_12_20_100000). Test form "FPM TEST FORM (delete me)" (id 1, all members, 5 questions with jumps) created on staging. Backup: /root/forms_membership_screenshot_before_20261220.tar.gz. Not on production.
+
+- 2026-12-20: menu entry "Membership Applications" now lives in the **Members** group (owner choice; migration 2026_12_19_130000 looks the group up by name, falls back to the Community Posts group). Moved by hand on local (parent 105) and staging (parent 88); production gets it from the migration.

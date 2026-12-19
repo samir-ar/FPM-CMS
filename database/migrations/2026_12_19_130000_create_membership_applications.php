@@ -52,7 +52,9 @@ return new class extends Migration
 
         DB::transaction(function () {
             $refId = DB::table('pages')->where('url', 'admin.community-posts.index')->value('id');
-            $parentId = $refId ? DB::table('pages')->where('id', $refId)->value('parent_id') : null;
+            // menu group "Members" (owner 2026-12-20); ids differ per environment, so by name; fall back to the group of Community Posts
+            $parentId = DB::table('pages')->where('name', 'Members')->where('is_parent', 1)->value('id')
+                ?: ($refId ? DB::table('pages')->where('id', $refId)->value('parent_id') : null);
             $superId = DB::table('profiles')->where('name', 'Super Admin')->value('id');
 
             $pageId = DB::table('pages')->where('url', self::URL)->value('id');
