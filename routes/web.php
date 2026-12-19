@@ -246,6 +246,16 @@ Route::group(['middleware' => 'auth:admin', 'namespace' => 'Admin', 'prefix' => 
     Route::get('talent-faqs', 'TalentFaqController@index')->name('talent-faqs.index')->middleware(pagePermByUrl('admin.talent-faqs.index', 'view'));
     Route::post('talent-faqs', 'TalentFaqController@update')->name('talent-faqs.update')->middleware(pagePermByUrl('admin.talent-faqs.index', 'full'));
     Route::post('talent-faqs/add', 'TalentFaqController@store')->name('talent-faqs.store')->middleware(pagePermByUrl('admin.talent-faqs.index', 'full'));
+    Route::get('forms', 'AppFormsController@index')->name('forms.index')->middleware(pagePermByUrl('admin.forms.index', 'view'));
+    Route::get('forms/create', 'AppFormsController@create')->name('forms.create')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::post('forms', 'AppFormsController@store')->name('forms.store')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::get('forms/{id}/edit', 'AppFormsController@edit')->name('forms.edit')->middleware(pagePermByUrl('admin.forms.index', 'view'));
+    Route::post('forms/{id}', 'AppFormsController@update')->name('forms.update')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::post('forms/{id}/toggle', 'AppFormsController@toggle')->name('forms.toggle')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::post('forms/{id}/duplicate', 'AppFormsController@duplicate')->name('forms.duplicate')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::post('forms/{id}/delete', 'AppFormsController@destroy')->name('forms.destroy')->middleware(pagePermByUrl('admin.forms.index', 'full'));
+    Route::get('forms/{id}/results', 'AppFormsController@results')->name('forms.results')->middleware(pagePermByUrl('admin.forms.index', 'view'));
+    Route::get('forms/{id}/export', 'AppFormsController@export')->name('forms.export')->middleware(pagePermByUrl('admin.forms.index', 'view'));
     Route::get('membership-applications', 'MembershipApplicationsController@index')->name('membership-applications.index')->middleware(pagePermByUrl('admin.membership-applications.index', 'view'));
     Route::post('membership-applications/emails', 'MembershipApplicationsController@saveEmails')->name('membership-applications.emails')->middleware(pagePermByUrl('admin.membership-applications.index', 'full'));
     Route::post('membership-applications/test-email', 'MembershipApplicationsController@testEmail')->name('membership-applications.test-email')->middleware(pagePermByUrl('admin.membership-applications.index', 'full'));

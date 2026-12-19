@@ -129,6 +129,10 @@ Route::group(['namespace' => 'Api\V2', 'prefix' => 'v2/', 'middleware' => ['lang
         Route::post('make-favorite', 'ApiController@favoriteMember');
         Route::post('talk-to-us', 'ApiController@userTalk');
         Route::post('logout', 'ApiController@logout');
+        // Forms (2026-12-20): members answer the forms the CMS made for all members or for their groups
+        Route::post('forms-list', 'FormsController@index');
+        Route::post('form-get', 'FormsController@show');
+        Route::post('form-submit', 'FormsController@submit')->middleware('throttle:20,1');
         Route::post('screen-protection', 'ApiController@screenProtection');
         Route::post('messages', 'ApiController@getMessages');
         Route::post('getGroups', 'ApiController@getGroups');
