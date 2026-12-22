@@ -1354,3 +1354,12 @@ Staging got 30 files + 3 migrations; local==staging (0 differences). Test form i
 - TRAP (mine): the first apply chain stopped silently after the lint loop because `php8.2 -l f | grep -v '^No syntax'` exits 1 when nothing is printed (all files fine). Nothing was lost (backup + extract + chown had already happened); the rest was pasted as a second chain. Next time: do not end a `&&` chain step with `grep -v`; use `|| true` or check with `grep -c`.
 - Menu entry "Membership Applications" is in the Members group; Forms in Engagement.
 - Open: recipients + test e-mail, delete /tmp package, App Versions 230040152 after both stores, delete nothing from the staging test forms (ids 1, 2) is a staging matter only.
+
+## 2026-12-22 AWS notice: RDS MySQL auto minor-version upgrade (11 Jan 2027)
+- AWS e-mail (account 097755885541): from Mon 11 Jan 2027 00:00 GMT, RDS MySQL instances opted into Auto Minor Version Upgrade are moved to engine 8.4.13 during their weekly maintenance window. Expect a short restart (usually a few minutes) in which the app and CMS cannot reach the production database.
+- Nothing done by me (production is the owner's). Suggested owner steps: RDS console > Maintenance & backups: check the window falls at a quiet hour (not an election, council session or live stream); take a manual snapshot the day before; AWS Health Dashboard > Affected resources shows the exact date. Staging does not use this RDS, so it cannot test the upgrade. The currently running engine version was not checked.
+- Open question to the owner: nothing was recorded as decided; this is a reminder only.
+
+## 2026-12-22/23 Demo video + training deck (not in git)
+- FPM Workspace training deck (29 slides, Arabic + English, PPTX + PDF) and a silent app tour video (4 clips + joined, for a voice-over) were made for the owner and saved on their Desktop (`FPM_Workspace_Training.pptx/.pdf`, folder `FPM_App_Tour_Video`). Details and the recording recipe are in the assistant memory (project_training_materials_dec2026).
+- A real login on the staging emulator for member 1902300221 (Pamela Khalil) was started with the owner's OK; the SMS code went to her phone (staging has real SMS keys). The emulator is still signed in as her.
