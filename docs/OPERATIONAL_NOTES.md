@@ -1363,3 +1363,10 @@ Staging got 30 files + 3 migrations; local==staging (0 differences). Test form i
 ## 2026-12-22/23 Demo video + training deck (not in git)
 - FPM Workspace training deck (29 slides, Arabic + English, PPTX + PDF) and a silent app tour video (4 clips + joined, for a voice-over) were made for the owner and saved on their Desktop (`FPM_Workspace_Training.pptx/.pdf`, folder `FPM_App_Tour_Video`). Details and the recording recipe are in the assistant memory (project_training_materials_dec2026).
 - A real login on the staging emulator for member 1902300221 (Pamela Khalil) was started with the owner's OK; the SMS code went to her phone (staging has real SMS keys). The emulator is still signed in as her.
+
+## 2026-12-23 Crashlytics iOS crash `swift_beginAccess` (4.4.33): Apple/iOS 27 bug, no app change
+- Firebase "Trending stability issues" e-mail: `[libswiftCore.dylib] swift_beginAccess`, EXC_BAD_ACCESS (KERN_PROTECTION_FAILURE), 4.4.33 (230040152), 22 crashes / 11 users, rising 20 to 22 Dec.
+- Stack trace (readable, 4.4.33 symbols were uploaded 2026-12-22): the whole crashing chain is Apple code. iOS is taking the app-switcher snapshot as the app goes to the background (`_performSnapshotsWithAction` -> trait change -> tint-colour visitor -> `swift_beginAccess`). No FPM or plugin frame; only the generic `main`.
+- All events: iPhone only, iOS 27 (sample 27.2.1, iPhone Air), app in background. Judged an iOS 27 bug. User impact is small (app is already leaving the screen).
+- Decision: no app change. Watch the count; if it grows a lot or users complain, look at the iOS setup.
+- Same dashboard showed "27 unprocessed crashes, 2 dSYMs missing": those are 4.4.31 (3 crashes) and 4.4.32 (24), symbols lost for good; ignore or hide the warnings. All 4.4.33 symbols show Uploaded.
